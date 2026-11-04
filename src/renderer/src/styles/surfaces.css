@@ -1,0 +1,106 @@
+/* Panel (özet) ve tablo yüzeyleri. Gradyan yalnızca arka plan yumuşatmasında; düğme/grafikte yok. */
+
+:root {
+  --mht-cream: #f6f1e6;
+  --mht-sky: #c6dafb;
+  --mht-border: #dfe4ec;
+  --mht-navy: #111d2e;
+}
+
+html,
+#root {
+  height: 100%;
+}
+
+body {
+  height: 100%;
+  margin: 0;
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  background: #fff;
+  color: var(--mht-navy);
+}
+
+/* Ana sayfa / özet ekranları: krem–açık mavi, yumuşak bulanık zemin */
+.mht-panel-surface {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 24px;
+  background: var(--mht-cream);
+  overflow: hidden;
+}
+
+.mht-panel-surface::before {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  z-index: -1;
+  background:
+    radial-gradient(40% 45% at 15% 20%, var(--mht-sky) 0%, transparent 70%),
+    radial-gradient(35% 40% at 85% 75%, var(--mht-sky) 0%, transparent 70%);
+  filter: blur(48px);
+}
+
+/* Tablo ekranlarının sayfa zemini: düz ve opak */
+.mht-table-surface {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 16px 24px;
+  background: #f7f8fb;
+}
+
+/* Para sütunları: sağa hizalı, sabit genişlikli rakamlar */
+.mht-money {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Yarı saydam, yuvarlak panel kartı */
+.mht-panel-card.ant-card {
+  background: rgb(255 255 255 / 0.6);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(17 29 46 / 0.04);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.mht-panel-card.ant-card .ant-card-head {
+  border-bottom-color: rgb(17 29 46 / 0.06);
+}
+
+/* Tablo ekranları (fatura, cari, stok, kasa): opak, yoğun, düz */
+.mht-table-card.ant-card {
+  background: #fff;
+  border: 1px solid var(--mht-border);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.mht-table-card.ant-card .ant-card-head {
+  min-height: 40px;
+  padding-inline: 12px;
+}
+
+.mht-table-card.ant-card .ant-card-body {
+  padding: 0;
+}
+
+.mht-table-card .ant-table-thead > tr > th {
+  background: #f4f6fa;
+  font-weight: 600;
+}
+
+.mht-table-card .ant-table-tbody > tr > td {
+  padding-block: 6px;
+}
+
+.mht-table-card .ant-table-wrapper .ant-table {
+  border-radius: 0 0 8px 8px;
+}

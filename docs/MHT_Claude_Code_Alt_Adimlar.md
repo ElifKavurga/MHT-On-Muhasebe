@@ -38,12 +38,12 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 3.5 Dönüşümlü günlük dosyası (kişisel/finansal veri yazmayan)
 
 ### S1-A4 Tasarım sistemi ve kabuk
-- [ ] 4.1 Ant Design kurulumu, kompakt tema, logo renkleri, Türkçe dil paketi
-- [ ] 4.2 Bulanık arka plan ve yarı saydam kart bileşeni (panel stili) + yoğun tablo stili
-- [ ] 4.3 Kabuk: sol hap menü, üst çubuk, logo
-- [ ] 4.4 Yönlendirme ve boş sayfalar (tüm menü gezilebilir)
-- [ ] 4.5 Ortak durum bileşenleri: yükleniyor, boş, hata
-- [ ] 4.6 TL para biçimlendirme ve tarih yardımcıları (kuruş ↔ TL)
+- [x] 4.1 Ant Design kurulumu, kompakt tema, logo renkleri, Türkçe dil paketi
+- [x] 4.2 Bulanık arka plan ve yarı saydam kart bileşeni (panel stili) + yoğun tablo stili
+- [x] 4.3 Kabuk: sol hap menü, üst çubuk, logo
+- [x] 4.4 Yönlendirme ve boş sayfalar (tüm menü gezilebilir)
+- [x] 4.5 Ortak durum bileşenleri: yükleniyor, boş, hata
+- [x] 4.6 TL para biçimlendirme ve tarih yardımcıları (kuruş ↔ TL)
 
 ### S1-A5 Kurulum sihirbazı ve giriş
 - [ ] 5.1 İlk açılış tespiti (kullanıcı yoksa kurulum sihirbazı)
@@ -84,11 +84,11 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S2-A4 Ürünler sayfası
 - [ ] 4.1 Migration: `Category`, `Unit`, `Product`, `Warehouse`
-- [ ] 4.2 Kategori ve birim yönetimi
+- [x] 4.2 Kategori ve birim yönetimi
 - [ ] 4.3 Depo kartı
-- [ ] 4.4 Ürün servis ve repository (stok kodu/barkod benzersiz, pasife alma)
-- [ ] 4.5 Ürün liste ve form ekranları (kritik eşik, KDV, alış/satış fiyatı)
-- [ ] 4.6 Testler
+- [x] 4.4 Ürün servis ve repository (stok kodu/barkod benzersiz, pasife alma)
+- [x] 4.5 Ürün liste ve form ekranları (kritik eşik, KDV, alış/satış fiyatı)
+- [x] 4.6 Testler
 
 ### S2-A5 Kasa/banka sayfası
 - [ ] 5.1 Migration: `CashAccount`, `CashMovement` (açılış bakiyesi hareketi)
@@ -128,10 +128,10 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S3-A4 Satış faturası onayı
 - [ ] 4.1 Cari hareket tablosu (`AccountMovement`) ve cari bakiye hesabı
-- [ ] 4.2 Onay servisi: tek transaction (fatura durumu + stok çıkışı + cari borç)
+- [x] 4.2 Onay servisi: tek transaction (fatura durumu + stok çıkışı + cari borç)
 - [ ] 4.3 Stok yetersizliği: uyarı + ayara göre engelle veya kullanıcı onayıyla devam
-- [ ] 4.4 Rollback testi (ortada zorlanmış hata, hiçbir şey değişmez)
-- [ ] 4.5 Onay düğmesi (Ctrl+Enter) ve sonuç gösterimi
+- [x] 4.4 Rollback testi (ortada zorlanmış hata, hiçbir şey değişmez)
+- [x] 4.5 Onay düğmesi (Ctrl+Enter) ve sonuç gösterimi
 
 ### S3-A5 Alış faturası sayfası
 - [ ] 5.1 Alış faturası taslak ve ekranı
@@ -169,7 +169,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S4-A4 Vize demo senaryosu
 - [ ] 4.1 Örnek veri betiği (müşteri, ürün, kasa)
-- [ ] 4.2 Playwright (Electron) ile vize senaryosu uçtan uca testi
+- [x] 4.2 Playwright (Electron) ile vize senaryosu uçtan uca testi
 - [ ] 4.3 Senaryoyu elle de oynayıp eksikleri listele
 
 ### S4-A5 Düzeltme ve vize paketi
@@ -207,10 +207,10 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S5-A4 Google bağlantısı
 - [ ] 4.1 Google Cloud projesi, OAuth Desktop istemcisi, drive.file kapsamı (hesap sahipliği notu)
-- [ ] 4.2 Loopback + PKCE giriş akışı
+- [x] 4.2 Loopback + PKCE giriş akışı
 - [ ] 4.3 Belirteçlerin safeStorage ile saklanması, yenileme
-- [ ] 4.4 Bağlantı durumu ve bağlantıyı kesme ekranı
-- [ ] 4.5 OAuth ekranını Production moda alma ve test
+- [x] 4.4 Bağlantı durumu ve bağlantıyı kesme ekranı
+- [x] 4.5 OAuth ekranını Production moda alma ve test
 
 ### S5-A5 Drive yükleme
 - [ ] 5.1 "MHT Yedekleri" klasörü oluşturma/bulma
@@ -249,10 +249,10 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S6-A4 Uyarılar ve bildirimler
 - [ ] 4.1 `Notification` migration ve kural altyapısı (gerekçeli)
-- [ ] 4.2 Kritik stok ve geciken/yaklaşan vade kuralları
+- [x] 4.2 Kritik stok ve geciken/yaklaşan vade kuralları
 - [ ] 4.3 Sıra dışı gider ve riskli tahsilat kuralları
-- [ ] 4.4 Bildirim merkezi (okundu, ilgili kayda git)
-- [ ] 4.5 Kural birim testleri
+- [x] 4.4 Bildirim merkezi (okundu, ilgili kayda git)
+- [x] 4.5 Kural birim testleri
 
 ### S6-A5 Nakit akışı ve gün sonu
 - [ ] 5.1 30 günlük projeksiyon hesabı (mevcut + planlı tahsilat − planlı ödeme)
@@ -287,9 +287,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S7-A4 Çek/senet (Should)
 - [ ] 4.1 `Cheque` migration, servis ve durumlar
-- [ ] 4.2 Çek/senet listesi ve formu
+- [x] 4.2 Çek/senet listesi ve formu
 - [ ] 4.3 Tahsil/ciro/karşılıksız işlemleri ve kasa/cari etkisi
-- [ ] 4.4 Vade uyarısı
+- [x] 4.4 Vade uyarısı
 
 ### S7-A5 Maliyet ve fiyat listeleri (Should/Could)
 - [ ] 5.1 Ağırlıklı ortalama maliyet güncellemesi
@@ -325,9 +325,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S8-A4 Test kapsamı
 - [ ] 4.1 Birim ve entegrasyon test boşlukları
-- [ ] 4.2 Uçtan uca senaryolar (satış, iade, tahsilat, yedek-geri yükleme)
+- [x] 4.2 Uçtan uca senaryolar (satış, iade, tahsilat, yedek-geri yükleme)
 - [ ] 4.3 Hata senaryoları (disk dolu, bozuk yedek, internet yok)
-- [ ] 4.4 Son kurtarma tatbikatı
+- [x] 4.4 Son kurtarma tatbikatı
 
 ### S8-A5 Belgeler
 - [ ] 5.1 Kullanım kılavuzu (ekran görüntülü, kısa)
