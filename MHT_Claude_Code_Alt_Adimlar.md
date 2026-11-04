@@ -1,0 +1,340 @@
+# MHT Ön Muhasebe — Claude Code çalışma planı (alt adımlar)
+
+Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt adımlardır.
+
+**Çalışma kuralı:** Her oturumda yalnızca **bir alt adım** yapılır. Alt adım bitince: testler çalıştırılır, `git commit` atılır, bu dosyada kutucuk işaretlenir. Bir adımın (ör. S1-A1) tüm alt adımları bitmeden sonraki adıma geçilmez. Bir adım bitince SRS'teki kabul ölçütü elle kontrol edilir.
+
+**Her oturumun başında Claude Code'a verilecek cümle:**
+> SRS v2.0'a göre sıradaki alt adım: `S1-A1.1`. Sadece bunu yap, test et, bitince dur ve ne yaptığını özetle.
+
+**Sabit kurallar (her adımda geçerli):**
+- Parasal değerler tam sayı kuruş (INTEGER); kayan nokta yok.
+- Fatura/stok/cari/kasa etkileri tek SQLite transaction içinde.
+- Silme yok: pasife alma veya ters kayıt.
+- Her IPC girişi Zod ile doğrulanır, serviste rol denetlenir.
+- Kullanıcıya görünen metinler Türkçe, sade; hata mesajı alan seviyesinde.
+- Her ekranda yükleniyor / boş / hata durumları vardır.
+- Şema değişikliği yalnızca numaralı migration dosyasıyla.
+
+---
+
+## Sprint 1 — Temel kurulum ve tasarım sistemi
+
+### S1-A1 Proje iskeleti
+- [ ] 1.1 Git deposu, `.gitignore`, Node sürümü ve paket yöneticisi seçimi
+- [ ] 1.2 Electron + Vite + React + TypeScript (strict) şablonu; boş pencere açılır
+- [ ] 1.3 Klasör yapısı: `main/`, `preload/`, `renderer/`, `shared/`
+- [ ] 1.4 ESLint, Prettier, tip kontrolü betikleri
+- [ ] 1.5 `README` ve komutlar (dev, build, test, lint)
+
+### S1-A2 Veritabanı katmanı
+- [ ] 2.1 better-sqlite3 kurulumu ve Electron ile derleme (rebuild) ayarı
+- [ ] 2.2 Veri klasörü konumu (kullanıcı profili) ve bağlantı yöneticisi; WAL, foreign_keys açık
+- [ ] 2.3 Numaralı SQL migration çalıştırıcısı ve `SchemaMigration` tablosu
+- [ ] 2.4 İlk migration: `Setting`, `User`, `Role`, `AuditLog`
+- [ ] 2.5 Migration çalıştırıcı ve bağlantı için birim testleri
+
+### S1-A3 IPC ve katmanlı yapı
+- [ ] 3.1 Preload `contextBridge`; contextIsolation açık, nodeIntegration kapalı, sandbox açık
+- [ ] 3.2 Tip güvenli IPC yardımcısı (kanal adı + giriş/çıkış tipleri) ve Zod doğrulama
+- [ ] 3.3 Servis ve repository katman şablonu; örnek servis
+- [ ] 3.4 Standart yanıt ve standart hata biçimi (kod, mesaj, alan hataları)
+- [ ] 3.5 Dönüşümlü günlük dosyası (kişisel/finansal veri yazmayan)
+
+### S1-A4 Tasarım sistemi ve kabuk
+- [ ] 4.1 Ant Design kurulumu, kompakt tema, logo renkleri (#1550F0, #111D2E), Türkçe dil paketi
+- [ ] 4.2 Bulanık arka plan ve yarı saydam kart bileşeni (panel stili) + yoğun tablo stili
+- [ ] 4.3 Kabuk: sol hap menü, üst çubuk (arama alanı, yedek durumu, bildirim, kullanıcı), logo
+- [ ] 4.4 Yönlendirme ve boş sayfalar (tüm menü gezilebilir)
+- [ ] 4.5 Ortak durum bileşenleri: yükleniyor, boş, hata
+- [ ] 4.6 TL para biçimlendirme ve tarih yardımcıları (kuruş ↔ TL)
+
+### S1-A5 Kurulum sihirbazı ve giriş
+- [ ] 5.1 İlk açılış tespiti (kullanıcı yoksa sihirbaz)
+- [ ] 5.2 Sihirbaz adım 1: firma bilgileri ve logo
+- [ ] 5.3 Sihirbaz adım 2: yönetici hesabı (bcrypt) ve kurtarma kodu üretimi/gösterimi
+- [ ] 5.4 Giriş ekranı, yerel oturum, çıkış
+- [ ] 5.5 Yanlış parola ve boş alan hataları; testler
+
+### S1-A6 İlk paketleme
+- [ ] 6.1 electron-builder (NSIS) yapılandırması, uygulama adı ve simge
+- [ ] 6.2 Single instance lock
+- [ ] 6.3 Kurulum dosyasını temiz bir Windows'ta dene (veri klasörü, kaldırma davranışı)
+
+---
+
+## Sprint 2 — Temel kartlar, yetki ve ortak bileşenler
+
+### S2-A1 Ortak liste bileşeni ve kısayollar
+- [ ] 1.1 Genel liste bileşeni: arama, sıralama, sayfalama (sunucu/servis tarafı)
+- [ ] 1.2 Filtre çubuğu ve kayıtlı filtre durumu
+- [ ] 1.3 Merkezi klavye kısayol kaydı (Ctrl+K, Ctrl+N, Ctrl+S, Esc, Ctrl+1..9)
+- [ ] 1.4 Ctrl+K komut paleti / genel arama iskeleti
+- [ ] 1.5 F1 yardım ekranı ve 10.000 satır performans testi
+
+### S2-A2 Roller ve yetki
+- [ ] 2.1 Rol ve yetki matrisi (yönetici, muhasebe, depo)
+- [ ] 2.2 Servis katmanında yetki denetimi (dekoratör/yardımcı)
+- [ ] 2.3 Menü ve düğmelerin role göre gizlenmesi
+- [ ] 2.4 Kullanıcı yönetimi ekranı (ekle, pasife al, parola sıfırla)
+- [ ] 2.5 Kurtarma koduyla yönetici parola sıfırlama
+- [ ] 2.6 Yetki testleri (izinli/yasak)
+
+### S2-A3 Cari hesap
+- [ ] 3.1 Migration: `AccountParty`
+- [ ] 3.2 Repository ve servis (CRUD, pasife alma, arama)
+- [ ] 3.3 Cari liste ekranı
+- [ ] 3.4 Cari form (kimlik, iletişim, adres, vade, kredi limiti) ve doğrulama (vergi no vb.)
+- [ ] 3.5 Testler
+
+### S2-A4 Ürün, kategori, birim, depo
+- [ ] 4.1 Migration: `Category`, `Unit`, `Product`, `Warehouse`
+- [ ] 4.2 Kategori ve birim yönetimi
+- [ ] 4.3 Depo kartı
+- [ ] 4.4 Ürün servis ve repository (stok kodu/barkod benzersiz, pasife alma)
+- [ ] 4.5 Ürün liste ve form ekranları (kritik eşik, KDV, alış/satış fiyatı)
+- [ ] 4.6 Testler
+
+### S2-A5 Kasa/banka ve ayarlar
+- [ ] 5.1 Migration: `CashAccount`, `CashMovement` (açılış bakiyesi hareketi)
+- [ ] 5.2 Hesap listesi ve formu
+- [ ] 5.3 Ayarlar ekranı: firma bilgisi, KDV oranları, fatura serisi
+- [ ] 5.4 Ayarların kalıcılığı ve testleri
+
+### S2-A6 Denetim kaydı altyapısı
+- [ ] 6.1 Servis katmanında otomatik denetim yazma yardımcısı (kim, ne zaman, varlık, özet)
+- [ ] 6.2 Cari, ürün, kullanıcı, ayar işlemlerine bağlama
+- [ ] 6.3 Testler (kritik işlem denetim tablosuna düşer)
+
+---
+
+## Sprint 3 — Fatura ve stok bütünlüğü
+
+### S3-A1 Hesaplama motoru
+- [ ] 1.1 Saf fonksiyonlar: kalem tutarı, iskonto, KDV, yuvarlama (kuruş)
+- [ ] 1.2 Fatura toplamı (ara toplam, KDV dökümü, genel toplam)
+- [ ] 1.3 Test tablosu (uç durumlar: sıfır, çok küçük tutar, çoklu KDV oranı)
+
+### S3-A2 Stok hareketi ve bakiye
+- [ ] 2.1 Migration: `StockMovement`
+- [ ] 2.2 Servis: giriş, çıkış, sayım düzeltmesi
+- [ ] 2.3 Depo bazlı bakiye sorgusu ve negatif stok kuralı
+- [ ] 2.4 Transfer (iki hareket, tek transaction)
+- [ ] 2.5 Stok hareket formu ve ürün hareket geçmişi ekranı
+
+### S3-A3 Satış faturası taslak
+- [ ] 3.1 Migration: `Invoice`, `InvoiceLine`, fatura serisi sayacı
+- [ ] 3.2 Taslak kaydet/güncelle servisi (stok etkilemez)
+- [ ] 3.3 Yeni fatura ekranı: cari seçimi, tarih/vade
+- [ ] 3.4 Kalem tablosu ve Enter/Tab klavye akışı, canlı toplam
+- [ ] 3.5 Ctrl+S ile taslak kaydı; testler
+
+### S3-A4 Satış faturası onayı
+- [ ] 4.1 Cari hareket tablosu (`AccountMovement`) ve cari bakiye hesabı
+- [ ] 4.2 Onay servisi: tek transaction (fatura durumu + stok çıkışı + cari borç)
+- [ ] 4.3 Stok yetersizliği kuralı (engelle / yönetici onayı)
+- [ ] 4.4 Rollback testi (ortada zorlanmış hata, hiçbir şey değişmez)
+- [ ] 4.5 Onay düğmesi (Ctrl+Enter) ve sonuç gösterimi
+
+### S3-A5 Alış faturası
+- [ ] 5.1 Alış faturası taslak ve ekranı
+- [ ] 5.2 Onay: stok girişi ve tedarikçi borcu (tek transaction)
+- [ ] 5.3 Zincir testi (alış → stok → satış)
+
+### S3-A6 İptal ve fatura listesi
+- [ ] 6.1 İptal servisi: ters stok ve ters cari kayıt, numara yeniden kullanılmaz
+- [ ] 6.2 Fatura durumları ve geçiş kuralları
+- [ ] 6.3 Fatura liste ekranı: filtre, durum rozeti, kalan bakiye
+- [ ] 6.4 Testler
+
+---
+
+## Sprint 4 — Tahsilat, ekstre ve vize hazırlığı
+
+### S4-A1 Tahsilat ve ödeme
+- [ ] 1.1 Migration: `Payment`
+- [ ] 1.2 Tahsilat servisi: kısmi/tam, kalan bakiye, durum geçişi (tek transaction)
+- [ ] 1.3 Ödeme (tedarikçiye) servisi
+- [ ] 1.4 Fatura detay ekranı ve tahsilat formu
+- [ ] 1.5 Testler (kısmi tahsilat zinciri)
+
+### S4-A2 Kasa/banka hareketleri ve virman
+- [ ] 2.1 Tahsilatın hesap hareketi yazması (yön ve kaynak belge değişmez)
+- [ ] 2.2 Virman servisi (iki hesap, tek transaction) ve `Transfer`
+- [ ] 2.3 Hesap hareket listesi ekranı ve bakiye
+- [ ] 2.4 Testler
+
+### S4-A3 Cari detay ve ekstre
+- [ ] 3.1 Ekstre sorgusu (tarih ve işlem türü filtresi, yürüyen bakiye)
+- [ ] 3.2 Cari detay ekranı (kart bilgisi, bakiye, hareketler)
+- [ ] 3.3 Kredi limiti aşımı uyarısı
+- [ ] 3.4 Ekstre toplamı = cari bakiye testi
+
+### S4-A4 Vize demo senaryosu
+- [ ] 4.1 Örnek veri betiği (müşteri, ürün, kasa)
+- [ ] 4.2 Playwright (Electron) ile vize senaryosu uçtan uca testi
+- [ ] 4.3 Senaryoyu elle de oynayıp eksikleri listele
+
+### S4-A5 Düzeltme ve vize paketi
+- [ ] 5.1 Hata düzeltme listesi
+- [ ] 5.2 Performans ve kullanılabilirlik gözden geçirme
+- [ ] 5.3 Kurulum dosyası ve demo betiği
+- [ ] 5.4 Sunum notları
+
+---
+
+## Sprint 5 — Yedekleme ve kurtarma
+
+### S5-A1 Yerel yedek motoru
+- [ ] 1.1 `VACUUM INTO` ile anlık görüntü; sıkıştırma ve SHA-256
+- [ ] 1.2 `BackupLog` migration ve kayıt
+- [ ] 1.3 Saatlik zamanlayıcı, "veri değişti mi" kontrolü
+- [ ] 1.4 Kapanışta yedek
+- [ ] 1.5 Testler (açılabilir ve doğrulanabilir yedek)
+
+### S5-A2 Saklama ve elle yedek
+- [ ] 2.1 Saklama politikası (7 gün saatlik, 8 hafta haftalık) ve temizlik
+- [ ] 2.2 "Şimdi yedekle" düğmesi
+- [ ] 2.3 USB/klasöre yedek kaydetme
+- [ ] 2.4 Yedekleme ekranı iskeleti (liste, durum)
+
+### S5-A3 Geri yükleme
+- [ ] 3.1 Yedek listesi ve seçim
+- [ ] 3.2 Bütünlük kontrolü (sağlama toplamı + SQLite integrity_check)
+- [ ] 3.3 Mevcut veriyi otomatik yedekleme, değiştirme, yeniden başlatma
+- [ ] 3.4 Geri yükleme testleri (bozuk yedek reddedilir)
+
+### S5-A4 Google bağlantısı
+- [ ] 4.1 Google Cloud projesi, OAuth Desktop istemcisi, drive.file kapsamı (hesap sahipliği notu)
+- [ ] 4.2 Loopback + PKCE giriş akışı
+- [ ] 4.3 Belirteçlerin safeStorage ile saklanması, yenileme
+- [ ] 4.4 Bağlantı durumu ve bağlantıyı kesme ekranı
+- [ ] 4.5 OAuth ekranını Production moda alma ve test
+
+### S5-A5 Drive yükleme
+- [ ] 5.1 "MHT Yedekleri" klasörü oluşturma/bulma
+- [ ] 5.2 Yükleme ve kuyruk (yeniden deneme, üstel geri çekilme)
+- [ ] 5.3 Drive'daki eski yedekleri temizleme
+- [ ] 5.4 İnternet kesintisi testi
+
+### S5-A6 Kurtarma tatbikatı ve dışa aktarma
+- [ ] 6.1 Kurulum sihirbazında "Yedekten geri dön" akışı (Google girişi + liste)
+- [ ] 6.2 Üst çubukta yedek durumu göstergesi ve uyarı eşiği
+- [ ] 6.3 Temiz bilgisayarda tam kurtarma tatbikatı (rapor tut)
+- [ ] 6.4 Excel/CSV dışa aktarma altyapısı (liste bileşenine bağlama)
+
+---
+
+## Sprint 6 — Dashboard, raporlar ve uyarılar
+
+### S6-A1 Dashboard
+- [ ] 1.1 KPI sorguları (alacak, borç, kasa/banka, dönem cirosu)
+- [ ] 1.2 Özet kartları ve ilerleme çubukları
+- [ ] 1.3 Düz grafikler (aylık satış, nakit akışı, fatura durumu)
+- [ ] 1.4 Son işlemler, yaklaşan vadeler, kritik stok blokları
+- [ ] 1.5 Rakamların hareket kayıtlarıyla tutarlılık testi
+
+### S6-A2 Dönem raporları
+- [ ] 2.1 Tarih aralığı seçici
+- [ ] 2.2 Gelir, gider, kâr, nakit sorguları
+- [ ] 2.3 Rapor ekranı ve Excel/CSV çıktısı
+- [ ] 2.4 Testler
+
+### S6-A3 Yaşlandırma ve özetler
+- [ ] 3.1 Alacak/borç yaşlandırma sorgusu ve ekranı
+- [ ] 3.2 Cari özet raporu
+- [ ] 3.3 Ürün özet raporu
+- [ ] 3.4 Yaşlandırma toplamı = cari bakiyeler testi
+
+### S6-A4 Uyarı motoru
+- [ ] 4.1 `Notification` migration ve kural altyapısı (gerekçeli)
+- [ ] 4.2 Kritik stok ve geciken/yaklaşan vade kuralları
+- [ ] 4.3 Sıra dışı gider ve riskli tahsilat kuralları
+- [ ] 4.4 Bildirim merkezi (okundu, ilgili kayda git)
+- [ ] 4.5 Kural birim testleri
+
+### S6-A5 Nakit projeksiyonu ve gün sonu
+- [ ] 5.1 30 günlük projeksiyon hesabı (mevcut + planlı tahsilat − planlı ödeme)
+- [ ] 5.2 Nakit akışı ekranı
+- [ ] 5.3 Gün sonu kasa raporu
+- [ ] 5.4 Testler
+
+### S6-A6 Denetim ekranı
+- [ ] 6.1 Denetim listesi (kullanıcı, tarih, işlem filtresi)
+- [ ] 6.2 Yalnızca yönetici erişimi
+
+---
+
+## Sprint 7 — Ticari tamamlayıcılar, içe aktarma ve çıktılar
+
+### S7-A1 Yazdırma ve PDF
+- [ ] 1.1 Yazdırma altyapısı (printToPDF ve yazdır önizleme)
+- [ ] 1.2 Fatura şablonu (A4)
+- [ ] 1.3 Cari ekstre ve rapor şablonları
+- [ ] 1.4 Ctrl+P ve PDF kaydet
+
+### S7-A2 Excel içe aktarma
+- [ ] 2.1 Ürün ve cari şablon dosyaları
+- [ ] 2.2 Dosya okuma, sütun eşleştirme, önizleme
+- [ ] 2.3 Doğrulama ve hatalı satır raporu
+- [ ] 2.4 Tek transaction'da kaydetme; testler
+
+### S7-A3 İade ve gelir/gider
+- [ ] 3.1 İade faturası (satış/alış) stok ve cari etkisi
+- [ ] 3.2 `IncomeExpense` migration ve ekranı
+- [ ] 3.3 Testler
+
+### S7-A4 Çek/senet (Should)
+- [ ] 4.1 `Cheque` migration, servis ve durumlar
+- [ ] 4.2 Çek/senet listesi ve formu
+- [ ] 4.3 Tahsil/ciro/karşılıksız işlemleri ve kasa/cari etkisi
+- [ ] 4.4 Vade uyarısı
+
+### S7-A5 Maliyet ve fiyat listeleri (Should/Could)
+- [ ] 5.1 Ağırlıklı ortalama maliyet güncellemesi
+- [ ] 5.2 Satışta kâr hesabı ve raporu
+- [ ] 5.3 Fiyat listesi ve toplu fiyat güncelleme (Could)
+
+### S7-A6 Hızlı satış ve pilot kurulumu (Should)
+- [ ] 6.1 Hızlı satış ekranı ve barkod girişi (USB okuyucu)
+- [ ] 6.2 Nakit/kart/veresiye ödeme ve fiş/fatura
+- [ ] 6.3 Pilot kurulum: dükkân bilgisayarına kurulum ve ilk veri girişi
+
+---
+
+## Sprint 8 — Pilot, hata bildirme ve teslim kalitesi
+
+### S8-A1 Pilot
+- [ ] 1.1 Gerçek veriye geçiş ve içe aktarma
+- [ ] 1.2 Gözlem formu ve görev listesi
+- [ ] 1.3 Geri bildirim raporu ve düzeltme listesi
+- [ ] 1.4 Düzeltmelerin uygulanması
+
+### S8-A2 Hatayı bildir
+- [ ] 2.1 "Hatayı bildir" penceresi (açıklama, gönderilecek içeriğin önizlemesi, onay)
+- [ ] 2.2 gmail.send yetkisini Google girişine ekleme
+- [ ] 2.3 E-posta gönderimi (geliştirici adresi gömülü, gizli anahtar yok)
+- [ ] 2.4 Raporu dosyaya kaydetme (yedek yol) ve testler
+
+### S8-A3 Güvenlik ve bütünlük gözden geçirme
+- [ ] 3.1 Electron güvenlik kontrol listesi
+- [ ] 3.2 Yetki testlerinin tamamlanması
+- [ ] 3.3 Günlük/rapor/yedek içeriğinde kişisel veri taraması
+- [ ] 3.4 Açılışta veri bütünlüğü kontrolü
+
+### S8-A4 Test kapsamı
+- [ ] 4.1 Birim ve entegrasyon test boşlukları
+- [ ] 4.2 Uçtan uca senaryolar (satış, iade, tahsilat, yedek-geri yükleme)
+- [ ] 4.3 Hata senaryoları (disk dolu, bozuk yedek, internet yok)
+- [ ] 4.4 Son kurtarma tatbikatı
+
+### S8-A5 Belgeler
+- [ ] 5.1 Kullanım kılavuzu (ekran görüntülü, kısa)
+- [ ] 5.2 Kurtarma kılavuzu ("bilgisayar bozulursa ne yapılır")
+- [ ] 5.3 Teknik/bakım belgesi
+- [ ] 5.4 Google Cloud proje sahiplik devri
+
+### S8-A6 Final paketleme
+- [ ] 6.1 Sürüm 1.0 etiketi, son kurulum dosyası
+- [ ] 6.2 Örnek veri ve demo paketi
+- [ ] 6.3 Final hikâyesinin temiz bilgisayarda provası
