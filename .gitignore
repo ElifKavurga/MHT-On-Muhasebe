@@ -1,0 +1,41 @@
+# bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+out/
+release/
+build/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# günlükler
+*.log
+npm-debug.log*
+
+# ortam ve gizli bilgiler
+.env
+.env.*
+
+# yerel veri ve yedekler
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.bak
+
+# editör ve araç yerel ayarları
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# graphify çıktısı
+graphify-out/
+
+# işletim sistemi
+.DS_Store
+Thumbs.db
+desktop.ini

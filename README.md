@@ -1,0 +1,100 @@
+# MHT Ön Muhasebe
+
+Küçük işletmeler için offline, tek bilgisayarlı, tek kullanıcılı Windows masaüstü ön muhasebe uygulaması. Cari, stok, fatura, tahsilat, kasa/banka, çek/senet ve raporlar. Veri yerel SQLite dosyasında tutulur; yedekler isteğe bağlı olarak Google Drive'a gider. İnternet olmadan uygulama tam çalışır.
+
+_Hesabını bil, işini yönet._
+
+Bu proje Yazılım Mühendisliğinde Gelişmeler III dersi kapsamında geliştirilmektedir. Geliştirici: Elif Kavurga.
+
+## Durum
+
+Sprint 1 sürüyor. Şu an çalışan: boş bir Electron penceresi, TypeScript strict derlemesi, ESLint ve Prettier. Veritabanı, giriş ve ekranlar sonraki adımlarda eklenecek. İlerleme `docs/MHT_Claude_Code_Alt_Adimlar.md` dosyasında işaretlenir.
+
+## Mimari özeti
+
+```
+React arayüz → preload (contextBridge) → IPC → servis → repository → SQLite
+```
+
+- Arayüz Node'a veya SQLite'a doğrudan erişmez; yalnızca preload'da adı konmuş işlevleri çağırır.
+- Her IPC girişi Zod ile doğrulanır. İş kuralı ve transaction servis katmanındadır.
+- Para tutarları tam sayı kuruş olarak saklanır.
+- Electron: `contextIsolation` açık, `nodeIntegration` kapalı, `sandbox` açık, uzak içerik yüklenmez.
+
+Klasörler:
+
+| Klasör          | İçerik                                                    |
+| --------------- | --------------------------------------------------------- |
+| `src/main/`     | Ana süreç: servis, repository, migration, veritabanı      |
+| `src/preload/`  | contextBridge ve IPC köprüleri                            |
+| `src/renderer/` | React arayüzü (`src/renderer/src/`: bileşen, sayfa, stil) |
+| `src/shared/`   | Ortak tipler, Zod şemaları, sabitler                      |
+| `docs/`         | SRS, alt adım listesi, prompt şablonları                  |
+
+Takma adlar: `@main`, `@preload`, `@renderer` (`src/renderer/src`) ve `@shared`. Her katman yalnızca kendi takma adını ve `@shared`'ı görür; örneğin renderer `@main` içeriğini içe aktaramaz.
+
+## Gereksinimler
+
+- Windows 10 veya 11
+- Node.js 24 veya üstü (`.nvmrc` içinde `24`)
+- npm (Node ile gelir)
+
+## Kurulum
+
+```
+npm install
+```
+
+`npm install` Electron ikili dosyasını da indirmelidir. İndirilmediyse bkz. [Teknik notlar](#teknik-notlar).
+
+## Komutlar
+
+| Komut                  | Ne yapar                                         |
+| ---------------------- | ------------------------------------------------ |
+| `npm run dev`          | Geliştirme modunda uygulamayı açar               |
+| `npm run build`        | main, preload ve renderer'ı `out/` altına derler |
+| `npm run typecheck`    | TypeScript (strict) tip kontrolü                 |
+| `npm run lint`         | ESLint                                           |
+| `npm run lint:fix`     | ESLint, otomatik düzeltilebilenleri düzeltir     |
+| `npm run format`       | Prettier ile biçimlendirir                       |
+| `npm run format:check` | Biçimlendirmeyi denetler, dosya değiştirmez      |
+
+Henüz tanımlı olmayanlar: `npm test` (Vitest), `npm run test:e2e` (Playwright), `npm run dist` (Windows kurulum dosyası). Bunlar ilgili alt adımlarda eklenecek.
+
+Bir değişikliği bitirmeden önce `npm run lint` ve `npm run typecheck` temiz olmalıdır.
+
+## Teknik notlar
+
+### Uygulama `Cannot read properties of undefined (reading 'whenReady')` hatasıyla açılmıyor
+
+Ortamda `ELECTRON_RUN_AS_NODE` değişkeni tanımlıysa Electron, uygulamayı düz Node gibi başlatır ve `require('electron')` işlevleri gelmez. Bu değişken bazı editörlerin (örneğin VS Code) entegre terminalinden devralınabilir. Değişkeni kaldırıp yeniden deneyin:
+
+PowerShell:
+
+```
+Remove-Item Env:ELECTRON_RUN_AS_NODE
+npm run dev
+```
+
+Git Bash:
+
+```
+unset ELECTRON_RUN_AS_NODE
+npm run dev
+```
+
+### Electron ikili dosyası inmedi (`Electron uninstall`)
+
+`npm install` sırasında Electron ikili dosyası inmezse `npm run dev` `Electron uninstall` hatası verir. Elle indirin:
+
+```
+node node_modules/electron/install.js
+```
+
+### Sürüm kısıtları
+
+- TypeScript 6.0.x kullanılır. `typescript-eslint` henüz TypeScript 7'yi desteklemiyor (peer aralığı `<6.1.0`).
+- ESLint 9 kullanılır. `eslint-plugin-react` henüz ESLint 10'u desteklemiyor.
+- `@types/node` 24 sürümündedir; Electron'un içindeki Node sürümüyle eşleşir.
+
+Bu bağımlılıkları yükseltmeden önce ilgili eklentilerin desteğini kontrol edin.
