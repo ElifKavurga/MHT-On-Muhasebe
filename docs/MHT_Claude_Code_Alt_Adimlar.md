@@ -46,11 +46,11 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 4.6 TL para biçimlendirme ve tarih yardımcıları (kuruş ↔ TL)
 
 ### S1-A5 Kurulum sihirbazı ve giriş
-- [ ] 5.1 İlk açılış tespiti (kullanıcı yoksa kurulum sihirbazı)
-- [ ] 5.2 Sihirbaz adım 1: firma bilgileri ve logo
-- [ ] 5.3 Sihirbaz adım 2: kullanıcı hesabı (kullanıcı adı + parola, bcrypt) ve kurtarma kodu üretimi/gösterimi
-- [ ] 5.4 Giriş ekranı, yerel oturum, çıkış
-- [ ] 5.5 Yanlış parola ve boş alan hataları; testler
+- [x] 5.1 İlk açılış tespiti (kullanıcı yoksa kurulum sihirbazı)
+- [x] 5.2 Sihirbaz adım 1: firma bilgileri ve logo
+- [x] 5.3 Sihirbaz adım 2: kullanıcı hesabı (kullanıcı adı + parola, bcrypt) ve kurtarma kodu üretimi/gösterimi
+- [x] 5.4 Giriş ekranı, yerel oturum, çıkış
+- [x] 5.5 Yanlış parola ve boş alan hataları; testler
 
 ### S1-A6 İlk paketleme
 - [ ] 6.1 electron-builder (NSIS) yapılandırması, uygulama adı ve simge

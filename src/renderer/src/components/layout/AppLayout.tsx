@@ -8,7 +8,8 @@ interface AppLayoutProps {
   activeKey: NavKey
   onNavigate: (key: NavKey) => void
   onNewInvoice: () => void
-  userName?: string
+  userName: string
+  onLogout: () => void
   children: ReactNode
 }
 
@@ -17,14 +18,15 @@ export function AppLayout({
   activeKey,
   onNavigate,
   onNewInvoice,
-  userName = 'Kullanıcı',
+  userName,
+  onLogout,
   children
 }: AppLayoutProps): React.JSX.Element {
   return (
     <div className="mht-shell">
       <Sidebar activeKey={activeKey} onNavigate={onNavigate} onNewInvoice={onNewInvoice} />
       <div className="mht-shell-main">
-        <Header userName={userName} />
+        <Header userName={userName} onLogout={onLogout} />
         <main className="mht-content">{children}</main>
       </div>
     </div>

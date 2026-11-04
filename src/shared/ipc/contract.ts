@@ -1,4 +1,7 @@
 import { z } from 'zod'
+import { initialUserResultSchema, initialUserSchema } from '../schemas/account'
+import { authStatusSchema, loginRequestSchema, sessionInfoSchema } from '../schemas/auth'
+import { companyInfoSchema } from '../schemas/company'
 
 z.config(z.locales.tr())
 
@@ -36,10 +39,20 @@ export const settingGetResponseSchema = z.object({
   value: z.string().nullable()
 })
 
+export const setupStatusSchema = z.object({
+  isSetupComplete: z.boolean()
+})
+
 /** IPC kanalları: her kanalın istek ve yanıt şeması burada tanımlanır. */
 export const ipcContract = {
   'app:get-info': { request: z.undefined(), response: appInfoSchema },
   'app:ping': { request: pingRequestSchema, response: pingResponseSchema },
+  'auth:login': { request: loginRequestSchema, response: sessionInfoSchema },
+  'auth:logout': { request: z.undefined(), response: z.null() },
+  'auth:get-status': { request: z.undefined(), response: authStatusSchema },
+  'auth:check-setup-status': { request: z.undefined(), response: setupStatusSchema },
+  'setup:save-company-info': { request: companyInfoSchema, response: companyInfoSchema },
+  'setup:create-initial-user': { request: initialUserSchema, response: initialUserResultSchema },
   'setting:get': { request: settingGetRequestSchema, response: settingGetResponseSchema },
   'setting:set': {
     request: settingSetRequestSchema,

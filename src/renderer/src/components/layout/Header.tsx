@@ -1,13 +1,20 @@
-import { BellOutlined, CloudOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
+import {
+  BellOutlined,
+  CloudOutlined,
+  LogoutOutlined,
+  SearchOutlined,
+  UserOutlined
+} from '@ant-design/icons'
 import { Button, Tooltip, Typography } from 'antd'
 import { SHORTCUTS } from '@renderer/shortcuts'
 
 interface HeaderProps {
   userName: string
+  onLogout: () => void
 }
 
 /** Arama, yedek durumu ve bildirimler ilgili sprintlerde işlev kazanır; şimdilik yalnızca yerleşim. */
-export function Header({ userName }: HeaderProps): React.JSX.Element {
+export function Header({ userName, onLogout }: HeaderProps): React.JSX.Element {
   return (
     <header className="mht-header">
       <button type="button" className="mht-search" aria-label={`Ara (${SHORTCUTS.search})`}>
@@ -25,6 +32,9 @@ export function Header({ userName }: HeaderProps): React.JSX.Element {
         <div className="mht-user">
           <UserOutlined />
           <Typography.Text>{userName}</Typography.Text>
+          <Button type="text" icon={<LogoutOutlined />} onClick={onLogout}>
+            Çıkış yap
+          </Button>
         </div>
       </div>
     </header>

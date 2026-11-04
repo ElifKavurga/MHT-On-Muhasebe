@@ -85,5 +85,5 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint: S1 · Son tamamlanan alt adım: S1-A1.5 · Sıradaki: S1-A2.1 (better-sqlite3 kurulumu)  
+Sprint: S1 · Son tamamlanan alt adım: S1-A5.5 · Sıradaki: S1-A6 (ilk paketleme)
 (Her adım bitince bu satırı güncelle.)

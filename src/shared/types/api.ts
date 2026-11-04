@@ -15,6 +15,16 @@ export interface Api {
     readonly getInfo: Call<'app:get-info'>
     readonly ping: Call<'app:ping'>
   }
+  readonly auth: {
+    readonly checkSetupStatus: Call<'auth:check-setup-status'>
+    readonly login: Call<'auth:login'>
+    readonly logout: Call<'auth:logout'>
+    readonly getStatus: Call<'auth:get-status'>
+  }
+  readonly setup: {
+    readonly saveCompanyInfo: Call<'setup:save-company-info'>
+    readonly createInitialUser: Call<'setup:create-initial-user'>
+  }
   readonly setting: {
     readonly get: Call<'setting:get'>
     readonly set: Call<'setting:set'>

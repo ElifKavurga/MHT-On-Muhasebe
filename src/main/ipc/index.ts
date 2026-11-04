@@ -2,8 +2,11 @@ import type Database from 'better-sqlite3'
 import { ipcMain } from 'electron'
 import { APP_INFO } from '@shared/constants/app'
 import type { IpcChannel } from '@shared/ipc/contract'
+import { SessionStore } from '../auth/session-store'
 import { getLogger } from '../logging'
+import { AuthService } from '../services/auth-service'
 import { SettingService } from '../services/setting-service'
+import { SetupService } from '../services/setup-service'
 import { createIpcHandler, type IpcHandlerFn } from './handler'
 
 /** Kanalı `ipcMain.handle` ile kaydeder; her çağrı Zod ile doğrulanır. */
@@ -15,9 +18,18 @@ export function handleIpc<C extends IpcChannel>(channel: C, handler: IpcHandlerF
 /** IPC -> servis -> repository zincirini kurar; servisler bağlantıyı parametre olarak alır. */
 export function registerIpcHandlers(db: Database.Database): void {
   const settings = new SettingService(db)
+  const setup = new SetupService(db)
+  const session = new SessionStore()
+  const auth = new AuthService(db, session, undefined, { logger: getLogger('auth') })
 
   handleIpc('app:get-info', () => APP_INFO)
   handleIpc('app:ping', ({ message }) => ({ message, receivedAt: new Date().toISOString() }))
+  handleIpc('auth:check-setup-status', () => setup.getStatus())
+  handleIpc('auth:login', (request) => auth.login(request))
+  handleIpc('auth:logout', () => auth.logout())
+  handleIpc('auth:get-status', () => auth.getStatus())
+  handleIpc('setup:save-company-info', (request) => setup.saveCompanyInfo(request))
+  handleIpc('setup:create-initial-user', (request) => setup.createInitialUser(request))
   handleIpc('setting:get', (request) => settings.get(request))
   handleIpc('setting:set', (request) => settings.set(request))
 }

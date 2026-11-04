@@ -15,6 +15,18 @@ export const api: Api = Object.freeze({
     getInfo: () => invoke('app:get-info'),
     ping: (request: IpcRequest<'app:ping'>) => invoke('app:ping', request)
   }),
+  auth: Object.freeze({
+    checkSetupStatus: () => invoke('auth:check-setup-status'),
+    login: (request: IpcRequest<'auth:login'>) => invoke('auth:login', request),
+    logout: () => invoke('auth:logout'),
+    getStatus: () => invoke('auth:get-status')
+  }),
+  setup: Object.freeze({
+    saveCompanyInfo: (request: IpcRequest<'setup:save-company-info'>) =>
+      invoke('setup:save-company-info', request),
+    createInitialUser: (request: IpcRequest<'setup:create-initial-user'>) =>
+      invoke('setup:create-initial-user', request)
+  }),
   setting: Object.freeze({
     get: (request: IpcRequest<'setting:get'>) => invoke('setting:get', request),
     set: (request: IpcRequest<'setting:set'>) => invoke('setting:set', request)
