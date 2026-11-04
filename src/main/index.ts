@@ -1,6 +1,8 @@
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
+import { checkSqlite } from '@main/db/sqlite-check'
+import { closeDb, openDb } from '@main/db'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -28,6 +30,9 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+  checkSqlite()
+  console.log('SQLite hazır: SELECT 1 başarılı')
+  openDb()
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -36,4 +41,8 @@ void app.whenReady().then(() => {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
+})
+
+app.on('will-quit', () => {
+  closeDb()
 })

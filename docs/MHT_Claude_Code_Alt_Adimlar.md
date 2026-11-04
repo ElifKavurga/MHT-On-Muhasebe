@@ -24,11 +24,11 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 1.5 `README` ve komutlar (dev, build, test, lint)
 
 ### S1-A2 Veritabanı katmanı
-- [ ] 2.1 better-sqlite3 kurulumu ve Electron ile derleme (rebuild) ayarı
-- [ ] 2.2 Veri klasörü konumu ve bağlantı yöneticisi; WAL, foreign_keys açık
-- [ ] 2.3 Numaralı SQL migration çalıştırıcısı ve `SchemaMigration` tablosu
-- [ ] 2.4 İlk migration: `Setting`, `User`, `Role`, `AuditLog` *(Not: `Role` tablosu artık kullanılmayacak; zararsız, kalabilir veya sonraki bir migration ile kaldırılabilir)*
-- [ ] 2.5 Migration çalıştırıcı ve bağlantı için birim testleri
+- [x] 2.1 better-sqlite3 kurulumu ve Electron ile derleme (rebuild) ayarı
+- [x] 2.2 Veri klasörü konumu ve bağlantı yöneticisi; WAL, foreign_keys açık
+- [x] 2.3 Numaralı SQL migration çalıştırıcısı ve `SchemaMigration` tablosu
+- [x] 2.4 İlk migration: `Setting`, `User`, `Role`, `AuditLog` *(Not: `Role` tablosu artık kullanılmayacak; zararsız, kalabilir veya sonraki bir migration ile kaldırılabilir)*
+- [x] 2.5 Migration çalıştırıcı ve bağlantı için birim testleri
 
 ### S1-A3 IPC ve katmanlı yapı
 - [ ] 3.1 Preload `contextBridge`; contextIsolation açık, nodeIntegration kapalı, sandbox açık
@@ -70,10 +70,10 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S2-A2 Ortak liste bileşeni ve kısayollar
 - [ ] 2.1 Genel liste bileşeni: arama, sıralama, sayfalama
-- [ ] 2.2 Filtre çubuğu ve filtre durumunun korunması
-- [ ] 2.3 Merkezi klavye kısayol kaydı (Ctrl+K, Ctrl+N, Ctrl+S, Esc, Ctrl+1..9)
-- [ ] 2.4 Ctrl+K komut paleti / genel arama iskeleti
-- [ ] 2.5 F1 yardım ekranı ve 10.000 satır performans testi
+- [x] 2.2 Filtre çubuğu ve filtre durumunun korunması
+- [x] 2.3 Merkezi klavye kısayol kaydı (Ctrl+K, Ctrl+N, Ctrl+S, Esc, Ctrl+1..9)
+- [x] 2.4 Ctrl+K komut paleti / genel arama iskeleti
+- [x] 2.5 F1 yardım ekranı ve 10.000 satır performans testi
 
 ### S2-A3 Cariler sayfası
 - [ ] 3.1 Migration: `AccountParty`
@@ -114,10 +114,10 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S3-A2 Stok hareketleri sayfası
 - [ ] 2.1 Migration: `StockMovement`
-- [ ] 2.2 Servis: giriş, çıkış, sayım düzeltmesi
-- [ ] 2.3 Depo bazlı bakiye sorgusu ve negatif stok kuralı
-- [ ] 2.4 Transfer (iki hareket, tek transaction)
-- [ ] 2.5 Stok hareket formu ve ürün hareket geçmişi ekranı
+- [x] 2.2 Servis: giriş, çıkış, sayım düzeltmesi
+- [x] 2.3 Depo bazlı bakiye sorgusu ve negatif stok kuralı
+- [x] 2.4 Transfer (iki hareket, tek transaction)
+- [x] 2.5 Stok hareket formu ve ürün hareket geçmişi ekranı
 
 ### S3-A3 Yeni satış faturası sayfası (taslak)
 - [ ] 3.1 Migration: `Invoice`, `InvoiceLine`, fatura serisi sayacı
@@ -157,9 +157,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S4-A2 Kasa/banka hareketleri ve virman
 - [ ] 2.1 Tahsilatın hesap hareketi yazması (yön ve kaynak belge değişmez)
-- [ ] 2.2 Virman servisi (iki hesap, tek transaction) ve `Transfer`
-- [ ] 2.3 Hesap hareket sayfası ve bakiye
-- [ ] 2.4 Testler
+- [x] 2.2 Virman servisi (iki hesap, tek transaction) ve `Transfer`
+- [x] 2.3 Hesap hareket sayfası ve bakiye
+- [x] 2.4 Testler
 
 ### S4-A3 Cari detay ve ekstre
 - [ ] 3.1 Ekstre sorgusu (tarih ve işlem türü filtresi, yürüyen bakiye)
@@ -195,9 +195,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S5-A2 Saklama ve elle yedek
 - [ ] 2.1 Saklama politikası (7 gün saatlik, 8 hafta haftalık) ve temizlik
-- [ ] 2.2 "Şimdi yedekle" düğmesi
-- [ ] 2.3 USB/klasöre yedek kaydetme
-- [ ] 2.4 Yedekleme sayfası iskeleti (liste, durum)
+- [x] 2.2 "Şimdi yedekle" düğmesi
+- [x] 2.3 USB/klasöre yedek kaydetme
+- [x] 2.4 Yedekleme sayfası iskeleti (liste, durum)
 
 ### S5-A3 Geri yükleme
 - [ ] 3.1 Yedek listesi ve seçim
@@ -237,9 +237,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S6-A2 Raporlar sayfası
 - [ ] 2.1 Tarih aralığı seçici
-- [ ] 2.2 Gelir, gider, kâr, nakit sorguları
-- [ ] 2.3 Rapor ekranı ve Excel/CSV çıktısı
-- [ ] 2.4 Testler
+- [x] 2.2 Gelir, gider, kâr, nakit sorguları
+- [x] 2.3 Rapor ekranı ve Excel/CSV çıktısı
+- [x] 2.4 Testler
 
 ### S6-A3 Yaşlandırma ve özetler
 - [ ] 3.1 Alacak/borç yaşlandırma sorgusu ve ekranı
@@ -276,9 +276,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S7-A2 Excel içe aktarma
 - [ ] 2.1 Ürün ve cari şablon dosyaları
-- [ ] 2.2 Dosya okuma, sütun eşleştirme, önizleme
-- [ ] 2.3 Doğrulama ve hatalı satır raporu
-- [ ] 2.4 Tek transaction'da kaydetme; testler
+- [x] 2.2 Dosya okuma, sütun eşleştirme, önizleme
+- [x] 2.3 Doğrulama ve hatalı satır raporu
+- [x] 2.4 Tek transaction'da kaydetme; testler
 
 ### S7-A3 İade ve gelir/gider
 - [ ] 3.1 İade faturası (satış/alış) stok ve cari etkisi
@@ -313,9 +313,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S8-A2 Hatayı bildir
 - [ ] 2.1 "Hatayı bildir" penceresi (açıklama, gönderilecek içeriğin önizlemesi, onay)
-- [ ] 2.2 gmail.send yetkisini Google girişine ekleme
-- [ ] 2.3 E-posta gönderimi (geliştirici adresi gömülü, gizli anahtar yok)
-- [ ] 2.4 Raporu dosyaya kaydetme (yedek yol) ve testler
+- [x] 2.2 gmail.send yetkisini Google girişine ekleme
+- [x] 2.3 E-posta gönderimi (geliştirici adresi gömülü, gizli anahtar yok)
+- [x] 2.4 Raporu dosyaya kaydetme (yedek yol) ve testler
 
 ### S8-A3 Güvenlik ve bütünlük gözden geçirme
 - [ ] 3.1 Electron güvenlik kontrol listesi
