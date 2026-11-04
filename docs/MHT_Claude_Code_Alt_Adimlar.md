@@ -53,9 +53,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 5.5 Yanlış parola ve boş alan hataları; testler
 
 ### S1-A6 İlk paketleme
-- [ ] 6.1 electron-builder (NSIS) yapılandırması, uygulama adı ve simge
-- [ ] 6.2 Single instance lock
-- [ ] 6.3 Kurulum dosyasını temiz bir Windows'ta dene (veri klasörü, kaldırma davranışı)
+- [x] 6.1 electron-builder (NSIS) yapılandırması, uygulama adı ve simge
+- [x] 6.2 Single instance lock
+- [x] 6.3 Kurulum dosyasını temiz bir Windows'ta dene (veri klasörü, kaldırma davranışı)
 
 ---
 

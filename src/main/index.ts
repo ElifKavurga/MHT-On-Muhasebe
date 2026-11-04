@@ -5,6 +5,9 @@ import { checkSqlite } from '@main/db/sqlite-check'
 import { closeDb, openDb } from '@main/db'
 import { registerIpcHandlers } from '@main/ipc'
 import { getLogger, initLogging } from '@main/logging'
+import { ensureSingleInstance } from '@main/single-instance'
+
+let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -20,6 +23,10 @@ function createWindow(): void {
     }
   })
 
+  mainWindow = win
+  win.on('closed', () => {
+    mainWindow = null
+  })
   win.once('ready-to-show', () => {
     win.show()
   })
@@ -31,33 +38,36 @@ function createWindow(): void {
   }
 }
 
-void app.whenReady().then(() => {
-  initLogging()
-  getLogger('app').info('Uygulama başlatıldı')
-  checkSqlite()
-  console.log('SQLite hazır: SELECT 1 başarılı')
-  let db: ReturnType<typeof openDb>
-  try {
-    db = openDb()
-  } catch {
-    dialog.showErrorBox(
-      APP_INFO.name,
-      'Veritabanı açılamadı. Uygulamayı kapatıp yeniden açın; sorun sürerse günlük dosyasına bakın.'
-    )
-    app.quit()
-    return
-  }
-  registerIpcHandlers(db)
-  createWindow()
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+// Kilit alınamazsa bu örnek kapanır; veritabanı ve pencere yalnızca ilk örnekte açılır.
+if (ensureSingleInstance(app, () => mainWindow)) {
+  void app.whenReady().then(() => {
+    initLogging()
+    getLogger('app').info('Uygulama başlatıldı')
+    checkSqlite()
+    console.log('SQLite hazır: SELECT 1 başarılı')
+    let db: ReturnType<typeof openDb>
+    try {
+      db = openDb()
+    } catch {
+      dialog.showErrorBox(
+        APP_INFO.name,
+        'Veritabanı açılamadı. Uygulamayı kapatıp yeniden açın; sorun sürerse günlük dosyasına bakın.'
+      )
+      app.quit()
+      return
+    }
+    registerIpcHandlers(db)
+    createWindow()
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
   })
-})
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
 
-app.on('will-quit', () => {
-  closeDb()
-})
+  app.on('will-quit', () => {
+    closeDb()
+  })
+}

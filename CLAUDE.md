@@ -71,6 +71,7 @@ Tanımlı (ayrıntı `README.md`'de):
 
 - `npm run dev` — geliştirme
 - `npm run build` — derleme
+- `npm run dist` — Windows kurulum dosyası (`release/` altına NSIS .exe)
 - `npm run typecheck` — tip kontrolü
 - `npm run lint` / `npm run lint:fix` — ESLint
 - `npm run format` / `npm run format:check` — Prettier
@@ -79,11 +80,10 @@ Tanımlı (ayrıntı `README.md`'de):
 Henüz tanımlı değil (ilgili alt adımda eklenecek):
 
 - `npm run test:e2e` — Playwright
-- `npm run dist` — Windows kurulum dosyası
 
 Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ikili dosyası inmediyse `node node_modules/electron/install.js` (bkz. README, Teknik notlar).
 
 ## Güncel durum
 
-Sprint: S1 · Son tamamlanan alt adım: S1-A5.5 · Sıradaki: S1-A6 (ilk paketleme)
+Sprint 1 tamamlandı. Sıradaki: Sprint 2 (S2-A1.1)
 (Her adım bitince bu satırı güncelle.)

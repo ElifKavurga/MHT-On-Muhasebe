@@ -1,0 +1,42 @@
+appId: com.mht.onmuhasebe
+productName: MHT Ön Muhasebe
+copyright: MHT Ön Muhasebe
+
+directories:
+  output: release
+  buildResources: resources
+
+files:
+  - out/**
+  - package.json
+  # Yalnızca Windows x64 ön derlemesi pakete girer.
+  - '!node_modules/better-sqlite3/prebuilds/darwin-*'
+  - '!node_modules/better-sqlite3/prebuilds/linux*'
+  - '!node_modules/better-sqlite3/prebuilds/win32-arm64.node'
+
+# better-sqlite3 N-API ön derlemeleriyle gelir; yeniden derleme gerekmez.
+npmRebuild: false
+
+# .node dosyaları asar içinden yüklenemez; paket dışına açılır.
+asarUnpack:
+  - node_modules/better-sqlite3/**/*.node
+
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: resources/icon.ico
+  artifactName: MHT-On-Muhasebe-Kurulum-${version}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MHT Ön Muhasebe
+  installerLanguages:
+    - tr_TR
+  language: '1055'
+  # Kaldırma uygulamayı siler, kullanıcı verisini (userData) silmez.
+  deleteAppDataOnUninstall: false

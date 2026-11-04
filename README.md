@@ -59,7 +59,7 @@ npm install
 | `npm run format`       | Prettier ile biçimlendirir                       |
 | `npm run format:check` | Biçimlendirmeyi denetler, dosya değiştirmez      |
 
-Henüz tanımlı olmayanlar: `npm test` (Vitest), `npm run test:e2e` (Playwright), `npm run dist` (Windows kurulum dosyası). Bunlar ilgili alt adımlarda eklenecek.
+`npm test` (Vitest) ve `npm run dist` (Windows kurulum dosyası, `release/` altına) tanımlıdır. `npm run test:e2e` (Playwright) ilgili alt adımda eklenecek.
 
 Bir değişikliği bitirmeden önce `npm run lint` ve `npm run typecheck` temiz olmalıdır.
 
