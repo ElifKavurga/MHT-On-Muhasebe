@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3'
 import { app } from 'electron'
 import { join } from 'node:path'
+import { getLogger } from '../logging'
 import { loadMigrations } from './migrations-loader'
 import { openDatabase } from './open-database'
 
@@ -15,7 +16,12 @@ export function getDbPath(): string {
 /** Veritabanını açar (zaten açıksa mevcut bağlantıyı döndürür); WAL ve foreign_keys ayarlanır, bekleyen migration'lar uygulanır. */
 export function openDb(): Database.Database {
   if (instance) return instance
-  instance = openDatabase(getDbPath(), loadMigrations())
+  try {
+    instance = openDatabase(getDbPath(), loadMigrations())
+  } catch (err) {
+    getLogger('db').error('Veritabanı açılamadı', { error: err })
+    throw err
+  }
   return instance
 }
 

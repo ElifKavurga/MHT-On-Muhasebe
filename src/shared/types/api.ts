@@ -1,0 +1,22 @@
+import type { IpcChannel, IpcRequest, IpcResponse } from '../ipc/contract'
+import type { IpcResult } from './ipc'
+
+type Call<C extends IpcChannel> =
+  undefined extends IpcRequest<C>
+    ? () => Promise<IpcResult<IpcResponse<C>>>
+    : (request: IpcRequest<C>) => Promise<IpcResult<IpcResponse<C>>>
+
+/**
+ * Arayüzün preload üzerinden eriştiği adlandırılmış API.
+ * Arayüz Node, Electron veya SQLite'a doğrudan erişmez; yeni yetenekler buraya eklenir.
+ */
+export interface Api {
+  readonly app: {
+    readonly getInfo: Call<'app:get-info'>
+    readonly ping: Call<'app:ping'>
+  }
+  readonly setting: {
+    readonly get: Call<'setting:get'>
+    readonly set: Call<'setting:set'>
+  }
+}

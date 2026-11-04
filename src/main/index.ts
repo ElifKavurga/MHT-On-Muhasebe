@@ -1,8 +1,10 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog } from 'electron'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
 import { checkSqlite } from '@main/db/sqlite-check'
 import { closeDb, openDb } from '@main/db'
+import { registerIpcHandlers } from '@main/ipc'
+import { getLogger, initLogging } from '@main/logging'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -30,9 +32,22 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+  initLogging()
+  getLogger('app').info('Uygulama başlatıldı')
   checkSqlite()
   console.log('SQLite hazır: SELECT 1 başarılı')
-  openDb()
+  let db: ReturnType<typeof openDb>
+  try {
+    db = openDb()
+  } catch {
+    dialog.showErrorBox(
+      APP_INFO.name,
+      'Veritabanı açılamadı. Uygulamayı kapatıp yeniden açın; sorun sürerse günlük dosyasına bakın.'
+    )
+    app.quit()
+    return
+  }
+  registerIpcHandlers(db)
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

@@ -74,10 +74,10 @@ Tanımlı (ayrıntı `README.md`'de):
 - `npm run typecheck` — tip kontrolü
 - `npm run lint` / `npm run lint:fix` — ESLint
 - `npm run format` / `npm run format:check` — Prettier
+- `npm test` — Vitest
 
 Henüz tanımlı değil (ilgili alt adımda eklenecek):
 
-- `npm test` — Vitest
 - `npm run test:e2e` — Playwright
 - `npm run dist` — Windows kurulum dosyası
 

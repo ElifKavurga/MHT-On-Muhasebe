@@ -31,11 +31,11 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 2.5 Migration çalıştırıcı ve bağlantı için birim testleri
 
 ### S1-A3 IPC ve katmanlı yapı
-- [ ] 3.1 Preload `contextBridge`; contextIsolation açık, nodeIntegration kapalı, sandbox açık
-- [ ] 3.2 Tip güvenli IPC yardımcısı ve Zod doğrulama
-- [ ] 3.3 Servis ve repository katman şablonu; örnek servis
-- [ ] 3.4 Standart yanıt ve standart hata biçimi
-- [ ] 3.5 Dönüşümlü günlük dosyası (kişisel/finansal veri yazmayan)
+- [x] 3.1 Preload `contextBridge`; contextIsolation açık, nodeIntegration kapalı, sandbox açık
+- [x] 3.2 Tip güvenli IPC yardımcısı ve Zod doğrulama
+- [x] 3.3 Servis ve repository katman şablonu; örnek servis
+- [x] 3.4 Standart yanıt ve standart hata biçimi
+- [x] 3.5 Dönüşümlü günlük dosyası (kişisel/finansal veri yazmayan)
 
 ### S1-A4 Tasarım sistemi ve kabuk
 - [ ] 4.1 Ant Design kurulumu, kompakt tema, logo renkleri, Türkçe dil paketi
@@ -76,11 +76,11 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 2.5 F1 yardım ekranı ve 10.000 satır performans testi
 
 ### S2-A3 Cariler sayfası
-- [ ] 3.1 Migration: `AccountParty`
+- [x] 3.1 Migration: `AccountParty`
 - [ ] 3.2 Repository ve servis (CRUD, pasife alma, arama)
-- [ ] 3.3 Cari liste ekranı
-- [ ] 3.4 Cari form (kimlik, iletişim, adres, vade, kredi limiti) ve doğrulama
-- [ ] 3.5 Testler
+- [x] 3.3 Cari liste ekranı
+- [x] 3.4 Cari form (kimlik, iletişim, adres, vade, kredi limiti) ve doğrulama
+- [x] 3.5 Testler
 
 ### S2-A4 Ürünler sayfası
 - [ ] 4.1 Migration: `Category`, `Unit`, `Product`, `Warehouse`
@@ -120,11 +120,11 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 2.5 Stok hareket formu ve ürün hareket geçmişi ekranı
 
 ### S3-A3 Yeni satış faturası sayfası (taslak)
-- [ ] 3.1 Migration: `Invoice`, `InvoiceLine`, fatura serisi sayacı
+- [x] 3.1 Migration: `Invoice`, `InvoiceLine`, fatura serisi sayacı
 - [ ] 3.2 Taslak kaydet/güncelle servisi (stok etkilemez)
-- [ ] 3.3 Yeni fatura ekranı: cari seçimi, tarih/vade
-- [ ] 3.4 Kalem tablosu ve Enter/Tab klavye akışı, canlı toplam
-- [ ] 3.5 Ctrl+S ile taslak kaydı; testler
+- [x] 3.3 Yeni fatura ekranı: cari seçimi, tarih/vade
+- [x] 3.4 Kalem tablosu ve Enter/Tab klavye akışı, canlı toplam
+- [x] 3.5 Ctrl+S ile taslak kaydı; testler
 
 ### S3-A4 Satış faturası onayı
 - [ ] 4.1 Cari hareket tablosu (`AccountMovement`) ve cari bakiye hesabı
@@ -162,10 +162,10 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 2.4 Testler
 
 ### S4-A3 Cari detay ve ekstre
-- [ ] 3.1 Ekstre sorgusu (tarih ve işlem türü filtresi, yürüyen bakiye)
+- [x] 3.1 Ekstre sorgusu (tarih ve işlem türü filtresi, yürüyen bakiye)
 - [ ] 3.2 Cari detay sayfası (kart bilgisi, bakiye, hareketler)
-- [ ] 3.3 Kredi limiti aşımı uyarısı
-- [ ] 3.4 Ekstre toplamı = cari bakiye testi
+- [x] 3.3 Kredi limiti aşımı uyarısı
+- [x] 3.4 Ekstre toplamı = cari bakiye testi
 
 ### S4-A4 Vize demo senaryosu
 - [ ] 4.1 Örnek veri betiği (müşteri, ürün, kasa)
@@ -200,10 +200,10 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 2.4 Yedekleme sayfası iskeleti (liste, durum)
 
 ### S5-A3 Geri yükleme
-- [ ] 3.1 Yedek listesi ve seçim
+- [x] 3.1 Yedek listesi ve seçim
 - [ ] 3.2 Bütünlük kontrolü (sağlama toplamı + SQLite integrity_check)
-- [ ] 3.3 Mevcut veriyi otomatik yedekleme, değiştirme, yeniden başlatma
-- [ ] 3.4 Geri yükleme testleri (bozuk yedek reddedilir)
+- [x] 3.3 Mevcut veriyi otomatik yedekleme, değiştirme, yeniden başlatma
+- [x] 3.4 Geri yükleme testleri (bozuk yedek reddedilir)
 
 ### S5-A4 Google bağlantısı
 - [ ] 4.1 Google Cloud projesi, OAuth Desktop istemcisi, drive.file kapsamı (hesap sahipliği notu)
@@ -242,10 +242,10 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 2.4 Testler
 
 ### S6-A3 Yaşlandırma ve özetler
-- [ ] 3.1 Alacak/borç yaşlandırma sorgusu ve ekranı
+- [x] 3.1 Alacak/borç yaşlandırma sorgusu ve ekranı
 - [ ] 3.2 Cari özet raporu
-- [ ] 3.3 Ürün özet raporu
-- [ ] 3.4 Yaşlandırma toplamı = cari bakiyeler testi
+- [x] 3.3 Ürün özet raporu
+- [x] 3.4 Yaşlandırma toplamı = cari bakiyeler testi
 
 ### S6-A4 Uyarılar ve bildirimler
 - [ ] 4.1 `Notification` migration ve kural altyapısı (gerekçeli)
@@ -281,9 +281,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 2.4 Tek transaction'da kaydetme; testler
 
 ### S7-A3 İade ve gelir/gider
-- [ ] 3.1 İade faturası (satış/alış) stok ve cari etkisi
+- [x] 3.1 İade faturası (satış/alış) stok ve cari etkisi
 - [ ] 3.2 `IncomeExpense` migration ve sayfası
-- [ ] 3.3 Testler
+- [x] 3.3 Testler
 
 ### S7-A4 Çek/senet (Should)
 - [ ] 4.1 `Cheque` migration, servis ve durumlar
@@ -318,10 +318,10 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 2.4 Raporu dosyaya kaydetme (yedek yol) ve testler
 
 ### S8-A3 Güvenlik ve bütünlük gözden geçirme
-- [ ] 3.1 Electron güvenlik kontrol listesi
+- [x] 3.1 Electron güvenlik kontrol listesi
 - [ ] 3.2 Giriş ve oturum testlerinin tamamlanması
-- [ ] 3.3 Günlük/rapor/yedek içeriğinde kişisel veri taraması
-- [ ] 3.4 Açılışta veri bütünlüğü kontrolü
+- [x] 3.3 Günlük/rapor/yedek içeriğinde kişisel veri taraması
+- [x] 3.4 Açılışta veri bütünlüğü kontrolü
 
 ### S8-A4 Test kapsamı
 - [ ] 4.1 Birim ve entegrasyon test boşlukları

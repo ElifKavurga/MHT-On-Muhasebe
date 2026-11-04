@@ -1,2 +1,4 @@
-// Preload API'si S1-A3.1'de eklenecek.
-export {}
+import { contextBridge } from 'electron'
+import { api } from './api'
+
+contextBridge.exposeInMainWorld('api', api)
