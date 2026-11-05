@@ -100,8 +100,8 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 6.1 Ayarlar sayfası: firma bilgisi, KDV oranları, fatura serisi
 - [x] 6.2 Hesabım: parola değiştirme
 - [x] 6.3 Kurtarma koduyla parola sıfırlama (giriş ekranından)
-- [ ] 6.4 Denetim kaydı altyapısı: servis katmanında otomatik kim/ne zaman/ne yazma
-- [ ] 6.5 Cari, ürün, ayar işlemlerine denetimi bağlama; testler
+- [x] 6.4 Denetim kaydı altyapısı: servis katmanında otomatik kim/ne zaman/ne yazma
+- [x] 6.5 Cari, ürün, ayar işlemlerine denetimi bağlama; testler
 
 ---
 

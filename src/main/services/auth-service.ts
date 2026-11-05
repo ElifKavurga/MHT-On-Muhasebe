@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import type { SessionStore } from '../auth/session-store'
 import { AppError } from '../errors/app-error'
@@ -6,12 +7,14 @@ import { type Logger, noopLogger } from '../logging/file-logger'
 import { type UserCredentials, UserRepository } from '../repositories/user-repository'
 import { hashSecret, verifySecret } from '../security/password'
 import { generateRecoveryCode, normalizeRecoveryCode } from '../security/recovery-code'
+import { AuditRecorder } from './audit-recorder'
 
 export interface AuthServiceOptions {
   logger?: Logger
   /** Testlerde düşük maliyet için; üretimde varsayılan bcrypt maliyeti kullanılır. */
   bcryptCost?: number
   generateRecoveryCode?: () => string
+  audit?: AuditRecorder
 }
 
 /**
@@ -24,6 +27,8 @@ export class AuthService {
   private dummyHash: Promise<string> | null = null
   private readonly bcryptCost: number | undefined
   private readonly newRecoveryCode: () => string
+  private readonly audit: AuditRecorder
+  private readonly db: Database.Database
 
   constructor(
     db: Database.Database,
@@ -32,6 +37,8 @@ export class AuthService {
     options: AuthServiceOptions = {}
   ) {
     this.users = users
+    this.db = db
+    this.audit = options.audit ?? new AuditRecorder(db)
     this.log = options.logger ?? noopLogger
     this.bcryptCost = options.bcryptCost
     this.newRecoveryCode = options.generateRecoveryCode ?? generateRecoveryCode
@@ -50,6 +57,7 @@ export class AuthService {
       )
     }
     const session = this.session.start(user.id, user.username)
+    this.recordSafely(user.id, AUDIT_ACTIONS.LOGIN, 'Oturum açıldı')
     this.log.info('Oturum açıldı')
     return { username: session.username, startedAt: session.startedAt }
   }
@@ -73,7 +81,11 @@ export class AuthService {
       })
     }
     const passwordHash = await hashSecret(request.newPassword, this.bcryptCost)
-    this.users.resetPasswordAndClearRecovery(target.id, passwordHash)
+    // Parola güncelleme ve denetim kaydı tek transaction'da yazılır.
+    this.db.transaction(() => {
+      this.users.resetPasswordAndClearRecovery(target.id, passwordHash)
+      this.record(target.id, AUDIT_ACTIONS.PASSWORD_RESET, 'Kurtarma koduyla sıfırlandı')
+    })()
     this.session.end()
     this.log.info('Parola kurtarma koduyla sıfırlandı')
     return null
@@ -93,7 +105,10 @@ export class AuthService {
       })
     }
     const hash = await hashSecret(request.newPassword, this.bcryptCost)
-    this.users.updatePasswordHash(user.id, hash)
+    this.db.transaction(() => {
+      this.users.updatePasswordHash(user.id, hash)
+      this.record(user.id, AUDIT_ACTIONS.PASSWORD_CHANGE, 'Parola değiştirildi')
+    })()
     this.log.info('Parola değiştirildi')
     return null
   }
@@ -108,7 +123,10 @@ export class AuthService {
     const user = await this.verifyCurrentPassword(request.currentPassword)
     const recoveryCode = this.newRecoveryCode()
     const hash = await hashSecret(normalizeRecoveryCode(recoveryCode), this.bcryptCost)
-    this.users.updateRecoveryCodeHash(user.id, hash)
+    this.db.transaction(() => {
+      this.users.updateRecoveryCodeHash(user.id, hash)
+      this.record(user.id, AUDIT_ACTIONS.RECOVERY_CODE_REGENERATE, 'Kurtarma kodu yenilendi')
+    })()
     this.log.info('Kurtarma kodu yenilendi')
     return { recoveryCode }
   }
@@ -135,8 +153,35 @@ export class AuthService {
   }
 
   logout(): IpcResponse<'auth:logout'> {
-    if (this.session.end()) this.log.info('Oturum kapatıldı')
+    const userId = this.session.current()?.userId
+    if (this.session.end()) {
+      if (userId !== undefined) this.recordSafely(userId, AUDIT_ACTIONS.LOGOUT, 'Oturum kapatıldı')
+      this.log.info('Oturum kapatıldı')
+    }
     return null
+  }
+
+  /** Kullanıcıya bağlı güvenlik olayı kaydı (User kaydına bağlanır). */
+  private record(userId: number, action: string, details: string): void {
+    this.audit.recordAction({
+      userId,
+      action,
+      entityType: 'User',
+      entityId: userId,
+      details
+    })
+  }
+
+  /**
+   * Oturum olaylarında (giriş/çıkış) kayıt hatası işlemi engellemez; yalnızca günlüğe düşer.
+   * Parola işlemlerinde kayıt aynı transaction'dadır, hata tümünü geri alır.
+   */
+  private recordSafely(userId: number, action: string, details: string): void {
+    try {
+      this.record(userId, action, details)
+    } catch {
+      this.log.error('Denetim kaydı yazılamadı', { code: 'AUDIT_WRITE_FAILED' })
+    }
   }
 
   private getDummyHash(): Promise<string> {

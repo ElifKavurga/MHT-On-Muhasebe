@@ -1,3 +1,4 @@
+import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import type { AuditLogRecord } from '@shared/schemas/audit-log'
 import type { IpcResult } from '@shared/types/ipc'
@@ -24,11 +25,21 @@ export const INITIAL_AUDIT_FILTERS: AuditLogFilters = {
 
 /** Bilinen eylem kodlarının Türkçe adı; bilinmeyen kod olduğu gibi gösterilir. */
 export const ACTION_LABELS: Readonly<Record<string, string>> = {
-  LOGIN: 'Giriş',
-  LOGOUT: 'Çıkış',
-  PASSWORD_CHANGE: 'Parola değişimi',
-  PASSWORD_RESET: 'Parola sıfırlama',
-  RECOVERY_CODE_REGENERATE: 'Kurtarma kodu yenileme'
+  [AUDIT_ACTIONS.LOGIN]: 'Giriş yapıldı',
+  [AUDIT_ACTIONS.LOGOUT]: 'Çıkış yapıldı',
+  [AUDIT_ACTIONS.PASSWORD_CHANGE]: 'Parola değiştirildi',
+  [AUDIT_ACTIONS.PASSWORD_RESET]: 'Parola sıfırlandı',
+  [AUDIT_ACTIONS.RECOVERY_CODE_REGENERATE]: 'Kurtarma kodu yenilendi',
+  [AUDIT_ACTIONS.ACCOUNT_PARTY_CREATE]: 'Cari oluşturuldu',
+  [AUDIT_ACTIONS.ACCOUNT_PARTY_UPDATE]: 'Cari güncellendi',
+  [AUDIT_ACTIONS.ACCOUNT_PARTY_ARCHIVE]: 'Cari pasife alındı',
+  [AUDIT_ACTIONS.PRODUCT_CREATE]: 'Ürün eklendi',
+  [AUDIT_ACTIONS.PRODUCT_UPDATE]: 'Ürün güncellendi',
+  [AUDIT_ACTIONS.PRODUCT_ARCHIVE]: 'Ürün pasife alındı',
+  [AUDIT_ACTIONS.CASH_ACCOUNT_CREATE]: 'Kasa/banka hesabı oluşturuldu',
+  [AUDIT_ACTIONS.CASH_ACCOUNT_UPDATE]: 'Kasa/banka hesabı güncellendi',
+  [AUDIT_ACTIONS.CASH_ACCOUNT_ARCHIVE]: 'Kasa/banka hesabı pasife alındı',
+  [AUDIT_ACTIONS.COMPANY_INFO_UPDATE]: 'Firma bilgileri güncellendi'
 }
 
 export function actionLabel(action: string): string {

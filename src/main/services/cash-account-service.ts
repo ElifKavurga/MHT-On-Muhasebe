@@ -2,11 +2,13 @@ import type Database from 'better-sqlite3'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import type { CashAccountInput } from '@shared/schemas/cash-account'
 import type { SessionStore } from '../auth/session-store'
+import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
 import { AppError } from '../errors/app-error'
 import {
   CashAccountRepository,
   type CashAccountWrite
 } from '../repositories/cash-account-repository'
+import { AuditRecorder } from './audit-recorder'
 
 const CODE_PREFIX = 'KSA-'
 const CODE_DIGITS = 4
@@ -23,15 +25,20 @@ export class CashAccountService {
     input: CashAccountInput
   ) => IpcResponse<'cash-account:update'>
 
+  private readonly archiveTx: (id: number) => IpcResponse<'cash-account:archive'>
+
   constructor(
     db: Database.Database,
     private readonly session: SessionStore,
-    repo = new CashAccountRepository(db)
+    repo = new CashAccountRepository(db),
+    private readonly audit = new AuditRecorder(db)
   ) {
     this.repo = repo
     this.createTx = db.transaction((input: CashAccountInput) => {
       const code = input.code === '' ? this.nextCode() : this.checkedCode(input.code, null)
-      return this.repo.create(this.toWrite(input, code))
+      const created = this.repo.create(this.toWrite(input, code))
+      this.record(AUDIT_ACTIONS.CASH_ACCOUNT_CREATE, created)
+      return created
     })
     this.updateTx = db.transaction((id: number, input: CashAccountInput) => {
       const existing = this.repo.findById(id)
@@ -41,7 +48,15 @@ export class CashAccountService {
         input.code === '' ? (existing.code ?? this.nextCode()) : this.checkedCode(input.code, id)
       const updated = this.repo.update(id, this.toWrite(input, code))
       if (!updated) throw AppError.notFound(NOT_FOUND_MESSAGE)
+      this.record(AUDIT_ACTIONS.CASH_ACCOUNT_UPDATE, updated)
       return updated
+    })
+    this.archiveTx = db.transaction((id: number) => {
+      const before = this.repo.findById(id)
+      if (!this.repo.softDelete(id)) throw AppError.notFound(NOT_FOUND_MESSAGE)
+      const after = this.mustFind(id)
+      if (before?.isActive) this.record(AUDIT_ACTIONS.CASH_ACCOUNT_ARCHIVE, after)
+      return after
     })
   }
 
@@ -81,8 +96,18 @@ export class CashAccountService {
   /** Silme yerine pasife alır; tekrar çağrılırsa aynı sonucu verir. */
   archive(request: IpcRequest<'cash-account:archive'>): IpcResponse<'cash-account:archive'> {
     this.session.require()
-    if (!this.repo.softDelete(request.id)) throw AppError.notFound(NOT_FOUND_MESSAGE)
-    return this.mustFind(request.id)
+    return this.archiveTx(request.id)
+  }
+
+  /** Denetim kaydı: hesap adı ve kodu ayrıntıya yazılır; IBAN yazılmaz (aynı transaction içinde). */
+  private record(action: string, rec: { id: number; name: string; code: string | null }): void {
+    this.audit.recordAction({
+      action,
+      userId: this.session.current()?.userId,
+      entityType: 'CashAccount',
+      entityId: rec.id,
+      details: `${rec.name} (${rec.code ?? 'kodsuz'})`
+    })
   }
 
   private nextCode(): string {

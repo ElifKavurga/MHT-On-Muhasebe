@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
 import {
   ALL_ACTIONS,
   AUDIT_LOAD_ERROR,
@@ -116,8 +117,8 @@ describe('hücre biçimleri', () => {
   })
 
   it('eylem kodunu Türkçe adlandırır, bilinmeyeni olduğu gibi bırakır', () => {
-    expect(actionLabel('LOGIN')).toBe('Giriş')
-    expect(actionLabel('PASSWORD_CHANGE')).toBe('Parola değişimi')
+    expect(actionLabel('LOGIN')).toBe('Giriş yapıldı')
+    expect(actionLabel('PASSWORD_CHANGE')).toBe('Parola değiştirildi')
     expect(actionLabel('BILINMEYEN')).toBe('BILINMEYEN')
   })
 
@@ -131,5 +132,26 @@ describe('hücre biçimleri', () => {
     expect(detailText({ entityType: null, entityId: null, details: 'Yalnız ayrıntı' })).toBe(
       'Yalnız ayrıntı'
     )
+  })
+})
+
+describe('eylem etiketleri', () => {
+  it('tüm denetim eylemlerinin Türkçe etiketi vardır', () => {
+    for (const code of Object.values(AUDIT_ACTIONS)) {
+      expect(actionLabel(code)).not.toBe(code)
+    }
+  })
+
+  it('cari, ürün, kasa/banka ve firma etiketleri cümle düzenindedir', () => {
+    expect(actionLabel('ACCOUNT_PARTY_CREATE')).toBe('Cari oluşturuldu')
+    expect(actionLabel('ACCOUNT_PARTY_UPDATE')).toBe('Cari güncellendi')
+    expect(actionLabel('ACCOUNT_PARTY_ARCHIVE')).toBe('Cari pasife alındı')
+    expect(actionLabel('PRODUCT_CREATE')).toBe('Ürün eklendi')
+    expect(actionLabel('PRODUCT_UPDATE')).toBe('Ürün güncellendi')
+    expect(actionLabel('PRODUCT_ARCHIVE')).toBe('Ürün pasife alındı')
+    expect(actionLabel('CASH_ACCOUNT_CREATE')).toBe('Kasa/banka hesabı oluşturuldu')
+    expect(actionLabel('CASH_ACCOUNT_UPDATE')).toBe('Kasa/banka hesabı güncellendi')
+    expect(actionLabel('CASH_ACCOUNT_ARCHIVE')).toBe('Kasa/banka hesabı pasife alındı')
+    expect(actionLabel('COMPANY_INFO_UPDATE')).toBe('Firma bilgileri güncellendi')
   })
 })

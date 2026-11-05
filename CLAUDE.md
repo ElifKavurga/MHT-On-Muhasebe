@@ -85,5 +85,5 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1 tamamlandı. Sprint 2 sürüyor: cari (A3) ve ürün (A4: yalnızca Product) ve kasa/banka (A5: yalnızca CashAccount) liste/form/servis bitti; S2-A6.1'de yalnızca firma bilgileri sekmesi, S2-A6.2'de güvenlik sekmesi (parola değiştirme, kurtarma kodu yenileme), S2-A6.3'te kurtarma koduyla parola sıfırlama (giriş ekranından) bitti; Ayarlar > Denetim kayıtları sekmesi (yalnızca salt okunur liste) hazır, ancak AuditLog tablosuna yazan altyapı yok. Açık: S2-A1.4, A2.1, A4.1/4.3 (Category, Unit, Warehouse), A5.1/5.3/5.4 (CashMovement), A6.4 (denetim kaydı yazma altyapısı), A6.5.
+Sprint 1 tamamlandı. Sprint 2 sürüyor: cari (A3) ve ürün (A4: yalnızca Product) ve kasa/banka (A5: yalnızca CashAccount) liste/form/servis bitti; S2-A6.1'de yalnızca firma bilgileri sekmesi, S2-A6.2'de güvenlik sekmesi (parola değiştirme, kurtarma kodu yenileme), S2-A6.3'te kurtarma koduyla parola sıfırlama (giriş ekranından) bitti; S2-A6.4'te denetim kaydı altyapısı (AuditRecorder) ve Ayarlar > Denetim kayıtları salt okunur listesi bitti; S2-A6.5'te giriş, çıkış, parola işlemleri, cari, ürün, kasa/banka ve firma bilgisi işlemlerine bağlandı. Açık: S2-A1.4, A2.1, A4.1/4.3 (Category, Unit, Warehouse), A5.1/5.3/5.4 (CashMovement).
 (Her adım bitince bu satırı güncelle.)
