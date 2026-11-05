@@ -1,0 +1,119 @@
+/* Özet ekranı: düz renkler, gradyan/gölge/3B yok. */
+
+.mht-dash-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mht-dash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mht-dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.mht-dash-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.mht-kpi-value {
+  margin: 4px 0;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--mht-navy);
+}
+
+.mht-kpi-hint {
+  font-size: 12px;
+}
+
+.mht-chart {
+  display: flex;
+  gap: 12px;
+  height: 180px;
+}
+
+.mht-chart-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mht-chart-bars {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--mht-border);
+}
+
+.mht-chart-bar {
+  flex: 1;
+  max-width: 28px;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+}
+
+.mht-chart-bar-primary {
+  background: #1550f0;
+}
+
+.mht-chart-bar-positive {
+  background: #2f8f5b;
+}
+
+.mht-chart-bar-negative {
+  background: #c8473d;
+}
+
+.mht-chart-label {
+  margin-top: 4px;
+  font-size: 12px;
+  text-align: center;
+  color: #5b6677;
+}
+
+.mht-chart-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.mht-chart-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+
+.mht-dash-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mht-dash-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgb(17 29 46 / 0.06);
+}
+
+.mht-dash-list li:last-child {
+  border-bottom: none;
+}

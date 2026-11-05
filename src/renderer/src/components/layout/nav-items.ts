@@ -18,3 +18,6 @@ export const NAV_ITEMS: readonly { key: NavKey; label: string }[] = [
   { key: 'raporlar', label: 'Raporlar' },
   { key: 'ayarlar', label: 'Ayarlar' }
 ]
+
+/** Girişten sonra ve her yeni oturumda açılan varsayılan sayfa (Özet / ana sayfa). */
+export const DEFAULT_NAV_KEY: NavKey = 'ozet'

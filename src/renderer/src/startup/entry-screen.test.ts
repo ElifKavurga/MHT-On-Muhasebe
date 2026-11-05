@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveEntryScreen, toEntryState } from './entry-screen'
+import { type EntryState, resolveEntryScreen, toEntryState } from './entry-screen'
 
 const setupDone = { ok: true, data: { isSetupComplete: true } } as const
 const setupMissing = { ok: true, data: { isSetupComplete: false } } as const
@@ -53,5 +53,16 @@ describe('resolveEntryScreen', () => {
   it('yükleniyor ve hata durumlarını aynen iletir', () => {
     expect(resolveEntryScreen({ phase: 'loading' })).toBe('loading')
     expect(resolveEntryScreen({ phase: 'error' })).toBe('error')
+  })
+})
+
+describe('giriş ve çıkış akışı', () => {
+  it('giriş -> ana uygulama -> çıkış -> giriş -> ana uygulama döngüsü çalışır', () => {
+    const loggedOut: EntryState = { phase: 'ready', isSetupComplete: true, session: null }
+    const loggedIn: EntryState = { phase: 'ready', isSetupComplete: true, session }
+    expect(resolveEntryScreen(loggedOut)).toBe('login')
+    expect(resolveEntryScreen(loggedIn)).toBe('main')
+    expect(resolveEntryScreen(loggedOut)).toBe('login')
+    expect(resolveEntryScreen(loggedIn)).toBe('main')
   })
 })

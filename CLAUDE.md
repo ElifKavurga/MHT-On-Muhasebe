@@ -85,5 +85,5 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1 tamamlandı. Sıradaki: Sprint 2 (S2-A1.1)
+Sprint 1 tamamlandı. Sprint 2: S2-A1.1–1.3 bitti. Sıradaki: S2-A1.4
 (Her adım bitince bu satırı güncelle.)

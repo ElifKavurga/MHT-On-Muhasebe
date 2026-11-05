@@ -2,6 +2,7 @@ import { Typography } from 'antd'
 import { useState } from 'react'
 import { AppPanelCard } from '@renderer/components/AppPanelCard'
 import { PanelSurface } from '@renderer/components/PanelSurface'
+import { Logo } from '@renderer/components/layout/Logo'
 import { CompanyInfoStep } from './setup/CompanyInfoStep'
 import { RecoveryCodeScreen } from './setup/RecoveryCodeScreen'
 import { UserAccountStep } from './setup/UserAccountStep'
@@ -24,6 +25,9 @@ export function SetupWizardPage({ onComplete }: SetupWizardPageProps): React.JSX
     <PanelSurface>
       <div style={{ maxWidth: 560, margin: '32px auto 0' }}>
         <AppPanelCard>
+          <div style={{ marginBottom: 16 }}>
+            <Logo width={160} />
+          </div>
           {state.step === 'done' ? (
             <>
               <Typography.Title level={4} style={{ marginTop: 0 }}>

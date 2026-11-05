@@ -1,0 +1,164 @@
+import { formatTL } from '@shared/utils/currency'
+
+/**
+ * Özet ekranı iskeletinin örnek verisi. Tutarlar tam sayı kuruştur; gerçek veriler
+ * Sprint 6'da bağlanır ve bu dosyadaki sabitler kalkar.
+ */
+
+export type KpiKey = 'alacak' | 'borc' | 'kasa-banka' | 'ciro'
+
+export interface KpiDefinition {
+  key: KpiKey
+  label: string
+  /** Kuruş cinsinden örnek tutar; `null` boş durumdur. */
+  cents: number | null
+  hint: string
+}
+
+export const SAMPLE_KPIS: readonly KpiDefinition[] = [
+  { key: 'alacak', label: 'Toplam alacak', cents: 18_450_000, hint: 'Tahsil edilmemiş satışlar' },
+  { key: 'borc', label: 'Toplam borç', cents: 7_262_550, hint: 'Ödenmemiş alışlar' },
+  {
+    key: 'kasa-banka',
+    label: 'Kasa/banka mevcudu',
+    cents: 4_215_075,
+    hint: 'Tüm hesapların toplamı'
+  },
+  { key: 'ciro', label: 'Dönem cirosu', cents: 32_980_000, hint: 'Bu ayın satışları' }
+]
+
+export const EMPTY_KPI_TEXT = '—'
+
+/** KPI kartında gösterilecek tutar metni; tutar yoksa tire. */
+export function kpiValueText(cents: number | null): string {
+  return cents === null ? EMPTY_KPI_TEXT : formatTL(cents)
+}
+
+export interface ChartSeries {
+  label: string
+  /** Her kategori için kuruş cinsinden değer. */
+  values: readonly number[]
+  tone: 'primary' | 'positive' | 'negative'
+}
+
+export interface ChartDefinition {
+  title: string
+  categories: readonly string[]
+  series: readonly ChartSeries[]
+}
+
+const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz'] as const
+
+export const SAMPLE_SALES_CHART: ChartDefinition = {
+  title: 'Aylık satış',
+  categories: MONTHS,
+  series: [
+    {
+      label: 'Satış',
+      values: [21_000_000, 25_500_000, 19_800_000, 28_400_000, 31_200_000, 32_980_000],
+      tone: 'primary'
+    }
+  ]
+}
+
+export const SAMPLE_CASHFLOW_CHART: ChartDefinition = {
+  title: 'Nakit akışı',
+  categories: MONTHS,
+  series: [
+    {
+      label: 'Giriş',
+      values: [14_000_000, 17_200_000, 15_100_000, 19_600_000, 22_000_000, 24_300_000],
+      tone: 'positive'
+    },
+    {
+      label: 'Çıkış',
+      values: [11_500_000, 13_900_000, 14_200_000, 15_800_000, 16_400_000, 18_100_000],
+      tone: 'negative'
+    }
+  ]
+}
+
+/** Çubuk yüksekliği yüzdesi (0–100). En büyük değer %100 olur, sıfır ve negatifler 0 kalır. */
+export function barPercent(value: number, max: number): number {
+  if (max <= 0 || value <= 0) return 0
+  return Math.min(100, Math.round((value * 100) / max))
+}
+
+/** Grafikteki tüm serilerin en büyük değeri. */
+export function chartMax(chart: ChartDefinition): number {
+  return Math.max(0, ...chart.series.flatMap((s) => s.values))
+}
+
+/** Ekran okuyucular için grafiğin metin özeti. */
+export function chartSummary(chart: ChartDefinition): string {
+  return chart.series
+    .map(
+      (s) =>
+        `${s.label}: ` +
+        chart.categories.map((c, i) => `${c} ${formatTL(s.values[i] ?? 0)}`).join(', ')
+    )
+    .join('. ')
+}
+
+export interface RecentActivity {
+  id: string
+  date: string
+  description: string
+  cents: number
+}
+
+/** Boş: son işlemler gerçek veri bağlanana kadar boş durumu gösterir. */
+export const SAMPLE_RECENT_ACTIVITIES: readonly RecentActivity[] = []
+
+export type DueTone = 'overdue' | 'soon' | 'later'
+
+export interface UpcomingDue {
+  id: string
+  party: string
+  kind: string
+  dueDate: string
+  /** Bugüne göre gün farkı; negatif gecikmiş demektir. */
+  daysLeft: number
+  cents: number
+}
+
+export const SAMPLE_UPCOMING_DUES: readonly UpcomingDue[] = [
+  {
+    id: 'd1',
+    party: 'Örnek Ticaret',
+    kind: 'Çek',
+    dueDate: '12.11.2026',
+    daysLeft: -2,
+    cents: 1_250_000
+  },
+  {
+    id: 'd2',
+    party: 'Deneme Market',
+    kind: 'Senet',
+    dueDate: '17.11.2026',
+    daysLeft: 3,
+    cents: 840_000
+  },
+  {
+    id: 'd3',
+    party: 'Sample Tedarik',
+    kind: 'Fatura',
+    dueDate: '30.11.2026',
+    daysLeft: 16,
+    cents: 2_310_000
+  }
+]
+
+export const DUE_SOON_DAYS = 7
+
+export function dueTone(daysLeft: number): DueTone {
+  if (daysLeft < 0) return 'overdue'
+  return daysLeft <= DUE_SOON_DAYS ? 'soon' : 'later'
+}
+
+/** Durum renge ek olarak yazıyla da verilir. */
+export function dueLabel(daysLeft: number): string {
+  if (daysLeft < 0) return `${-daysLeft} gün gecikti`
+  if (daysLeft === 0) return 'Bugün'
+  return `${daysLeft} gün kaldı`
+}

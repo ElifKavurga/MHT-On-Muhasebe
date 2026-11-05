@@ -51,8 +51,8 @@ export function LoginPage({ onLoggedIn }: LoginPageProps): React.JSX.Element {
     <PanelSurface>
       <div style={{ maxWidth: 400, margin: '96px auto 0' }}>
         <AppPanelCard>
-          <div style={{ marginBottom: 16 }}>
-            <Logo />
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+            <Logo variant="stacked" width={120} />
           </div>
           <Typography.Title level={4} style={{ marginTop: 0 }}>
             Giriş

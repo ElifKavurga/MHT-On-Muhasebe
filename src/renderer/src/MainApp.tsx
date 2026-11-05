@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AppLayout } from '@renderer/components/layout/AppLayout'
-import type { NavKey } from '@renderer/components/layout/nav-items'
+import { DEFAULT_NAV_KEY, type NavKey } from '@renderer/components/layout/nav-items'
 import { PAGES } from '@renderer/pages/registry'
 
 interface MainAppProps {
@@ -10,7 +10,7 @@ interface MainAppProps {
 
 /** Oturum açıldıktan sonraki kabuk ve sayfalar; etkin menü anahtarı hangi sayfanın gösterileceğini belirler. */
 export function MainApp({ username, onLogout }: MainAppProps): React.JSX.Element {
-  const [activeKey, setActiveKey] = useState<NavKey>('ozet')
+  const [activeKey, setActiveKey] = useState<NavKey>(DEFAULT_NAV_KEY)
   const Page = PAGES[activeKey]
   return (
     <AppLayout
@@ -22,7 +22,7 @@ export function MainApp({ username, onLogout }: MainAppProps): React.JSX.Element
       userName={username}
       onLogout={onLogout}
     >
-      <Page />
+      <Page onNavigate={setActiveKey} />
     </AppLayout>
   )
 }

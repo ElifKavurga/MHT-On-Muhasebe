@@ -1,15 +1,40 @@
-import { BRAND_BLUE, BRAND_NAVY } from '@renderer/theme'
+import { useState } from 'react'
+import {
+  LOGO_ALT,
+  LOGO_ASSETS,
+  LOGO_FALLBACK_TEXT,
+  type LogoVariant,
+  logoHeightFor
+} from './logo-assets'
 
-/** Logo yer tutucusu: lacivert ve mavi bloklar. Resmî logo dosyası gelince bununla değiştirilir. */
-export function Logo(): React.JSX.Element {
+interface LogoProps {
+  variant?: LogoVariant
+  /** Görüntüleme genişliği (px); yükseklik orandan hesaplanır. */
+  width?: number
+}
+
+/** Gerçek MHT logosu. Görsel yüklenemezse metin gösterilir. */
+export function Logo({ variant = 'horizontal', width = 160 }: LogoProps): React.JSX.Element {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <div className="mht-logo">
+        <span className="mht-logo-text">{LOGO_FALLBACK_TEXT}</span>
+      </div>
+    )
+  }
   return (
     <div className="mht-logo">
-      <svg width="28" height="28" viewBox="0 0 28 28" role="img" aria-label="MHT logosu">
-        <rect x="0" y="0" width="28" height="28" rx="6" fill={BRAND_NAVY} />
-        <rect x="6" y="6" width="7" height="16" rx="1.5" fill="#fff" />
-        <rect x="15" y="12" width="7" height="10" rx="1.5" fill={BRAND_BLUE} />
-      </svg>
-      <span className="mht-logo-text">MHT Ön Muhasebe</span>
+      <img
+        src={LOGO_ASSETS[variant].src}
+        alt={LOGO_ALT}
+        width={width}
+        height={logoHeightFor(variant, width)}
+        draggable={false}
+        onError={() => {
+          setFailed(true)
+        }}
+      />
     </div>
   )
 }

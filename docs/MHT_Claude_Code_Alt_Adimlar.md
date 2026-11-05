@@ -62,9 +62,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ## Sprint 2 — Ana sayfa iskeleti ve temel sayfalar
 
 ### S2-A1 Ana sayfa iskeleti
-- [ ] 1.1 Girişten sonra ana sayfaya yönlendirme
-- [ ] 1.2 Panel stili yerleşim: KPI kartları (boş/örnek değerli), grafik alanları, listeler
-- [ ] 1.3 Hızlı işlem düğmeleri (Yeni fatura, Yeni cari, Yeni ürün) — şimdilik ilgili sayfaya gider
+- [x] 1.1 Girişten sonra ana sayfaya yönlendirme
+- [x] 1.2 Panel stili yerleşim: KPI kartları (boş/örnek değerli), grafik alanları, listeler
+- [x] 1.3 Hızlı işlem düğmeleri (Yeni fatura, Yeni cari, Yeni ürün) — şimdilik ilgili sayfaya gider
 - [ ] 1.4 Boş durumlar ve yerleşimin onaylı taslakla karşılaştırılması
 *(Gerçek veriler Sprint 6'da bağlanır.)*
 

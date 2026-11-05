@@ -10,7 +10,12 @@ import { ReportsPage } from './ReportsPage'
 import { SettingsPage } from './SettingsPage'
 
 /** Menü anahtarı -> sayfa. Yeni menü öğesi eklenince burada karşılığı da tanımlanmalıdır. */
-export const PAGES: Record<NavKey, ComponentType> = {
+/** Sayfalara verilen ortak özellikler: başka bir sayfaya geçme. */
+export interface PageProps {
+  onNavigate: (key: NavKey) => void
+}
+
+export const PAGES: Record<NavKey, ComponentType<PageProps>> = {
   ozet: DashboardPage,
   cariler: CustomersPage,
   faturalar: InvoicesPage,
