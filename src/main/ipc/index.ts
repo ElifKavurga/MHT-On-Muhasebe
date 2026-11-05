@@ -5,7 +5,9 @@ import type { IpcChannel } from '@shared/ipc/contract'
 import { SessionStore } from '../auth/session-store'
 import { getLogger } from '../logging'
 import { AccountPartyService } from '../services/account-party-service'
+import { AuditLogService } from '../services/audit-log-service'
 import { AuthService } from '../services/auth-service'
+import { CompanyService } from '../services/company-service'
 import { CashAccountService } from '../services/cash-account-service'
 import { ProductService } from '../services/product-service'
 import { SettingService } from '../services/setting-service'
@@ -26,8 +28,10 @@ export function registerIpcHandlers(db: Database.Database): void {
   const auth = new AuthService(db, session, undefined, { logger: getLogger('auth') })
 
   const accountParties = new AccountPartyService(db, session)
+  const auditLogs = new AuditLogService(db, session)
   const products = new ProductService(db, session)
   const cashAccounts = new CashAccountService(db, session)
+  const company = new CompanyService(db, session)
 
   handleIpc('app:get-info', () => APP_INFO)
   handleIpc('app:ping', ({ message }) => ({ message, receivedAt: new Date().toISOString() }))
@@ -35,10 +39,18 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('auth:login', (request) => auth.login(request))
   handleIpc('auth:logout', () => auth.logout())
   handleIpc('auth:get-status', () => auth.getStatus())
+  handleIpc('auth:reset-password-with-recovery-code', (request) =>
+    auth.resetPasswordWithRecoveryCode(request)
+  )
+  handleIpc('auth:change-password', (request) => auth.changePassword(request))
+  handleIpc('auth:regenerate-recovery-code', (request) => auth.regenerateRecoveryCode(request))
   handleIpc('setup:save-company-info', (request) => setup.saveCompanyInfo(request))
   handleIpc('setup:create-initial-user', (request) => setup.createInitialUser(request))
+  handleIpc('company:get', () => company.get())
+  handleIpc('company:update', (request) => company.update(request))
   handleIpc('setting:get', (request) => settings.get(request))
   handleIpc('setting:set', (request) => settings.set(request))
+  handleIpc('audit-log:list', (request) => auditLogs.list(request))
   handleIpc('account-party:list', (request) => accountParties.list(request))
   handleIpc('account-party:get-by-id', (request) => accountParties.getById(request))
   handleIpc('account-party:create', (request) => accountParties.create(request))

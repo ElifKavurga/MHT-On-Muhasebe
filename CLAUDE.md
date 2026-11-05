@@ -85,5 +85,5 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1 tamamlandı. Sprint 2: S2-A1.1–1.3, S2-A3.1–3.4, S2-A4.1–4.4 ve S2-A5.1 (CashAccount migration 004 ve Zod şeması; CashMovement yok) S2-A5.2 (hesap repository, servis, IPC), liste ekranı ve S2-A5.4 (hesap formu) bitti; hareket listesi yok (CashMovement yok). Sıradaki: S2-A1.4
+Sprint 1 tamamlandı. Sprint 2 sürüyor: cari (A3) ve ürün (A4: yalnızca Product) ve kasa/banka (A5: yalnızca CashAccount) liste/form/servis bitti; S2-A6.1'de yalnızca firma bilgileri sekmesi, S2-A6.2'de güvenlik sekmesi (parola değiştirme, kurtarma kodu yenileme), S2-A6.3'te kurtarma koduyla parola sıfırlama (giriş ekranından) bitti; Ayarlar > Denetim kayıtları sekmesi (yalnızca salt okunur liste) hazır, ancak AuditLog tablosuna yazan altyapı yok. Açık: S2-A1.4, A2.1, A4.1/4.3 (Category, Unit, Warehouse), A5.1/5.3/5.4 (CashMovement), A6.4 (denetim kaydı yazma altyapısı), A6.5.
 (Her adım bitince bu satırı güncelle.)

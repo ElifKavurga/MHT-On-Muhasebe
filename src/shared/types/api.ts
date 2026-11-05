@@ -20,10 +20,17 @@ export interface Api {
     readonly login: Call<'auth:login'>
     readonly logout: Call<'auth:logout'>
     readonly getStatus: Call<'auth:get-status'>
+    readonly resetPasswordWithRecoveryCode: Call<'auth:reset-password-with-recovery-code'>
+    readonly changePassword: Call<'auth:change-password'>
+    readonly regenerateRecoveryCode: Call<'auth:regenerate-recovery-code'>
   }
   readonly setup: {
     readonly saveCompanyInfo: Call<'setup:save-company-info'>
     readonly createInitialUser: Call<'setup:create-initial-user'>
+  }
+  readonly company: {
+    readonly get: Call<'company:get'>
+    readonly update: Call<'company:update'>
   }
   readonly setting: {
     readonly get: Call<'setting:get'>
@@ -42,6 +49,9 @@ export interface Api {
     readonly create: Call<'product:create'>
     readonly update: Call<'product:update'>
     readonly archive: Call<'product:archive'>
+  }
+  readonly auditLog: {
+    readonly list: Call<'audit-log:list'>
   }
   readonly cashAccount: {
     readonly list: Call<'cash-account:list'>

@@ -19,13 +19,24 @@ export const api: Api = Object.freeze({
     checkSetupStatus: () => invoke('auth:check-setup-status'),
     login: (request: IpcRequest<'auth:login'>) => invoke('auth:login', request),
     logout: () => invoke('auth:logout'),
-    getStatus: () => invoke('auth:get-status')
+    getStatus: () => invoke('auth:get-status'),
+    resetPasswordWithRecoveryCode: (
+      request: IpcRequest<'auth:reset-password-with-recovery-code'>
+    ) => invoke('auth:reset-password-with-recovery-code', request),
+    changePassword: (request: IpcRequest<'auth:change-password'>) =>
+      invoke('auth:change-password', request),
+    regenerateRecoveryCode: (request: IpcRequest<'auth:regenerate-recovery-code'>) =>
+      invoke('auth:regenerate-recovery-code', request)
   }),
   setup: Object.freeze({
     saveCompanyInfo: (request: IpcRequest<'setup:save-company-info'>) =>
       invoke('setup:save-company-info', request),
     createInitialUser: (request: IpcRequest<'setup:create-initial-user'>) =>
       invoke('setup:create-initial-user', request)
+  }),
+  company: Object.freeze({
+    get: () => invoke('company:get'),
+    update: (request: IpcRequest<'company:update'>) => invoke('company:update', request)
   }),
   setting: Object.freeze({
     get: (request: IpcRequest<'setting:get'>) => invoke('setting:get', request),
@@ -48,6 +59,9 @@ export const api: Api = Object.freeze({
     create: (request: IpcRequest<'product:create'>) => invoke('product:create', request),
     update: (request: IpcRequest<'product:update'>) => invoke('product:update', request),
     archive: (request: IpcRequest<'product:archive'>) => invoke('product:archive', request)
+  }),
+  auditLog: Object.freeze({
+    list: (request: IpcRequest<'audit-log:list'>) => invoke('audit-log:list', request)
   }),
   cashAccount: Object.freeze({
     list: (request: IpcRequest<'cash-account:list'>) => invoke('cash-account:list', request),

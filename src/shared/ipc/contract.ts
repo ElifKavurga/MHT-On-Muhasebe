@@ -1,5 +1,13 @@
 import { z } from 'zod'
-import { initialUserResultSchema, initialUserSchema } from '../schemas/account'
+import {
+  changePasswordRequestSchema,
+  initialUserResultSchema,
+  initialUserSchema,
+  recoveryCodeResultSchema,
+  regenerateRecoveryCodeRequestSchema,
+  resetPasswordWithRecoveryCodeSchema
+} from '../schemas/account'
+import { auditLogListRequestSchema, auditLogListResponseSchema } from '../schemas/audit-log'
 import {
   accountPartyIdRequestSchema,
   accountPartyInputSchema,
@@ -74,14 +82,26 @@ export const ipcContract = {
   'auth:login': { request: loginRequestSchema, response: sessionInfoSchema },
   'auth:logout': { request: z.undefined(), response: z.null() },
   'auth:get-status': { request: z.undefined(), response: authStatusSchema },
+  'auth:reset-password-with-recovery-code': {
+    request: resetPasswordWithRecoveryCodeSchema,
+    response: z.null()
+  },
+  'auth:change-password': { request: changePasswordRequestSchema, response: z.null() },
+  'auth:regenerate-recovery-code': {
+    request: regenerateRecoveryCodeRequestSchema,
+    response: recoveryCodeResultSchema
+  },
   'auth:check-setup-status': { request: z.undefined(), response: setupStatusSchema },
   'setup:save-company-info': { request: companyInfoSchema, response: companyInfoSchema },
+  'company:get': { request: z.undefined(), response: companyInfoSchema },
+  'company:update': { request: companyInfoSchema, response: companyInfoSchema },
   'setup:create-initial-user': { request: initialUserSchema, response: initialUserResultSchema },
   'setting:get': { request: settingGetRequestSchema, response: settingGetResponseSchema },
   'setting:set': {
     request: settingSetRequestSchema,
     response: settingGetResponseSchema.extend({ value: z.string() })
   },
+  'audit-log:list': { request: auditLogListRequestSchema, response: auditLogListResponseSchema },
   'account-party:list': {
     request: accountPartyListRequestSchema,
     response: accountPartyListResponseSchema

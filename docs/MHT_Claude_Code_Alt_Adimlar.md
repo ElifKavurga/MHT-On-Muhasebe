@@ -83,7 +83,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 3.5 Testler
 
 ### S2-A4 Ürünler sayfası
-- [x] 4.1 Migration: `Category`, `Unit`, `Product`, `Warehouse`
+- [ ] 4.1 Migration: `Category`, `Unit`, `Product`, `Warehouse`
 - [x] 4.2 Kategori ve birim yönetimi
 - [ ] 4.3 Depo kartı
 - [x] 4.4 Ürün servis ve repository (stok kodu/barkod benzersiz, pasife alma)
@@ -91,15 +91,15 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 4.6 Testler
 
 ### S2-A5 Kasa/banka sayfası
-- [x] 5.1 Migration: `CashAccount`, `CashMovement` (açılış bakiyesi hareketi)
+- [ ] 5.1 Migration: `CashAccount`, `CashMovement` (açılış bakiyesi hareketi)
 - [x] 5.2 Hesap servis ve repository
-- [x] 5.3 Hesap listesi, formu ve hareket listesi
+- [ ] 5.3 Hesap listesi, formu ve hareket listesi
 - [ ] 5.4 Testler
 
 ### S2-A6 Ayarlar ve hesabım
-- [ ] 6.1 Ayarlar sayfası: firma bilgisi, KDV oranları, fatura serisi
-- [ ] 6.2 Hesabım: parola değiştirme
-- [ ] 6.3 Kurtarma koduyla parola sıfırlama (giriş ekranından)
+- [x] 6.1 Ayarlar sayfası: firma bilgisi, KDV oranları, fatura serisi
+- [x] 6.2 Hesabım: parola değiştirme
+- [x] 6.3 Kurtarma koduyla parola sıfırlama (giriş ekranından)
 - [ ] 6.4 Denetim kaydı altyapısı: servis katmanında otomatik kim/ne zaman/ne yazma
 - [ ] 6.5 Cari, ürün, ayar işlemlerine denetimi bağlama; testler
 
