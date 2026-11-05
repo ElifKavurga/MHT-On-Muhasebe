@@ -85,5 +85,5 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1 tamamlandı. Sprint 2: S2-A1.1–1.3 bitti. S2-A3.1 (AccountParty, migration 002 ve Zod şeması) bitti. S2-A3.2 (cari repository, servis, IPC) bitti. S2-A3.3 (cari liste) ve S2-A3.4 (cari form) bitti. Sıradaki: S2-A1.4
+Sprint 1 tamamlandı. Sprint 2: S2-A1.1–1.3 bitti. S2-A3.1 (AccountParty, migration 002 ve Zod şeması) bitti. S2-A3.2 (cari repository, servis, IPC) bitti. S2-A3.3 (cari liste) ve S2-A3.4 (cari form) bitti. S2-A4.2 (ürün repository, servis, IPC) , S2-A4.3 (ürün liste ekranı) ve S2-A4.4 (ürün form modalı) bitti. S2-A4.1 (Product migration 003 ve Zod şeması; Category/Unit/Warehouse tabloları yok) bitti. Sıradaki: S2-A1.4
 (Her adım bitince bu satırı güncelle.)

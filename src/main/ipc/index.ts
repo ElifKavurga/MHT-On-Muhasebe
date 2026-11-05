@@ -6,6 +6,7 @@ import { SessionStore } from '../auth/session-store'
 import { getLogger } from '../logging'
 import { AccountPartyService } from '../services/account-party-service'
 import { AuthService } from '../services/auth-service'
+import { ProductService } from '../services/product-service'
 import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
 import { createIpcHandler, type IpcHandlerFn } from './handler'
@@ -24,6 +25,7 @@ export function registerIpcHandlers(db: Database.Database): void {
   const auth = new AuthService(db, session, undefined, { logger: getLogger('auth') })
 
   const accountParties = new AccountPartyService(db, session)
+  const products = new ProductService(db, session)
 
   handleIpc('app:get-info', () => APP_INFO)
   handleIpc('app:ping', ({ message }) => ({ message, receivedAt: new Date().toISOString() }))
@@ -40,4 +42,9 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('account-party:create', (request) => accountParties.create(request))
   handleIpc('account-party:update', (request) => accountParties.update(request))
   handleIpc('account-party:archive', (request) => accountParties.archive(request))
+  handleIpc('product:list', (request) => products.list(request))
+  handleIpc('product:get-by-id', (request) => products.getById(request))
+  handleIpc('product:create', (request) => products.create(request))
+  handleIpc('product:update', (request) => products.update(request))
+  handleIpc('product:archive', (request) => products.archive(request))
 }

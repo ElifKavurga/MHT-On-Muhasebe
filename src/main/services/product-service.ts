@@ -1,0 +1,129 @@
+import type Database from 'better-sqlite3'
+import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
+import type { ProductInput } from '@shared/schemas/product'
+import type { SessionStore } from '../auth/session-store'
+import { AppError } from '../errors/app-error'
+import { ProductRepository, type ProductWrite } from '../repositories/product-repository'
+
+const CODE_PREFIX = 'STK-'
+const CODE_DIGITS = 4
+const NOT_FOUND_MESSAGE = 'Ürün bulunamadı. Listeyi yenileyip tekrar deneyin.'
+
+const orNull = (value: string): string | null => (value === '' ? null : value)
+
+/** Ürün işlemleri: oturum denetimi, kod üretimi, kod/barkod benzersizliği ve pasife alma. */
+export class ProductService {
+  private readonly repo: ProductRepository
+  private readonly createTx: (input: ProductInput) => IpcResponse<'product:create'>
+  private readonly updateTx: (id: number, input: ProductInput) => IpcResponse<'product:update'>
+
+  constructor(
+    db: Database.Database,
+    private readonly session: SessionStore,
+    repo = new ProductRepository(db)
+  ) {
+    this.repo = repo
+    this.createTx = db.transaction((input: ProductInput) => {
+      const code = input.code === '' ? this.nextCode() : this.checkedCode(input.code, null)
+      this.checkBarcode(input.barcode, null)
+      return this.repo.create(this.toWrite(input, code))
+    })
+    this.updateTx = db.transaction((id: number, input: ProductInput) => {
+      const existing = this.repo.findById(id)
+      if (!existing) throw AppError.notFound(NOT_FOUND_MESSAGE)
+      // Kod boş bırakılırsa mevcut kod korunur.
+      const code =
+        input.code === '' ? (existing.code ?? this.nextCode()) : this.checkedCode(input.code, id)
+      this.checkBarcode(input.barcode, id)
+      const updated = this.repo.update(id, this.toWrite(input, code))
+      if (!updated) throw AppError.notFound(NOT_FOUND_MESSAGE)
+      return updated
+    })
+  }
+
+  list(request: IpcRequest<'product:list'>): IpcResponse<'product:list'> {
+    this.session.require()
+    const filter = {
+      search: request.search,
+      unit: request.unit,
+      isActive: request.isActive ?? true,
+      page: request.page ?? 1,
+      pageSize: request.pageSize ?? 50
+    }
+    const { items, total } = this.repo.list(filter)
+    return { items, total, page: filter.page, pageSize: filter.pageSize }
+  }
+
+  getById(request: IpcRequest<'product:get-by-id'>): IpcResponse<'product:get-by-id'> {
+    this.session.require()
+    return this.mustFind(request.id)
+  }
+
+  /**
+   * Yeni ürün. Stok miktarı girdiden okunmaz; her zaman 0 başlar. Kod boşsa `STK-0001`
+   * biçiminde bir sonraki numara verilir.
+   */
+  create(request: IpcRequest<'product:create'>): IpcResponse<'product:create'> {
+    this.session.require()
+    return this.createTx(request as ProductInput)
+  }
+
+  update(request: IpcRequest<'product:update'>): IpcResponse<'product:update'> {
+    this.session.require()
+    const { id, ...input } = request
+    return this.updateTx(id, input as ProductInput)
+  }
+
+  /** Silme yerine pasife alır; tekrar çağrılırsa aynı sonucu verir. */
+  archive(request: IpcRequest<'product:archive'>): IpcResponse<'product:archive'> {
+    this.session.require()
+    if (!this.repo.softDelete(request.id)) throw AppError.notFound(NOT_FOUND_MESSAGE)
+    return this.mustFind(request.id)
+  }
+
+  private nextCode(): string {
+    return `${CODE_PREFIX}${String(this.repo.maxCodeNumber() + 1).padStart(CODE_DIGITS, '0')}`
+  }
+
+  /** Kodu büyük harfe çevirir; başka bir ürüne aitse hata verir. */
+  private checkedCode(raw: string, ownId: number | null): string {
+    const code = raw.toUpperCase()
+    const other = this.repo.findByCode(code)
+    if (other && other.id !== ownId) {
+      throw AppError.alreadyExists('Bu stok kodu başka bir ürüne ait. Farklı bir kod girin.', {
+        code: ['Bu stok kodu kullanılıyor; farklı bir kod girin veya boş bırakın']
+      })
+    }
+    return code
+  }
+
+  /** Barkod doluysa ve başka üründe varsa ALREADY_EXISTS verir. */
+  private checkBarcode(barcode: string, ownId: number | null): void {
+    if (barcode === '') return
+    const other = this.repo.findByBarcode(barcode)
+    if (other && other.id !== ownId) {
+      throw AppError.alreadyExists('Bu barkod başka bir üründe kayıtlı. Barkodu kontrol edin.', {
+        barcode: ['Bu barkod başka bir üründe kullanılıyor']
+      })
+    }
+  }
+
+  private toWrite(input: ProductInput, code: string): ProductWrite {
+    return {
+      code,
+      name: input.name,
+      barcode: orNull(input.barcode),
+      unit: input.unit,
+      vatRate: input.vatRate,
+      purchasePrice: input.purchasePrice,
+      salePrice: input.salePrice,
+      criticalStockLevel: input.criticalStockLevel
+    }
+  }
+
+  private mustFind(id: number): IpcResponse<'product:get-by-id'> {
+    const record = this.repo.findById(id)
+    if (!record) throw AppError.notFound(NOT_FOUND_MESSAGE)
+    return record
+  }
+}

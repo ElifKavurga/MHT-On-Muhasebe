@@ -8,6 +8,14 @@ import {
   accountPartyRecordSchema,
   accountPartyUpdateRequestSchema
 } from '../schemas/account-party'
+import {
+  productIdRequestSchema,
+  productInputSchema,
+  productListRequestSchema,
+  productListResponseSchema,
+  productRecordSchema,
+  productUpdateRequestSchema
+} from '../schemas/product'
 import { authStatusSchema, loginRequestSchema, sessionInfoSchema } from '../schemas/auth'
 import { companyInfoSchema } from '../schemas/company'
 
@@ -82,7 +90,12 @@ export const ipcContract = {
   'account-party:archive': {
     request: accountPartyIdRequestSchema,
     response: accountPartyRecordSchema
-  }
+  },
+  'product:list': { request: productListRequestSchema, response: productListResponseSchema },
+  'product:get-by-id': { request: productIdRequestSchema, response: productRecordSchema },
+  'product:create': { request: productInputSchema, response: productRecordSchema },
+  'product:update': { request: productUpdateRequestSchema, response: productRecordSchema },
+  'product:archive': { request: productIdRequestSchema, response: productRecordSchema }
 } as const
 
 export type IpcContract = typeof ipcContract

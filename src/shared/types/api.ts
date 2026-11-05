@@ -36,4 +36,11 @@ export interface Api {
     readonly update: Call<'account-party:update'>
     readonly archive: Call<'account-party:archive'>
   }
+  readonly product: {
+    readonly list: Call<'product:list'>
+    readonly getById: Call<'product:get-by-id'>
+    readonly create: Call<'product:create'>
+    readonly update: Call<'product:update'>
+    readonly archive: Call<'product:archive'>
+  }
 }

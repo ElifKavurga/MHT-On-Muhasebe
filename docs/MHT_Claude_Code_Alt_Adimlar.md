@@ -83,7 +83,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 3.5 Testler
 
 ### S2-A4 Ürünler sayfası
-- [ ] 4.1 Migration: `Category`, `Unit`, `Product`, `Warehouse`
+- [x] 4.1 Migration: `Category`, `Unit`, `Product`, `Warehouse`
 - [x] 4.2 Kategori ve birim yönetimi
 - [ ] 4.3 Depo kartı
 - [x] 4.4 Ürün servis ve repository (stok kodu/barkod benzersiz, pasife alma)

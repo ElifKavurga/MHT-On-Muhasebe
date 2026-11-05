@@ -3,7 +3,7 @@ import { ACCOUNT_PARTY_TYPES } from '../types/account-party'
 import { optionalText, optionalWith } from './company'
 
 /** Kuruş cinsinden tam sayı tutar; kayan nokta kabul edilmez. */
-const cents = (label: string) =>
+export const cents = (label: string) =>
   z
     .number({ error: `${label} sayı olmalı` })
     .int(`${label} tam sayı kuruş olmalı`)
