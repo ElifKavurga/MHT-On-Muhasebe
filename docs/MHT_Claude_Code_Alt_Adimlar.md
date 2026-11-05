@@ -91,9 +91,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 4.6 Testler
 
 ### S2-A5 Kasa/banka sayfası
-- [ ] 5.1 Migration: `CashAccount`, `CashMovement` (açılış bakiyesi hareketi)
-- [ ] 5.2 Hesap servis ve repository
-- [ ] 5.3 Hesap listesi, formu ve hareket listesi
+- [x] 5.1 Migration: `CashAccount`, `CashMovement` (açılış bakiyesi hareketi)
+- [x] 5.2 Hesap servis ve repository
+- [x] 5.3 Hesap listesi, formu ve hareket listesi
 - [ ] 5.4 Testler
 
 ### S2-A6 Ayarlar ve hesabım

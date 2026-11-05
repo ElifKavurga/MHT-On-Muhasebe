@@ -16,6 +16,14 @@ import {
   productRecordSchema,
   productUpdateRequestSchema
 } from '../schemas/product'
+import {
+  cashAccountIdRequestSchema,
+  cashAccountInputSchema,
+  cashAccountListRequestSchema,
+  cashAccountListResponseSchema,
+  cashAccountRecordSchema,
+  cashAccountUpdateRequestSchema
+} from '../schemas/cash-account'
 import { authStatusSchema, loginRequestSchema, sessionInfoSchema } from '../schemas/auth'
 import { companyInfoSchema } from '../schemas/company'
 
@@ -95,7 +103,24 @@ export const ipcContract = {
   'product:get-by-id': { request: productIdRequestSchema, response: productRecordSchema },
   'product:create': { request: productInputSchema, response: productRecordSchema },
   'product:update': { request: productUpdateRequestSchema, response: productRecordSchema },
-  'product:archive': { request: productIdRequestSchema, response: productRecordSchema }
+  'product:archive': { request: productIdRequestSchema, response: productRecordSchema },
+  'cash-account:list': {
+    request: cashAccountListRequestSchema,
+    response: cashAccountListResponseSchema
+  },
+  'cash-account:get-by-id': {
+    request: cashAccountIdRequestSchema,
+    response: cashAccountRecordSchema
+  },
+  'cash-account:create': { request: cashAccountInputSchema, response: cashAccountRecordSchema },
+  'cash-account:update': {
+    request: cashAccountUpdateRequestSchema,
+    response: cashAccountRecordSchema
+  },
+  'cash-account:archive': {
+    request: cashAccountIdRequestSchema,
+    response: cashAccountRecordSchema
+  }
 } as const
 
 export type IpcContract = typeof ipcContract

@@ -6,6 +6,7 @@ import { SessionStore } from '../auth/session-store'
 import { getLogger } from '../logging'
 import { AccountPartyService } from '../services/account-party-service'
 import { AuthService } from '../services/auth-service'
+import { CashAccountService } from '../services/cash-account-service'
 import { ProductService } from '../services/product-service'
 import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
@@ -26,6 +27,7 @@ export function registerIpcHandlers(db: Database.Database): void {
 
   const accountParties = new AccountPartyService(db, session)
   const products = new ProductService(db, session)
+  const cashAccounts = new CashAccountService(db, session)
 
   handleIpc('app:get-info', () => APP_INFO)
   handleIpc('app:ping', ({ message }) => ({ message, receivedAt: new Date().toISOString() }))
@@ -47,4 +49,9 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('product:create', (request) => products.create(request))
   handleIpc('product:update', (request) => products.update(request))
   handleIpc('product:archive', (request) => products.archive(request))
+  handleIpc('cash-account:list', (request) => cashAccounts.list(request))
+  handleIpc('cash-account:get-by-id', (request) => cashAccounts.getById(request))
+  handleIpc('cash-account:create', (request) => cashAccounts.create(request))
+  handleIpc('cash-account:update', (request) => cashAccounts.update(request))
+  handleIpc('cash-account:archive', (request) => cashAccounts.archive(request))
 }

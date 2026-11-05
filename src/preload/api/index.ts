@@ -48,5 +48,14 @@ export const api: Api = Object.freeze({
     create: (request: IpcRequest<'product:create'>) => invoke('product:create', request),
     update: (request: IpcRequest<'product:update'>) => invoke('product:update', request),
     archive: (request: IpcRequest<'product:archive'>) => invoke('product:archive', request)
+  }),
+  cashAccount: Object.freeze({
+    list: (request: IpcRequest<'cash-account:list'>) => invoke('cash-account:list', request),
+    getById: (request: IpcRequest<'cash-account:get-by-id'>) =>
+      invoke('cash-account:get-by-id', request),
+    create: (request: IpcRequest<'cash-account:create'>) => invoke('cash-account:create', request),
+    update: (request: IpcRequest<'cash-account:update'>) => invoke('cash-account:update', request),
+    archive: (request: IpcRequest<'cash-account:archive'>) =>
+      invoke('cash-account:archive', request)
   })
 })
