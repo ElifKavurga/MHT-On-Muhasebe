@@ -4,6 +4,7 @@ import { APP_INFO } from '@shared/constants/app'
 import type { IpcChannel } from '@shared/ipc/contract'
 import { SessionStore } from '../auth/session-store'
 import { getLogger } from '../logging'
+import { AccountPartyService } from '../services/account-party-service'
 import { AuthService } from '../services/auth-service'
 import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
@@ -22,6 +23,8 @@ export function registerIpcHandlers(db: Database.Database): void {
   const session = new SessionStore()
   const auth = new AuthService(db, session, undefined, { logger: getLogger('auth') })
 
+  const accountParties = new AccountPartyService(db, session)
+
   handleIpc('app:get-info', () => APP_INFO)
   handleIpc('app:ping', ({ message }) => ({ message, receivedAt: new Date().toISOString() }))
   handleIpc('auth:check-setup-status', () => setup.getStatus())
@@ -32,4 +35,9 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('setup:create-initial-user', (request) => setup.createInitialUser(request))
   handleIpc('setting:get', (request) => settings.get(request))
   handleIpc('setting:set', (request) => settings.set(request))
+  handleIpc('account-party:list', (request) => accountParties.list(request))
+  handleIpc('account-party:get-by-id', (request) => accountParties.getById(request))
+  handleIpc('account-party:create', (request) => accountParties.create(request))
+  handleIpc('account-party:update', (request) => accountParties.update(request))
+  handleIpc('account-party:archive', (request) => accountParties.archive(request))
 }

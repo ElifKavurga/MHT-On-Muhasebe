@@ -16,14 +16,14 @@ export const MAX_LOGO_DATA_URL_LENGTH = 700_000
 
 const LOGO_PATTERN = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/
 
-const optionalText = (max: number, label: string) =>
+export const optionalText = (max: number, label: string) =>
   z
     .string()
     .trim()
     .max(max, `${label} en fazla ${String(max)} karakter olmalı`)
 
 /** Boş bırakılabilen alan: boşsa geçer, doluysa kurala uymalıdır. */
-const optionalWith = (
+export const optionalWith = (
   schema: z.ZodString,
   check: (value: string) => boolean,
   message: string

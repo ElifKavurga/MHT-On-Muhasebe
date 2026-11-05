@@ -104,3 +104,23 @@ body {
 .mht-table-card .ant-table-wrapper .ant-table {
   border-radius: 0 0 8px 8px;
 }
+
+/* Liste araç çubuğu: arama, süzgeçler ve birincil işlem tek satırda */
+.mht-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+/* Form düzeni: iki sütunlu alan ızgarası */
+.mht-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+
+.mht-money-input input {
+  text-align: right;
+}

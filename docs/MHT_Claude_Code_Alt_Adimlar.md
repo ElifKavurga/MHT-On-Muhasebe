@@ -77,7 +77,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S2-A3 Cariler sayfası
 - [x] 3.1 Migration: `AccountParty`
-- [ ] 3.2 Repository ve servis (CRUD, pasife alma, arama)
+- [x] 3.2 Repository ve servis (CRUD, pasife alma, arama)
 - [x] 3.3 Cari liste ekranı
 - [x] 3.4 Cari form (kimlik, iletişim, adres, vade, kredi limiti) ve doğrulama
 - [x] 3.5 Testler

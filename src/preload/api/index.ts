@@ -30,5 +30,16 @@ export const api: Api = Object.freeze({
   setting: Object.freeze({
     get: (request: IpcRequest<'setting:get'>) => invoke('setting:get', request),
     set: (request: IpcRequest<'setting:set'>) => invoke('setting:set', request)
+  }),
+  accountParty: Object.freeze({
+    list: (request: IpcRequest<'account-party:list'>) => invoke('account-party:list', request),
+    getById: (request: IpcRequest<'account-party:get-by-id'>) =>
+      invoke('account-party:get-by-id', request),
+    create: (request: IpcRequest<'account-party:create'>) =>
+      invoke('account-party:create', request),
+    update: (request: IpcRequest<'account-party:update'>) =>
+      invoke('account-party:update', request),
+    archive: (request: IpcRequest<'account-party:archive'>) =>
+      invoke('account-party:archive', request)
   })
 })

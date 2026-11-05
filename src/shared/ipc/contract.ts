@@ -1,5 +1,13 @@
 import { z } from 'zod'
 import { initialUserResultSchema, initialUserSchema } from '../schemas/account'
+import {
+  accountPartyIdRequestSchema,
+  accountPartyInputSchema,
+  accountPartyListRequestSchema,
+  accountPartyListResponseSchema,
+  accountPartyRecordSchema,
+  accountPartyUpdateRequestSchema
+} from '../schemas/account-party'
 import { authStatusSchema, loginRequestSchema, sessionInfoSchema } from '../schemas/auth'
 import { companyInfoSchema } from '../schemas/company'
 
@@ -57,6 +65,23 @@ export const ipcContract = {
   'setting:set': {
     request: settingSetRequestSchema,
     response: settingGetResponseSchema.extend({ value: z.string() })
+  },
+  'account-party:list': {
+    request: accountPartyListRequestSchema,
+    response: accountPartyListResponseSchema
+  },
+  'account-party:get-by-id': {
+    request: accountPartyIdRequestSchema,
+    response: accountPartyRecordSchema
+  },
+  'account-party:create': { request: accountPartyInputSchema, response: accountPartyRecordSchema },
+  'account-party:update': {
+    request: accountPartyUpdateRequestSchema,
+    response: accountPartyRecordSchema
+  },
+  'account-party:archive': {
+    request: accountPartyIdRequestSchema,
+    response: accountPartyRecordSchema
   }
 } as const
 

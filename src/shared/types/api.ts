@@ -29,4 +29,11 @@ export interface Api {
     readonly get: Call<'setting:get'>
     readonly set: Call<'setting:set'>
   }
+  readonly accountParty: {
+    readonly list: Call<'account-party:list'>
+    readonly getById: Call<'account-party:get-by-id'>
+    readonly create: Call<'account-party:create'>
+    readonly update: Call<'account-party:update'>
+    readonly archive: Call<'account-party:archive'>
+  }
 }
