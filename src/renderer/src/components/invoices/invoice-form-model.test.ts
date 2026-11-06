@@ -407,6 +407,7 @@ describe('taslak düzenleme modeli', () => {
     vatTotal: 0,
     discountTotal: 500,
     grandTotal: 0,
+    remainingAmount: null,
     status: 'DRAFT',
     description: null,
     isActive: true,

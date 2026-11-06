@@ -12,6 +12,8 @@ import {
   hasActiveFilters,
   invoiceNumberText,
   loadInvoices,
+  remainingText,
+  rowActions,
   toListRequest,
   withFilterChange
 } from './invoices-list-model'
@@ -28,6 +30,7 @@ const invoice = (patch: Partial<InvoiceListItem> = {}): InvoiceListItem => ({
   vatTotal: 2_000,
   discountTotal: 0,
   grandTotal: 12_000,
+  remainingAmount: 12_000,
   status: 'ISSUED',
   description: null,
   isActive: true,
@@ -200,5 +203,37 @@ describe('canEditDraft', () => {
     expect(canEditDraft(invoice({ status: 'DRAFT' }))).toBe(true)
     expect(canEditDraft(invoice({ status: 'ISSUED' }))).toBe(false)
     expect(canEditDraft(invoice({ status: 'CANCELLED' }))).toBe(false)
+  })
+})
+
+describe('durum rozetleri', () => {
+  it('onaylı yeşil, taslak turuncu, iptal kırmızı; metinler Türkçe', () => {
+    expect(STATUS_TAG.ISSUED).toEqual({ text: 'Onaylandı', color: 'success' })
+    expect(STATUS_TAG.DRAFT).toEqual({ text: 'Taslak', color: 'warning' })
+    expect(STATUS_TAG.CANCELLED).toEqual({ text: 'İptal', color: 'error' })
+  })
+})
+
+describe('rowActions', () => {
+  it('taslakta düzenle ve iptal; detay yok', () => {
+    expect(rowActions(invoice({ status: 'DRAFT' }))).toEqual(['edit', 'cancel'])
+  })
+  it('onaylıda detay ve iptal', () => {
+    expect(rowActions(invoice({ status: 'ISSUED' }))).toEqual(['detail', 'cancel'])
+  })
+  it('iptal edilmişte yalnızca detay; iptal düğmesi yok', () => {
+    expect(rowActions(invoice({ status: 'CANCELLED' }))).toEqual(['detail'])
+  })
+})
+
+describe('remainingText', () => {
+  it('onaylı faturada kalan tutarı TL olarak gösterir; sıfır da gösterilir', () => {
+    expect(remainingText(invoice({ status: 'ISSUED', remainingAmount: 5_000 }))).toBe('50,00 ₺')
+    expect(remainingText(invoice({ status: 'ISSUED', remainingAmount: 0 }))).toBe('0,00 ₺')
+  })
+  it('taslak, iptal ve bilinmeyen kalanda tire gösterir', () => {
+    expect(remainingText(invoice({ status: 'DRAFT', remainingAmount: null }))).toBe('—')
+    expect(remainingText(invoice({ status: 'CANCELLED', remainingAmount: 100 }))).toBe('—')
+    expect(remainingText(invoice({ status: 'ISSUED', remainingAmount: null }))).toBe('—')
   })
 })

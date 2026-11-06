@@ -104,6 +104,8 @@ export const invoiceRecordSchema = z.object({
   vatTotal: z.number().int(),
   discountTotal: z.number().int(),
   grandTotal: z.number().int(),
+  /** Tahsil/ödenmemiş tutar (kuruş); yalnızca onaylı faturada dolu, taslak ve iptalde `null`. */
+  remainingAmount: z.number().int().nullable(),
   status: z.enum(INVOICE_STATUSES),
   description: z.string().nullable(),
   isActive: z.boolean(),

@@ -34,13 +34,14 @@ import {
   STATUS_TAG,
   TYPE_FILTER_OPTIONS,
   TYPE_TAG,
-  canCancel,
-  canEditDraft,
+  REMAINING_HINT,
   cancelInvoice,
   displayDateToIso,
   formatIsoDate,
   invoiceNumberText,
   loadInvoices,
+  remainingText,
+  rowActions,
   withFilterChange
 } from './invoices/invoices-list-model'
 
@@ -176,6 +177,12 @@ export function InvoicesPage(): React.JSX.Element {
       render: (v: number) => formatTL(v)
     },
     {
+      title: <span title={REMAINING_HINT}>Kalan bakiye</span>,
+      key: 'remaining',
+      ...MONEY_COLUMN,
+      render: (_: unknown, record) => remainingText(record)
+    },
+    {
       title: 'Durum',
       dataIndex: 'status',
       width: 100,
@@ -187,44 +194,49 @@ export function InvoicesPage(): React.JSX.Element {
       title: 'İşlemler',
       key: 'actions',
       width: 210,
-      render: (_: unknown, record) => (
-        <Space size="small">
-          <Button
-            size="small"
-            type="link"
-            loading={detailLoadingId === record.id}
-            onClick={() => {
-              void openDetail(record)
-            }}
-          >
-            Detay
-          </Button>
-          {canEditDraft(record) ? (
-            <Button
-              size="small"
-              type="link"
-              loading={detailLoadingId === record.id}
-              onClick={() => {
-                void openDraft(record)
-              }}
-            >
-              Düzenle
-            </Button>
-          ) : null}
-          {canCancel(record) ? (
-            <Button
-              size="small"
-              type="link"
-              danger
-              onClick={() => {
-                confirmCancel(record)
-              }}
-            >
-              İptal et
-            </Button>
-          ) : null}
-        </Space>
-      )
+      render: (_: unknown, record) => {
+        const actions = rowActions(record)
+        return (
+          <Space size="small">
+            {actions.includes('detail') ? (
+              <Button
+                size="small"
+                type="link"
+                loading={detailLoadingId === record.id}
+                onClick={() => {
+                  void openDetail(record)
+                }}
+              >
+                Detay
+              </Button>
+            ) : null}
+            {actions.includes('edit') ? (
+              <Button
+                size="small"
+                type="link"
+                loading={detailLoadingId === record.id}
+                onClick={() => {
+                  void openDraft(record)
+                }}
+              >
+                Düzenle
+              </Button>
+            ) : null}
+            {actions.includes('cancel') ? (
+              <Button
+                size="small"
+                type="link"
+                danger
+                onClick={() => {
+                  confirmCancel(record)
+                }}
+              >
+                İptal et
+              </Button>
+            ) : null}
+          </Space>
+        )
+      }
     }
   ]
 

@@ -8,6 +8,7 @@ import {
   type InvoiceDraftUpdateInput,
   type InvoiceInput
 } from '@shared/schemas/invoice'
+import { allocateFifo } from '@shared/utils/invoice-remaining'
 import { computeInvoice, vatOf } from '@shared/utils/invoice-calc'
 import { INVOICE_TYPE_LABELS, type InvoiceType } from '@shared/types/invoice'
 import type { SessionStore } from '../auth/session-store'
@@ -261,7 +262,7 @@ export class InvoiceService {
       pageSize: request.pageSize ?? 50
     }
     const { items, total } = this.repo.list(filter)
-    return { items, total, page: filter.page, pageSize: filter.pageSize }
+    return { items: this.withRemaining(items), total, page: filter.page, pageSize: filter.pageSize }
   }
 
   getById(request: IpcRequest<'invoice:get-by-id'>): IpcResponse<'invoice:get-by-id'> {
@@ -442,7 +443,33 @@ export class InvoiceService {
   private mustFind(id: number): IpcResponse<'invoice:get-by-id'> {
     const record = this.repo.findByIdWithItems(id)
     if (!record) throw AppError.notFound(NOT_FOUND_MESSAGE)
-    return record
+    return this.withRemaining([record])[0] ?? record
+  }
+
+  /**
+   * Onaylı faturalara kalan (tahsil/ödenmemiş) tutarı yazar: carinin tahsilat (satış) veya ödeme
+   * (alış) toplamı, o carinin aynı türdeki onaylı faturalarına en eskiden başlayarak dağıtılır.
+   * Taslak ve iptal edilmiş faturada `null` kalır.
+   */
+  private withRemaining<T extends { id: number; accountPartyId: number; status: string }>(
+    records: T[]
+  ): (T & { remainingAmount: number | null })[] {
+    const partyIds = [
+      ...new Set(records.filter((r) => r.status === 'ISSUED').map((r) => r.accountPartyId))
+    ]
+    const paid = new Map(
+      this.repo.paidTotals(partyIds).map((p) => [`${String(p.partyId)}:${p.type}`, p.paid])
+    )
+    const groups = new Map<string, { id: number; grandTotal: number }[]>()
+    for (const inv of this.repo.issuedForParties(partyIds)) {
+      const key = `${String(inv.partyId)}:${inv.type}`
+      groups.set(key, [...(groups.get(key) ?? []), { id: inv.id, grandTotal: inv.grandTotal }])
+    }
+    const remaining = new Map<number, number>()
+    for (const [key, invoices] of groups) {
+      for (const [id, left] of allocateFifo(invoices, paid.get(key) ?? 0)) remaining.set(id, left)
+    }
+    return records.map((r) => ({ ...r, remainingAmount: remaining.get(r.id) ?? null }))
   }
 }
 

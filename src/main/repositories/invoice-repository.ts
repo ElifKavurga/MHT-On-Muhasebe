@@ -117,6 +117,7 @@ function toRecord(row: InvoiceRow): InvoiceListItem {
     vatTotal: row.vat_total,
     discountTotal: row.discount_total,
     grandTotal: row.grand_total,
+    remainingAmount: null,
     status: row.status,
     description: row.description,
     isActive: row.is_active === 1,
@@ -244,6 +245,49 @@ export class InvoiceRepository {
         .prepare('UPDATE Invoice SET status = ?, updated_at = ? WHERE id = ?')
         .run(status, new Date().toISOString(), id).changes > 0
     )
+  }
+
+  /**
+   * Carilerin toplam tahsilatı (satış tarafı) ve ödemesi (alış tarafı). Bu hareketler faturaya
+   * bağlı değildir; kalan tutar bu toplamlardan dağıtımla türetilir.
+   */
+  paidTotals(partyIds: number[]): { partyId: number; type: InvoiceType; paid: number }[] {
+    if (partyIds.length === 0) return []
+    const marks = partyIds.map(() => '?').join(',')
+    const rows = this.db
+      .prepare(
+        `SELECT account_party_id AS partyId, movement_type AS kind,
+           SUM(CASE movement_type WHEN 'COLLECTION' THEN credit_amount ELSE debit_amount END) AS paid
+         FROM AccountMovement
+         WHERE movement_type IN ('COLLECTION', 'PAYMENT') AND account_party_id IN (${marks})
+         GROUP BY account_party_id, movement_type`
+      )
+      .all(...partyIds) as { partyId: number; kind: 'COLLECTION' | 'PAYMENT'; paid: number }[]
+    return rows.map((r) => ({
+      partyId: r.partyId,
+      type: r.kind === 'COLLECTION' ? 'SALES' : 'PURCHASE',
+      paid: r.paid
+    }))
+  }
+
+  /** Carilerin onaylı faturaları, en eski önce. */
+  issuedForParties(
+    partyIds: number[]
+  ): { id: number; partyId: number; type: InvoiceType; grandTotal: number }[] {
+    if (partyIds.length === 0) return []
+    const marks = partyIds.map(() => '?').join(',')
+    return this.db
+      .prepare(
+        `SELECT id, account_party_id AS partyId, type, grand_total AS grandTotal
+         FROM Invoice WHERE status = 'ISSUED' AND account_party_id IN (${marks})
+         ORDER BY issue_date, id`
+      )
+      .all(...partyIds) as {
+      id: number
+      partyId: number
+      type: InvoiceType
+      grandTotal: number
+    }[]
   }
 
   findParty(id: number): PartyRow | null {

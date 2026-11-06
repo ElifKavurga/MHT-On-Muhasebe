@@ -7,6 +7,7 @@ import {
   type InvoiceStatus,
   type InvoiceType
 } from '@shared/types/invoice'
+import { formatTL } from '@shared/utils/currency'
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../customers/customers-list-model'
 
 export { PAGE_SIZE_OPTIONS }
@@ -135,6 +136,36 @@ export async function loadInvoices(api: ListApi, filters: InvoiceListFilters): P
   } catch {
     return { status: 'error', message: LOAD_ERROR_MESSAGE }
   }
+}
+
+export type InvoiceRowAction = 'detail' | 'edit' | 'cancel'
+
+/**
+ * Satırda görünen eylemler: taslak düzenlenir veya iptal edilir; onaylı fatura görüntülenir veya
+ * iptal edilir; iptal edilmiş fatura yalnızca görüntülenir.
+ */
+export function rowActions(invoice: Pick<InvoiceListItem, 'status'>): InvoiceRowAction[] {
+  switch (invoice.status) {
+    case 'DRAFT':
+      return ['edit', 'cancel']
+    case 'ISSUED':
+      return ['detail', 'cancel']
+    case 'CANCELLED':
+      return ['detail']
+  }
+}
+
+export const REMAINING_NOT_APPLICABLE = '—'
+export const REMAINING_HINT =
+  'Carinin tahsilat/ödeme toplamı, en eski onaylı faturadan başlayarak dağıtılır'
+
+/** Kalan tutar yalnızca onaylı faturada gösterilir; taslak ve iptalde tire. */
+export function remainingText(
+  invoice: Pick<InvoiceListItem, 'status' | 'remainingAmount'>
+): string {
+  return invoice.status === 'ISSUED' && invoice.remainingAmount !== null
+    ? formatTL(invoice.remainingAmount)
+    : REMAINING_NOT_APPLICABLE
 }
 
 /** Yalnızca iptal edilmemiş faturalar iptal edilebilir. */

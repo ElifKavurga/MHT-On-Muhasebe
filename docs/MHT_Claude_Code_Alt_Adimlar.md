@@ -139,9 +139,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 5.3 Zincir testi (alış → stok → satış) — `invoice-chain.test.ts`
 
 ### S3-A6 Fatura listesi ve iptal
-- [ ] 6.1 Fatura liste sayfası: filtre, durum rozeti, kalan bakiye
-- [ ] 6.2 Fatura durumları ve geçiş kuralları
-- [ ] 6.3 İptal servisi: ters stok ve ters cari kayıt, numara yeniden kullanılmaz
+- [x] 6.1 Fatura liste sayfası: filtre, durum rozeti, kalan bakiye — kalan tutar, cari tahsilat/ödeme toplamının en eski onaylı faturadan başlayarak dağıtımıyla türetilir (faturaya doğrudan bağlı tahsilat Sprint 4)
+- [x] 6.2 Fatura durumları ve geçiş kuralları — taslak: düzenle/iptal; onaylı: detay/iptal; iptal: yalnızca detay
+- [x] 6.3 İptal servisi: ters stok ve ters cari kayıt, numara yeniden kullanılmaz
 - [ ] 6.4 Testler
 
 ---
