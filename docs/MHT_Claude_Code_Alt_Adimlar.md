@@ -134,9 +134,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 4.5 Onay düğmesi (Ctrl+Enter) ve sonuç gösterimi
 
 ### S3-A5 Alış faturası sayfası
-- [ ] 5.1 Alış faturası taslak ve ekranı
-- [ ] 5.2 Onay: stok girişi ve tedarikçi borcu (tek transaction)
-- [ ] 5.3 Zincir testi (alış → stok → satış)
+- [x] 5.1 Alış faturası taslak ve ekranı — fatura formu alış türünü ve taslak kaydı destekler
+- [x] 5.2 Onay: stok girişi ve tedarikçi alacağı (tek transaction) — doğrudan onaylı kayıt; taslaktan onaylama akışı yok
+- [x] 5.3 Zincir testi (alış → stok → satış) — `invoice-chain.test.ts`
 
 ### S3-A6 Fatura listesi ve iptal
 - [ ] 6.1 Fatura liste sayfası: filtre, durum rozeti, kalan bakiye
