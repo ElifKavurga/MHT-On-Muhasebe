@@ -571,3 +571,145 @@ describe('iskonto', () => {
     expect(inv.items[0]?.discountAmount).toBe(0)
   })
 })
+
+describe('stok yetersizliği (satış)', () => {
+  const sellLines = (rows: [number, number][]): Record<string, unknown>[] =>
+    rows.map(([productId, quantity]) => ({ productId, quantity, unitPrice: 1_000, vatRate: 20 }))
+  const nothingWritten = (): void => {
+    expect(count('Invoice')).toBe(0)
+    expect(count('InvoiceItem')).toBe(0)
+    expect(count('StockMovement')).toBe(0)
+    expect(balances(CUSTOMER)).toEqual({ borc_bakiye: 0, alacak_bakiye: 0 })
+    expect(auditActions()).toEqual([])
+  }
+
+  it('istenen miktar stoku aşarsa kalem altına alan hatası verir, hiçbir şey yazılmaz', () => {
+    const err = thrown(() => service.create(request({ items: sellLines([[P1, 101]]) })))
+    expect(err.code).toBe(AppErrorCode.VALIDATION_ERROR)
+    expect(err.fieldErrors).toEqual({
+      'items.0.quantity': ['Stok yetersiz. Mevcut stok: 100 ADET, istenen: 101 ADET.']
+    })
+    expect(stock(P1)).toBe(100)
+    nothingWritten()
+  })
+
+  it('istenen miktar stoka eşitse geçer ve stok sıfıra iner', () => {
+    service.create(request({ items: sellLines([[P1, 100]]) }))
+    expect(stock(P1)).toBe(0)
+  })
+
+  it('aynı ürünün satırları konsolide edilir: toplam stoku aşarsa her satır hata alır', () => {
+    const err = thrown(() =>
+      service.create(
+        request({
+          items: sellLines([
+            [P1, 60],
+            [P2, 1],
+            [P1, 60]
+          ])
+        })
+      )
+    )
+    expect(err.fieldErrors).toEqual({
+      'items.0.quantity': ['Stok yetersiz. Mevcut stok: 100 ADET, istenen: 120 ADET.'],
+      'items.2.quantity': ['Stok yetersiz. Mevcut stok: 100 ADET, istenen: 120 ADET.']
+    })
+    nothingWritten()
+    expect(stock(P2)).toBe(50)
+  })
+
+  it('aynı ürünün satırları toplamda stoku aşmıyorsa geçer', () => {
+    service.create(
+      request({
+        items: sellLines([
+          [P1, 60],
+          [P1, 40]
+        ])
+      })
+    )
+    expect(stock(P1)).toBe(0)
+  })
+
+  it('birden çok üründe yetersizlik tek hatada toplanır; geçerli kalemin stoku düşmez', () => {
+    const err = thrown(() =>
+      service.create(
+        request({
+          items: sellLines([
+            [P1, 10],
+            [P2, 51]
+          ])
+        })
+      )
+    )
+    expect(Object.keys(err.fieldErrors ?? {})).toEqual(['items.1.quantity'])
+    expect(err.fieldErrors?.['items.1.quantity']?.[0]).toContain(
+      'Mevcut stok: 50 ADET, istenen: 51 ADET'
+    )
+    expect(stock(P1)).toBe(100)
+    nothingWritten()
+  })
+
+  it('eksi bakiyeli ürün için mevcut stok eksi olarak gösterilir ve satış engellenir', () => {
+    db.prepare('UPDATE Product SET stock_quantity = -3 WHERE id = ?').run(P1)
+    const err = thrown(() => service.create(request({ items: sellLines([[P1, 1]]) })))
+    expect(err.fieldErrors?.['items.0.quantity']?.[0]).toBe(
+      'Stok yetersiz. Mevcut stok: -3 ADET, istenen: 1 ADET.'
+    )
+  })
+
+  it('birim ürünün birimiyle yazılır', () => {
+    db.prepare("UPDATE Product SET unit = 'KG' WHERE id = ?").run(P2)
+    const err = thrown(() => service.create(request({ items: sellLines([[P2, 60]]) })))
+    expect(err.fieldErrors?.['items.0.quantity']?.[0]).toContain('50 KG')
+  })
+
+  it('stok yetersizliği IPC üzerinden VALIDATION_ERROR ve alan hatası döner', async () => {
+    const run = createIpcHandler('invoice:create', (r) => service.create(r))
+    const result = await run(request({ items: sellLines([[P1, 500]]) }))
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      fieldErrors: { 'items.0.quantity': [expect.stringContaining('Stok yetersiz') as string] }
+    })
+    nothingWritten()
+  })
+
+  it('alış faturasında stok denetimi uygulanmaz', () => {
+    const inv = service.create(
+      request({
+        type: 'PURCHASE',
+        accountPartyId: SUPPLIER,
+        items: sellLines([[P1, 100_000]])
+      })
+    )
+    expect(inv.status).toBe('ISSUED')
+    expect(stock(P1)).toBe(100_100)
+  })
+
+  it('stok tükenmişken satış iptali stok iadesine izin verir', () => {
+    const inv = service.create(request({ items: sellLines([[P1, 100]]) }))
+    expect(stock(P1)).toBe(0)
+    service.cancel({ id: inv.id })
+    expect(stock(P1)).toBe(100)
+  })
+
+  it('iade sonrası stok yeniden satılabilir', () => {
+    const inv = service.create(request({ items: sellLines([[P1, 100]]) }))
+    expect(thrown(() => service.create(request({ items: sellLines([[P1, 1]]) }))).code).toBe(
+      AppErrorCode.VALIDATION_ERROR
+    )
+    service.cancel({ id: inv.id })
+    service.create(request({ items: sellLines([[P1, 100]]) }))
+    expect(stock(P1)).toBe(0)
+  })
+
+  it('alış faturasının iptali engellenmez', () => {
+    const inv = service.create(
+      request({ type: 'PURCHASE', accountPartyId: SUPPLIER, items: sellLines([[P1, 10]]) })
+    )
+    service.create(request({ items: sellLines([[P1, 110]]) }))
+    expect(stock(P1)).toBe(0)
+    expect(service.cancel({ id: inv.id }).status).toBe('CANCELLED')
+    expect(stock(P1)).toBe(-10)
+  })
+})

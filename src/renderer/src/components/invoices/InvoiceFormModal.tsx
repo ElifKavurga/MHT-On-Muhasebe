@@ -237,7 +237,7 @@ function InvoiceForm({
     {
       title: 'Miktar',
       key: 'quantity',
-      width: 90,
+      width: 150,
       render: (_: unknown, __, index) => (
         <Controller
           name={`items.${String(index)}.quantity` as `items.${number}.quantity`}

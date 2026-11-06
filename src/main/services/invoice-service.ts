@@ -10,6 +10,7 @@ import {
   InvoiceRepository,
   type BalanceColumn,
   type InvoiceItemWrite,
+  type ProductRow,
   type StockMovementWrite
 } from '../repositories/invoice-repository'
 import { AuditRecorder } from './audit-recorder'
@@ -123,6 +124,8 @@ export class InvoiceService {
         }
       })
 
+      if (input.type === 'SALES') this.checkStock(input.items, products)
+
       const totals = computeTotals(input.items, input.discountTotal)
       const number = this.resolveNumber(input)
       const isSales = input.type === 'SALES'
@@ -231,6 +234,34 @@ export class InvoiceService {
   cancel(request: IpcRequest<'invoice:cancel'>): IpcResponse<'invoice:cancel'> {
     this.session.require()
     return this.cancelTx(request.id)
+  }
+
+  /**
+   * Satışta negatif stok engellenir: aynı ürünün satırları toplanır, toplam istenen miktar mevcut
+   * stoku aşıyorsa o ürünün her satırına alan hatası verilir. Hiçbir şey yazılmadan önce çağrılır.
+   * Alış faturası ve iptal stok girişi/iadesi olduğu için denetlenmez.
+   */
+  private checkStock(items: InvoiceInput['items'], products: Map<number, ProductRow>): void {
+    const requested = new Map<number, number>()
+    for (const item of items) {
+      requested.set(item.productId, (requested.get(item.productId) ?? 0) + item.quantity)
+    }
+    const fieldErrors: Record<string, string[]> = {}
+    items.forEach((item, index) => {
+      const product = products.get(item.productId)
+      const total = requested.get(item.productId) ?? 0
+      if (product && total > product.stockQuantity) {
+        fieldErrors[`items.${String(index)}.quantity`] = [
+          `Stok yetersiz. Mevcut stok: ${String(product.stockQuantity)} ${product.unit}, istenen: ${String(total)} ${product.unit}.`
+        ]
+      }
+    })
+    if (Object.keys(fieldErrors).length > 0) {
+      throw AppError.validation(
+        'Stok yetersiz. Kalem miktarlarını azaltın veya önce alış faturası girin.',
+        fieldErrors
+      )
+    }
   }
 
   /** Girilen numara benzersiz olmalı; boşsa türe ve yıla göre sıradaki numara verilir. */

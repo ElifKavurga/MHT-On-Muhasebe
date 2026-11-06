@@ -379,3 +379,12 @@ describe('iskonto', () => {
     })
   })
 })
+
+describe('stok yetersizliği hataları', () => {
+  it('sunucunun kalem miktarı hatası forma bağlanır', () => {
+    const message = 'Stok yetersiz. Mevcut stok: 5 ADET, istenen: 10 ADET.'
+    expect(serverFieldErrors({ 'items.0.quantity': [message] })).toEqual({
+      'items.0.quantity': message
+    })
+  })
+})

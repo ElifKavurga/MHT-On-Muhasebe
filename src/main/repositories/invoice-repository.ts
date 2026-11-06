@@ -59,6 +59,8 @@ export interface PartyRow {
 export interface ProductRow {
   id: number
   name: string
+  unit: string
+  stockQuantity: number
   isActive: boolean
 }
 
@@ -220,10 +222,22 @@ export class InvoiceRepository {
 
   findProducts(ids: number[]): Map<number, ProductRow> {
     const result = new Map<number, ProductRow>()
-    const stmt = this.db.prepare('SELECT id, name, is_active FROM Product WHERE id = ?')
+    const stmt = this.db.prepare(
+      'SELECT id, name, unit, stock_quantity, is_active FROM Product WHERE id = ?'
+    )
     for (const id of new Set(ids)) {
-      const row = stmt.get(id) as { id: number; name: string; is_active: number } | undefined
-      if (row) result.set(id, { id: row.id, name: row.name, isActive: row.is_active === 1 })
+      const row = stmt.get(id) as
+        | { id: number; name: string; unit: string; stock_quantity: number; is_active: number }
+        | undefined
+      if (row) {
+        result.set(id, {
+          id: row.id,
+          name: row.name,
+          unit: row.unit,
+          stockQuantity: row.stock_quantity,
+          isActive: row.is_active === 1
+        })
+      }
     }
     return result
   }
