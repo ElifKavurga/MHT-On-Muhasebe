@@ -1,4 +1,4 @@
-import { invoiceInputSchema, type InvoiceInput } from '@shared/schemas/invoice'
+import { type InvoiceDetail, invoiceInputSchema, type InvoiceInput } from '@shared/schemas/invoice'
 import type { AccountPartyRecord, AccountPartyType } from '@shared/types/account-party'
 import type { FieldErrors } from '@shared/types/ipc'
 import type { InvoiceType } from '@shared/types/invoice'
@@ -62,8 +62,42 @@ export const NUMBER_HINT = 'Boş bırakırsanız otomatik verilir (örn. SAT-202
 export const SAVE_FAILED_MESSAGE = 'Fatura kaydedilemedi. Tekrar deneyin.'
 export const LOOKUP_FAILED_MESSAGE = 'Cari ve ürün listeleri yüklenemedi. Tekrar deneyin.'
 
-export function formTitle(): string {
-  return 'Yeni fatura'
+/** Pencerenin açılış hedefi: yeni fatura veya mevcut bir taslağı düzenleme. */
+export type InvoiceFormTarget = { mode: 'create' } | { mode: 'edit'; invoice: InvoiceDetail }
+
+export function formTitle(target: InvoiceFormTarget = { mode: 'create' }): string {
+  return target.mode === 'edit' ? 'Taslak faturayı düzenle' : 'Yeni fatura'
+}
+
+export const DRAFT_SAVE_FAILED_MESSAGE = 'Taslak kaydedilemedi. Tekrar deneyin.'
+
+export function draftSuccessMessage(mode: InvoiceFormTarget['mode']): string {
+  return mode === 'edit' ? 'Taslak fatura güncellendi' : 'Taslak fatura kaydedildi'
+}
+
+/** Kayıtlı taslağı forma doldurur: tarihler `GG.AA.YYYY`, tutarlar TL metni. */
+export function toFormValues(invoice: InvoiceDetail): InvoiceFormValues {
+  return {
+    type: invoice.type,
+    accountPartyId: invoice.accountPartyId,
+    issueDate: formatDate(invoice.issueDate),
+    dueDate: invoice.dueDate ? formatDate(invoice.dueDate) : '',
+    invoiceNumber: invoice.invoiceNumber ?? '',
+    description: invoice.description ?? '',
+    discountTotal: formatTL(invoice.discountTotal, { symbol: false }),
+    items: invoice.items.map((item) => ({
+      productId: item.productId,
+      quantity: String(item.quantity),
+      unitPrice: formatTL(item.unitPrice, { symbol: false }),
+      discountAmount: formatTL(item.discountAmount, { symbol: false }),
+      vatRate: item.vatRate
+    }))
+  }
+}
+
+/** Hedefe göre formun başlangıç değerleri. */
+export function valuesFor(target: InvoiceFormTarget): InvoiceFormValues {
+  return target.mode === 'edit' ? toFormValues(target.invoice) : initialValues()
 }
 
 export function successMessage(invoiceNumber: string | null): string {

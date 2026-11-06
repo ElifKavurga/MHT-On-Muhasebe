@@ -1,7 +1,12 @@
 import type Database from 'better-sqlite3'
 import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
-import { invoiceInputSchema, type InvoiceInput } from '@shared/schemas/invoice'
+import {
+  invoiceDraftUpdateSchema,
+  invoiceInputSchema,
+  type InvoiceDraftUpdateInput,
+  type InvoiceInput
+} from '@shared/schemas/invoice'
 import { computeInvoice, vatOf } from '@shared/utils/invoice-calc'
 import { INVOICE_TYPE_LABELS, type InvoiceType } from '@shared/types/invoice'
 import type { SessionStore } from '../auth/session-store'
@@ -10,9 +15,11 @@ import {
   InvoiceRepository,
   type BalanceColumn,
   type InvoiceItemWrite,
+  type InvoiceWrite,
   type ProductRow,
   type StockMovementWrite
 } from '../repositories/invoice-repository'
+import { AccountMovementRepository } from '../repositories/account-movement-repository'
 import { AuditRecorder } from './audit-recorder'
 
 const NOT_FOUND_MESSAGE = 'Fatura bulunamadı. Listeyi yenileyip tekrar deneyin.'
@@ -79,50 +86,22 @@ export function computeTotals(items: InvoiceInput['items'], generalDiscount = 0)
 export class InvoiceService {
   private readonly repo: InvoiceRepository
   private readonly createTx: (input: InvoiceInput) => IpcResponse<'invoice:create'>
+  private readonly createDraftTx: (input: InvoiceInput) => IpcResponse<'invoice:create-draft'>
+  private readonly updateDraftTx: (
+    input: InvoiceDraftUpdateInput
+  ) => IpcResponse<'invoice:update-draft'>
   private readonly cancelTx: (id: number) => IpcResponse<'invoice:cancel'>
 
   constructor(
     db: Database.Database,
     private readonly session: SessionStore,
     repo = new InvoiceRepository(db),
-    private readonly audit = new AuditRecorder(db)
+    private readonly audit = new AuditRecorder(db),
+    private readonly movements = new AccountMovementRepository(db)
   ) {
     this.repo = repo
     this.createTx = db.transaction((input: InvoiceInput) => {
-      const party = this.repo.findParty(input.accountPartyId)
-      if (!party) {
-        throw AppError.validation('Seçilen cari bulunamadı. Cariyi yeniden seçin.', {
-          accountPartyId: ['Cari seçin']
-        })
-      }
-      if (!party.isActive) {
-        throw AppError.businessRule('Seçilen cari pasif. Aktif bir cari seçin.', {
-          accountPartyId: ['Pasif cariye fatura kesilemez']
-        })
-      }
-      const wanted = input.type === 'SALES' ? 'CUSTOMER' : 'SUPPLIER'
-      if (party.type !== wanted && party.type !== 'BOTH') {
-        throw AppError.businessRule(
-          input.type === 'SALES'
-            ? 'Satış faturası için müşteri olan bir cari seçin.'
-            : 'Alış faturası için tedarikçi olan bir cari seçin.',
-          { accountPartyId: ['Cari türü bu fatura türüne uygun değil'] }
-        )
-      }
-      const products = this.repo.findProducts(input.items.map((i) => i.productId))
-      input.items.forEach((item, index) => {
-        const product = products.get(item.productId)
-        if (!product) {
-          throw AppError.validation('Ürün bulunamadı. Kalemdeki ürünü yeniden seçin.', {
-            [`items.${index}.productId`]: ['Ürün seçin']
-          })
-        }
-        if (!product.isActive) {
-          throw AppError.businessRule('Pasif ürün faturaya eklenemez. Aktif bir ürün seçin.', {
-            [`items.${index}.productId`]: ['Ürün pasif']
-          })
-        }
-      })
+      const products = this.validateReferences(input)
 
       if (input.type === 'SALES') this.checkStock(input.items, products)
 
@@ -161,9 +140,50 @@ export class InvoiceService {
         balanceColumn(input.type),
         totals.grandTotal
       )
+      // Satış cariyi borçlandırır, alış alacaklandırır; bakiye alanlarıyla aynı transaction'da.
+      this.movements.create({
+        accountPartyId: input.accountPartyId,
+        invoiceId: id,
+        movementType: isSales ? 'INVOICE_SALES' : 'INVOICE_PURCHASE',
+        debitAmount: isSales ? totals.grandTotal : 0,
+        creditAmount: isSales ? 0 : totals.grandTotal,
+        date: input.issueDate,
+        description: `Fatura ${number}`
+      })
 
       this.record(AUDIT_ACTIONS.INVOICE_CREATE, id, number, input.type)
       return this.mustFind(id)
+    })
+
+    // Taslak: yalnızca Invoice + InvoiceItem yazılır. Stok, stok hareketi, cari bakiye ve cari
+    // hareketi taslakta ASLA değişmez; bunlar onayda (create) yazılır.
+    this.createDraftTx = db.transaction((input: InvoiceInput) => {
+      this.validateReferences(input)
+      const totals = computeTotals(input.items, input.discountTotal)
+      const id = this.repo.createWithDetails(this.draftWrite(input, totals, null), [])
+      this.record(
+        AUDIT_ACTIONS.INVOICE_DRAFT_CREATE,
+        id,
+        this.mustFind(id).invoiceNumber,
+        input.type
+      )
+      return this.mustFind(id)
+    })
+
+    this.updateDraftTx = db.transaction((input: InvoiceDraftUpdateInput) => {
+      const existing = this.repo.findByIdWithItems(input.id)
+      if (!existing) throw AppError.notFound(NOT_FOUND_MESSAGE)
+      if (existing.status !== 'DRAFT') {
+        throw AppError.businessRule(
+          'Yalnızca taslak faturalar güncellenebilir. Onaylanmış veya iptal edilmiş fatura değiştirilemez.'
+        )
+      }
+      this.validateReferences(input)
+      const totals = computeTotals(input.items, input.discountTotal)
+      this.repo.replaceDraft(input.id, this.draftWrite(input, totals, input.id))
+      const updated = this.mustFind(input.id)
+      this.record(AUDIT_ACTIONS.INVOICE_DRAFT_UPDATE, input.id, updated.invoiceNumber, input.type)
+      return updated
     })
 
     this.cancelTx = db.transaction((id: number) => {
@@ -193,6 +213,16 @@ export class InvoiceService {
           balanceColumn(invoice.type),
           -invoice.grandTotal
         )
+        // İptal, fatura hareketinin ters kaydıdır: satış iptali alacak, alış iptali borç yazar.
+        this.movements.create({
+          accountPartyId: invoice.accountPartyId,
+          invoiceId: id,
+          movementType: 'CANCEL',
+          debitAmount: isSales ? 0 : invoice.grandTotal,
+          creditAmount: isSales ? invoice.grandTotal : 0,
+          date: today,
+          description: `Fatura iptali ${invoice.invoiceNumber ?? ''}`.trim()
+        })
       }
       this.repo.updateStatus(id, 'CANCELLED')
       this.record(AUDIT_ACTIONS.INVOICE_CANCEL, id, invoice.invoiceNumber, invoice.type)
@@ -230,6 +260,21 @@ export class InvoiceService {
     return this.createTx(invoiceInputSchema.parse(request))
   }
 
+  /**
+   * Taslak fatura kaydeder (DRAFT). Stok ve cari bakiyeyi etkilemez; stok/cari hareketi yazmaz ve
+   * stok yeterliliği denetlenmez. Numara girilmediyse boş kalır; onayda verilir.
+   */
+  createDraft(request: IpcRequest<'invoice:create-draft'>): IpcResponse<'invoice:create-draft'> {
+    this.session.require()
+    return this.createDraftTx(invoiceInputSchema.parse(request))
+  }
+
+  /** Taslağı günceller (kalemler yeniden yazılır). Taslak olmayan fatura değiştirilemez. */
+  updateDraft(request: IpcRequest<'invoice:update-draft'>): IpcResponse<'invoice:update-draft'> {
+    this.session.require()
+    return this.updateDraftTx(invoiceDraftUpdateSchema.parse(request))
+  }
+
   /** Onaylı faturayı iptal eder; stok ve cari bakiye etkisi geri alınır. Numara yeniden kullanılmaz. */
   cancel(request: IpcRequest<'invoice:cancel'>): IpcResponse<'invoice:cancel'> {
     this.session.require()
@@ -261,6 +306,75 @@ export class InvoiceService {
         'Stok yetersiz. Kalem miktarlarını azaltın veya önce alış faturası girin.',
         fieldErrors
       )
+    }
+  }
+
+  /** Cari ve ürünlerin varlığını, aktifliğini ve cari türünün fatura türüne uygunluğunu denetler. */
+  private validateReferences(input: InvoiceInput): Map<number, ProductRow> {
+    const party = this.repo.findParty(input.accountPartyId)
+    if (!party) {
+      throw AppError.validation('Seçilen cari bulunamadı. Cariyi yeniden seçin.', {
+        accountPartyId: ['Cari seçin']
+      })
+    }
+    if (!party.isActive) {
+      throw AppError.businessRule('Seçilen cari pasif. Aktif bir cari seçin.', {
+        accountPartyId: ['Pasif cariye fatura kesilemez']
+      })
+    }
+    const wanted = input.type === 'SALES' ? 'CUSTOMER' : 'SUPPLIER'
+    if (party.type !== wanted && party.type !== 'BOTH') {
+      throw AppError.businessRule(
+        input.type === 'SALES'
+          ? 'Satış faturası için müşteri olan bir cari seçin.'
+          : 'Alış faturası için tedarikçi olan bir cari seçin.',
+        { accountPartyId: ['Cari türü bu fatura türüne uygun değil'] }
+      )
+    }
+    const products = this.repo.findProducts(input.items.map((i) => i.productId))
+    input.items.forEach((item, index) => {
+      const product = products.get(item.productId)
+      if (!product) {
+        throw AppError.validation('Ürün bulunamadı. Kalemdeki ürünü yeniden seçin.', {
+          [`items.${index}.productId`]: ['Ürün seçin']
+        })
+      }
+      if (!product.isActive) {
+        throw AppError.businessRule('Pasif ürün faturaya eklenemez. Aktif bir ürün seçin.', {
+          [`items.${index}.productId`]: ['Ürün pasif']
+        })
+      }
+    })
+    return products
+  }
+
+  /** Taslak başlık verisi: girilen numara benzersiz olmalı (kendisi hariç), girilmediyse boş. */
+  private draftWrite(input: InvoiceInput, totals: Totals, selfId: number | null): InvoiceWrite {
+    let number: string | null = null
+    if (input.invoiceNumber !== '') {
+      number = input.invoiceNumber.toUpperCase()
+      const owner = this.repo.findIdByNumber(number)
+      if (owner !== null && owner !== selfId) {
+        throw AppError.alreadyExists('Bu fatura numarası kullanılıyor. Farklı bir numara girin.', {
+          invoiceNumber: [
+            'Bu fatura numarası kullanılıyor; farklı bir numara girin veya boş bırakın'
+          ]
+        })
+      }
+    }
+    return {
+      invoiceNumber: number,
+      type: input.type,
+      accountPartyId: input.accountPartyId,
+      issueDate: input.issueDate,
+      dueDate: input.dueDate,
+      subtotal: totals.subtotal,
+      vatTotal: totals.vatTotal,
+      discountTotal: totals.discountTotal,
+      grandTotal: totals.grandTotal,
+      status: 'DRAFT',
+      description: input.description === '' ? null : input.description,
+      items: totals.items
     }
   }
 

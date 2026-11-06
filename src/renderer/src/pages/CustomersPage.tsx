@@ -5,6 +5,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
 import { CustomerFormModal } from '@renderer/components/customers/CustomerFormModal'
 import type { CustomerFormMode } from '@renderer/components/customers/customer-form-model'
+import {
+  CollectionPaymentModal,
+  type CollectionPaymentTarget
+} from '@renderer/components/customers/CollectionPaymentModal'
 import { CustomerStatementModal } from '@renderer/components/customers/CustomerStatementModal'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -37,6 +41,7 @@ export function CustomersPage(): React.JSX.Element {
   const [actionError, setActionError] = useState<string | null>(null)
   const [formTarget, setFormTarget] = useState<CustomerFormMode | null>(null)
   const [statementOf, setStatementOf] = useState<AccountPartyRecord | null>(null)
+  const [cashTarget, setCashTarget] = useState<CollectionPaymentTarget | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
 
   // Arama kutusu yazıldıkça her tuşta değil, kısa bir beklemeden sonra süzgece işlenir.
@@ -122,7 +127,7 @@ export function CustomersPage(): React.JSX.Element {
     {
       title: 'İşlemler',
       key: 'actions',
-      width: 250,
+      width: 390,
       render: (_: unknown, record) => (
         <Space size="small">
           <Button
@@ -143,6 +148,28 @@ export function CustomersPage(): React.JSX.Element {
           >
             Cari hareketleri
           </Button>
+          {record.isActive ? (
+            <>
+              <Button
+                size="small"
+                type="link"
+                onClick={() => {
+                  setCashTarget({ kind: 'COLLECTION', party: record })
+                }}
+              >
+                Tahsilat al
+              </Button>
+              <Button
+                size="small"
+                type="link"
+                onClick={() => {
+                  setCashTarget({ kind: 'PAYMENT', party: record })
+                }}
+              >
+                Ödeme yap
+              </Button>
+            </>
+          ) : null}
           {record.isActive ? (
             <Popconfirm
               title="Cari pasife alınsın mı?"
@@ -280,6 +307,17 @@ export function CustomersPage(): React.JSX.Element {
         party={statementOf}
         onClose={() => {
           setStatementOf(null)
+        }}
+      />
+      <CollectionPaymentModal
+        target={cashTarget}
+        onClose={() => {
+          setCashTarget(null)
+        }}
+        onSaved={(notice) => {
+          setCashTarget(null)
+          void messageApi.success(notice)
+          reload()
         }}
       />
       <CustomerFormModal

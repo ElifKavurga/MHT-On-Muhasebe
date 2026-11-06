@@ -36,34 +36,44 @@ export const invoiceItemInputSchema = z.strictObject({
 })
 
 /** Fatura girdisi. subtotal, vatTotal ve grandTotal girdide yoktur (discountTotal genel iskontodur, girdidir); kalemlerden türetilir. */
-export const invoiceInputSchema = z
-  .strictObject({
-    /** Boş bırakılırsa servis `SAT-2026-0001` / `ALS-2026-0001` biçiminde numara verir. */
-    invoiceNumber: z
-      .string()
-      .trim()
-      .max(30, 'Fatura numarası en fazla 30 karakter olmalı')
-      .refine(
-        (v) => v === '' || /^[A-Za-z0-9-]+$/.test(v),
-        'Fatura numarası yalnızca harf, rakam ve tire içerebilir; boş bırakırsanız otomatik verilir'
-      )
-      .default(''),
-    type: z.enum(INVOICE_TYPES, { error: 'Fatura türünü seçin (satış veya alış)' }),
-    accountPartyId: idSchema('Cari seçin'),
-    issueDate: isoDate('Fatura tarihi'),
-    dueDate: isoDate('Vade tarihi').nullable().default(null),
-    description: z.string().trim().max(300, 'Açıklama en fazla 300 karakter olmalı').default(''),
-    /** Genel iskonto (kuruş); kalemlerin iskontolu toplamını aşamaz (sunucuda denetlenir). */
-    discountTotal: cents('Genel iskonto').default(0),
-    items: z
-      .array(invoiceItemInputSchema)
-      .min(1, 'En az bir kalem ekleyin')
-      .max(200, 'En fazla 200 kalem eklenebilir')
-  })
-  .refine((v) => v.dueDate === null || v.dueDate >= v.issueDate, {
-    path: ['dueDate'],
-    error: 'Vade tarihi fatura tarihinden önce olamaz'
-  })
+const invoiceInputObject = z.strictObject({
+  /** Boş bırakılırsa servis `SAT-2026-0001` / `ALS-2026-0001` biçiminde numara verir. */
+  invoiceNumber: z
+    .string()
+    .trim()
+    .max(30, 'Fatura numarası en fazla 30 karakter olmalı')
+    .refine(
+      (v) => v === '' || /^[A-Za-z0-9-]+$/.test(v),
+      'Fatura numarası yalnızca harf, rakam ve tire içerebilir; boş bırakırsanız otomatik verilir'
+    )
+    .default(''),
+  type: z.enum(INVOICE_TYPES, { error: 'Fatura türünü seçin (satış veya alış)' }),
+  accountPartyId: idSchema('Cari seçin'),
+  issueDate: isoDate('Fatura tarihi'),
+  dueDate: isoDate('Vade tarihi').nullable().default(null),
+  description: z.string().trim().max(300, 'Açıklama en fazla 300 karakter olmalı').default(''),
+  /** Genel iskonto (kuruş); kalemlerin iskontolu toplamını aşamaz (sunucuda denetlenir). */
+  discountTotal: cents('Genel iskonto').default(0),
+  items: z
+    .array(invoiceItemInputSchema)
+    .min(1, 'En az bir kalem ekleyin')
+    .max(200, 'En fazla 200 kalem eklenebilir')
+})
+
+const dueDateRule = {
+  path: ['dueDate'],
+  error: 'Vade tarihi fatura tarihinden önce olamaz'
+}
+const dueDateOk = (v: { dueDate: string | null; issueDate: string }): boolean =>
+  v.dueDate === null || v.dueDate >= v.issueDate
+
+export const invoiceInputSchema = invoiceInputObject.refine(dueDateOk, dueDateRule)
+
+/** Taslak güncelleme: taslağın kimliği + fatura girdisi (aynı doğrulama). */
+export const invoiceDraftUpdateSchema = invoiceInputObject
+  .extend({ id: idSchema('Taslak seçin') })
+  .refine(dueDateOk, dueDateRule)
+export type InvoiceDraftUpdateInput = z.output<typeof invoiceDraftUpdateSchema>
 
 export type InvoiceItemInput = z.output<typeof invoiceItemInputSchema>
 export type InvoiceInput = z.output<typeof invoiceInputSchema>

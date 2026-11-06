@@ -142,6 +142,11 @@ export function canCancel(invoice: Pick<InvoiceListItem, 'status'>): boolean {
   return invoice.status !== 'CANCELLED'
 }
 
+/** Yalnızca taslak faturalar düzenlenebilir. */
+export function canEditDraft(invoice: Pick<InvoiceListItem, 'status'>): boolean {
+  return invoice.status === 'DRAFT'
+}
+
 export const EMPTY_NUMBER = 'Numarasız'
 
 export function invoiceNumberText(invoice: Pick<InvoiceListItem, 'invoiceNumber'>): string {

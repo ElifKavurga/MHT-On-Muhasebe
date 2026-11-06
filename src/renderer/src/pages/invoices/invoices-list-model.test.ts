@@ -5,6 +5,7 @@ import {
   STATUS_TAG,
   TYPE_TAG,
   canCancel,
+  canEditDraft,
   cancelInvoice,
   displayDateToIso,
   formatIsoDate,
@@ -191,5 +192,13 @@ describe('iptal', () => {
       ok: false,
       message: 'Fatura iptal edilemedi. Tekrar deneyin.'
     })
+  })
+})
+
+describe('canEditDraft', () => {
+  it('yalnızca taslak düzenlenebilir', () => {
+    expect(canEditDraft(invoice({ status: 'DRAFT' }))).toBe(true)
+    expect(canEditDraft(invoice({ status: 'ISSUED' }))).toBe(false)
+    expect(canEditDraft(invoice({ status: 'CANCELLED' }))).toBe(false)
   })
 })

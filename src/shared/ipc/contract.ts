@@ -37,12 +37,23 @@ import {
   invoiceIdRequestSchema,
   invoiceInputSchema,
   invoiceListRequestSchema,
-  invoiceListResponseSchema
+  invoiceListResponseSchema,
+  invoiceDraftUpdateSchema
 } from '../schemas/invoice'
 import {
   stockMovementListRequestSchema,
   stockMovementListResponseSchema
 } from '../schemas/stock-movement'
+import {
+  accountMovementListRequestSchema,
+  accountMovementListResponseSchema
+} from '../schemas/account-movement'
+import {
+  cashMovementInputSchema,
+  cashMovementListRequestSchema,
+  cashMovementListResponseSchema,
+  cashMovementRecordSchema
+} from '../schemas/cash-movement'
 import { authStatusSchema, loginRequestSchema, sessionInfoSchema } from '../schemas/auth'
 import { companyInfoSchema } from '../schemas/company'
 
@@ -155,7 +166,25 @@ export const ipcContract = {
   'invoice:list': { request: invoiceListRequestSchema, response: invoiceListResponseSchema },
   'invoice:get-by-id': { request: invoiceIdRequestSchema, response: invoiceDetailSchema },
   'invoice:create': { request: invoiceInputSchema, response: invoiceDetailSchema },
+  'invoice:create-draft': { request: invoiceInputSchema, response: invoiceDetailSchema },
+  'invoice:update-draft': { request: invoiceDraftUpdateSchema, response: invoiceDetailSchema },
   'invoice:cancel': { request: invoiceIdRequestSchema, response: invoiceDetailSchema },
+  'cash-movement:create-collection': {
+    request: cashMovementInputSchema,
+    response: cashMovementRecordSchema
+  },
+  'cash-movement:create-payment': {
+    request: cashMovementInputSchema,
+    response: cashMovementRecordSchema
+  },
+  'cash-movement:list': {
+    request: cashMovementListRequestSchema,
+    response: cashMovementListResponseSchema
+  },
+  'account-movement:list': {
+    request: accountMovementListRequestSchema,
+    response: accountMovementListResponseSchema
+  },
   'stock-movement:list': {
     request: stockMovementListRequestSchema,
     response: stockMovementListResponseSchema

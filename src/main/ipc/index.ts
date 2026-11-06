@@ -11,6 +11,8 @@ import { CompanyService } from '../services/company-service'
 import { CashAccountService } from '../services/cash-account-service'
 import { InvoiceService } from '../services/invoice-service'
 import { ProductService } from '../services/product-service'
+import { AccountMovementService } from '../services/account-movement-service'
+import { CashMovementService } from '../services/cash-movement-service'
 import { StockMovementService } from '../services/stock-movement-service'
 import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
@@ -36,6 +38,8 @@ export function registerIpcHandlers(db: Database.Database): void {
   const company = new CompanyService(db, session)
   const invoices = new InvoiceService(db, session)
   const stockMovements = new StockMovementService(db, session)
+  const accountMovements = new AccountMovementService(db, session)
+  const cashMovements = new CashMovementService(db, session)
 
   handleIpc('app:get-info', () => APP_INFO)
   handleIpc('app:ping', ({ message }) => ({ message, receivedAt: new Date().toISOString() }))
@@ -73,6 +77,12 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('invoice:list', (request) => invoices.list(request))
   handleIpc('invoice:get-by-id', (request) => invoices.getById(request))
   handleIpc('invoice:create', (request) => invoices.create(request))
+  handleIpc('invoice:create-draft', (request) => invoices.createDraft(request))
+  handleIpc('invoice:update-draft', (request) => invoices.updateDraft(request))
   handleIpc('invoice:cancel', (request) => invoices.cancel(request))
   handleIpc('stock-movement:list', (request) => stockMovements.list(request))
+  handleIpc('account-movement:list', (request) => accountMovements.list(request))
+  handleIpc('cash-movement:create-collection', (request) => cashMovements.createCollection(request))
+  handleIpc('cash-movement:create-payment', (request) => cashMovements.createPayment(request))
+  handleIpc('cash-movement:list', (request) => cashMovements.list(request))
 }

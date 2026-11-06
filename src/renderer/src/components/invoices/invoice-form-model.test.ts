@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import type { InvoiceDetail } from '@shared/schemas/invoice'
 import type { AccountPartyRecord } from '@shared/types/account-party'
 import {
   type InvoiceFormValues,
   convertFormValues,
+  draftSuccessMessage,
   emptyItem,
   errorsAfterRemoving,
+  formTitle,
   initialValues,
   liveTotals,
   parseDiscount,
@@ -14,7 +17,9 @@ import {
   partyTypesFor,
   productDefaults,
   serverFieldErrors,
-  successMessage
+  successMessage,
+  toFormValues,
+  valuesFor
 } from './invoice-form-model'
 
 const valid = (patch: Partial<InvoiceFormValues> = {}): InvoiceFormValues => ({
@@ -386,5 +391,77 @@ describe('stok yetersizliği hataları', () => {
     expect(serverFieldErrors({ 'items.0.quantity': [message] })).toEqual({
       'items.0.quantity': message
     })
+  })
+})
+
+describe('taslak düzenleme modeli', () => {
+  const detail: InvoiceDetail = {
+    id: 5,
+    invoiceNumber: null,
+    type: 'PURCHASE',
+    accountPartyId: 4,
+    accountPartyName: 'Tedarikçi',
+    issueDate: '2026-02-01',
+    dueDate: '2026-03-01',
+    subtotal: 0,
+    vatTotal: 0,
+    discountTotal: 500,
+    grandTotal: 0,
+    status: 'DRAFT',
+    description: null,
+    isActive: true,
+    createdAt: '',
+    updatedAt: '',
+    items: [
+      {
+        id: 1,
+        invoiceId: 5,
+        productId: 9,
+        productName: 'Kalem',
+        quantity: 3,
+        unitPrice: 125_050,
+        vatRate: 10,
+        discountAmount: 1_000,
+        vatAmount: 0,
+        lineTotal: 0
+      }
+    ]
+  }
+
+  it('toFormValues kayıtlı taslağı form metinlerine çevirir', () => {
+    expect(toFormValues(detail)).toEqual({
+      type: 'PURCHASE',
+      accountPartyId: 4,
+      issueDate: '01.02.2026',
+      dueDate: '01.03.2026',
+      invoiceNumber: '',
+      description: '',
+      discountTotal: '5,00',
+      items: [
+        { productId: 9, quantity: '3', unitPrice: '1.250,50', discountAmount: '10,00', vatRate: 10 }
+      ]
+    })
+  })
+
+  it('doldurulan form değerleri sunucu girdisine geri çevrilir (gidiş-dönüş)', () => {
+    const result = convertFormValues(toFormValues(detail))
+    expect(result).toMatchObject({
+      ok: true,
+      input: {
+        issueDate: '2026-02-01',
+        dueDate: '2026-03-01',
+        discountTotal: 500,
+        items: [{ productId: 9, quantity: 3, unitPrice: 125_050, discountAmount: 1_000 }]
+      }
+    })
+  })
+
+  it('valuesFor hedefe göre başlangıç değerini seçer; başlık ve bildirim ayrışır', () => {
+    expect(valuesFor({ mode: 'edit', invoice: detail }).accountPartyId).toBe(4)
+    expect(valuesFor({ mode: 'create' }).accountPartyId).toBeNull()
+    expect(formTitle({ mode: 'edit', invoice: detail })).toBe('Taslak faturayı düzenle')
+    expect(formTitle()).toBe('Yeni fatura')
+    expect(draftSuccessMessage('create')).toBe('Taslak fatura kaydedildi')
+    expect(draftSuccessMessage('edit')).toBe('Taslak fatura güncellendi')
   })
 })

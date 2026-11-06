@@ -76,7 +76,21 @@ export const api: Api = Object.freeze({
     list: (request: IpcRequest<'invoice:list'>) => invoke('invoice:list', request),
     getById: (request: IpcRequest<'invoice:get-by-id'>) => invoke('invoice:get-by-id', request),
     create: (request: IpcRequest<'invoice:create'>) => invoke('invoice:create', request),
+    createDraft: (request: IpcRequest<'invoice:create-draft'>) =>
+      invoke('invoice:create-draft', request),
+    updateDraft: (request: IpcRequest<'invoice:update-draft'>) =>
+      invoke('invoice:update-draft', request),
     cancel: (request: IpcRequest<'invoice:cancel'>) => invoke('invoice:cancel', request)
+  }),
+  cashMovement: Object.freeze({
+    createCollection: (request: IpcRequest<'cash-movement:create-collection'>) =>
+      invoke('cash-movement:create-collection', request),
+    createPayment: (request: IpcRequest<'cash-movement:create-payment'>) =>
+      invoke('cash-movement:create-payment', request),
+    list: (request: IpcRequest<'cash-movement:list'>) => invoke('cash-movement:list', request)
+  }),
+  accountMovement: Object.freeze({
+    list: (request: IpcRequest<'account-movement:list'>) => invoke('account-movement:list', request)
   }),
   stockMovement: Object.freeze({
     list: (request: IpcRequest<'stock-movement:list'>) => invoke('stock-movement:list', request)

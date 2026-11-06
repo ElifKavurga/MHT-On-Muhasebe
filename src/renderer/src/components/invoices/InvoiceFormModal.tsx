@@ -12,25 +12,29 @@ import { VAT_RATES } from '@shared/types/product'
 import { formatTL } from '@shared/utils/currency'
 import {
   type FormErrors,
+  type InvoiceFormTarget,
   type InvoiceFormValues,
+  DRAFT_SAVE_FAILED_MESSAGE,
   LOOKUP_FAILED_MESSAGE,
   NUMBER_HINT,
   SAVE_FAILED_MESSAGE,
   convertFormValues,
+  draftSuccessMessage,
   emptyItem,
   errorsAfterRemoving,
   formTitle,
-  initialValues,
   liveTotals,
   mergeParties,
   partyTypesFor,
   productDefaults,
   serverFieldErrors,
-  successMessage
+  successMessage,
+  valuesFor
 } from './invoice-form-model'
 
 interface InvoiceFormModalProps {
-  open: boolean
+  /** `null` ise pencere kapalıdır. */
+  target: InvoiceFormTarget | null
   onClose: () => void
   /** Kayıt başarılı olunca çağrılır; sayfa listeyi yeniler ve bildirimi gösterir. */
   onSaved: (invoice: InvoiceDetail, notice: string) => void
@@ -44,21 +48,28 @@ const TYPE_OPTIONS = INVOICE_TYPES.map((t) => ({
 
 /** Yeni fatura penceresi: başlık alanları, dinamik kalemler ve canlı toplamlar. */
 export function InvoiceFormModal({
-  open,
+  target,
   onClose,
   onSaved
 }: InvoiceFormModalProps): React.JSX.Element {
   return (
     <Modal
-      open={open}
-      title={formTitle()}
+      open={target !== null}
+      title={target ? formTitle(target) : ''}
       footer={null}
       onCancel={onClose}
       destroyOnHidden
       mask={{ closable: false }}
       width={1000}
     >
-      {open ? <InvoiceForm onClose={onClose} onSaved={onSaved} /> : null}
+      {target ? (
+        <InvoiceForm
+          key={target.mode === 'edit' ? target.invoice.id : 'new'}
+          target={target}
+          onClose={onClose}
+          onSaved={onSaved}
+        />
+      ) : null}
     </Modal>
   )
 }
@@ -69,9 +80,15 @@ interface PartyLoad {
 }
 
 function InvoiceForm({
+  target,
   onClose,
   onSaved
-}: Pick<InvoiceFormModalProps, 'onClose' | 'onSaved'>): React.JSX.Element {
+}: {
+  target: InvoiceFormTarget
+  onClose: () => void
+  onSaved: InvoiceFormModalProps['onSaved']
+}): React.JSX.Element {
+  const editing = target.mode === 'edit'
   const [formError, setFormError] = useState<string | null>(null)
   const [errors, setErrors] = useState<FormErrors>({})
   const [products, setProducts] = useState<ProductRecord[] | null>(null)
@@ -79,7 +96,7 @@ function InvoiceForm({
   const [lookupFailed, setLookupFailed] = useState(false)
 
   const { control, handleSubmit, setValue, getValues, formState } = useForm<InvoiceFormValues>({
-    defaultValues: initialValues()
+    defaultValues: valuesFor(target)
   })
   const { fields, append, remove } = useFieldArray({ control, name: 'items' })
   const type = useWatch({ control, name: 'type' })
@@ -140,26 +157,38 @@ function InvoiceForm({
     })
   }
 
-  const submit = handleSubmit(async (values) => {
-    setFormError(null)
-    const converted = convertFormValues(values)
-    if (!converted.ok) {
-      setErrors(converted.fieldErrors)
-      return
-    }
-    setErrors({})
-    try {
-      const result = await window.api.invoice.create(converted.input)
-      if (result.ok) {
-        onSaved(result.data, successMessage(result.data.invoiceNumber))
+  /**
+   * Kaydeder. `draft` true ise taslak olarak (stok ve cariye dokunmadan), değilse onaylı fatura
+   * olarak yazılır. Taslak düzenlenirken yalnızca taslak olarak kaydedilir.
+   */
+  const save = (draft: boolean): Promise<void> =>
+    handleSubmit(async (values) => {
+      setFormError(null)
+      const converted = convertFormValues(values)
+      if (!converted.ok) {
+        setErrors(converted.fieldErrors)
         return
       }
-      setErrors(serverFieldErrors(result.fieldErrors))
-      setFormError(result.message)
-    } catch {
-      setFormError(SAVE_FAILED_MESSAGE)
-    }
-  })
+      setErrors({})
+      try {
+        const result = !draft
+          ? await window.api.invoice.create(converted.input)
+          : target.mode === 'edit'
+            ? await window.api.invoice.updateDraft({ ...converted.input, id: target.invoice.id })
+            : await window.api.invoice.createDraft(converted.input)
+        if (result.ok) {
+          onSaved(
+            result.data,
+            draft ? draftSuccessMessage(target.mode) : successMessage(result.data.invoiceNumber)
+          )
+          return
+        }
+        setErrors(serverFieldErrors(result.fieldErrors))
+        setFormError(result.message)
+      } catch {
+        setFormError(draft ? DRAFT_SAVE_FAILED_MESSAGE : SAVE_FAILED_MESSAGE)
+      }
+    })()
 
   const field = (
     key: 'issueDate' | 'dueDate' | 'invoiceNumber',
@@ -378,13 +407,16 @@ function InvoiceForm({
       layout="vertical"
       noValidate
       onFinish={() => {
-        void submit()
+        void save(editing)
       }}
       onKeyDown={(e) => {
-        // Ctrl+S kaydeder; Esc pencere tarafından kapatılır.
+        // Ctrl+S taslak olarak kaydeder, Ctrl+Enter faturayı onaylı kaydeder; Esc pencere tarafından kapatılır.
         if (e.ctrlKey && e.key.toLowerCase() === 's') {
           e.preventDefault()
-          void submit()
+          void save(true)
+        } else if (e.ctrlKey && e.key === 'Enter' && !editing) {
+          e.preventDefault()
+          void save(false)
         }
       }}
     >
@@ -551,9 +583,20 @@ function InvoiceForm({
 
       <Space style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
         <Button onClick={onClose}>Vazgeç ({SHORTCUTS.close})</Button>
-        <Button type="primary" htmlType="submit" loading={formState.isSubmitting}>
-          Kaydet ({SHORTCUTS.save})
+        <Button
+          htmlType="button"
+          loading={formState.isSubmitting}
+          onClick={() => {
+            void save(true)
+          }}
+        >
+          Taslak olarak kaydet ({SHORTCUTS.save})
         </Button>
+        {editing ? null : (
+          <Button type="primary" htmlType="submit" loading={formState.isSubmitting}>
+            Kaydet ve onayla ({SHORTCUTS.confirm})
+          </Button>
+        )}
       </Space>
     </Form>
   )

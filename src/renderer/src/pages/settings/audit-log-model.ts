@@ -41,7 +41,11 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   [AUDIT_ACTIONS.CASH_ACCOUNT_ARCHIVE]: 'Kasa/banka hesabı pasife alındı',
   [AUDIT_ACTIONS.COMPANY_INFO_UPDATE]: 'Firma bilgileri güncellendi',
   [AUDIT_ACTIONS.INVOICE_CREATE]: 'Fatura oluşturuldu',
-  [AUDIT_ACTIONS.INVOICE_CANCEL]: 'Fatura iptal edildi'
+  [AUDIT_ACTIONS.INVOICE_CANCEL]: 'Fatura iptal edildi',
+  [AUDIT_ACTIONS.INVOICE_DRAFT_CREATE]: 'Taslak fatura oluşturuldu',
+  [AUDIT_ACTIONS.INVOICE_DRAFT_UPDATE]: 'Taslak fatura güncellendi',
+  [AUDIT_ACTIONS.COLLECTION_CREATE]: 'Tahsilat alındı',
+  [AUDIT_ACTIONS.PAYMENT_CREATE]: 'Ödeme yapıldı'
 }
 
 export function actionLabel(action: string): string {

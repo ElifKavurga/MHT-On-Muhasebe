@@ -1,27 +1,21 @@
 import { describe, expect, it, vi } from 'vitest'
-import { loadStatement, statementAmounts } from './statement-model'
+import { amountText, balanceText, loadStatement, statementInvoice } from './statement-model'
 
-describe('statementAmounts', () => {
-  it('satış borç, alış alacak yazar', () => {
-    expect(statementAmounts({ type: 'SALES', status: 'ISSUED', grandTotal: 12_000 })).toEqual({
-      debit: 12_000,
-      credit: 0
-    })
-    expect(statementAmounts({ type: 'PURCHASE', status: 'ISSUED', grandTotal: 5_000 })).toEqual({
-      debit: 0,
-      credit: 5_000
-    })
+describe('gösterim', () => {
+  it('sıfır tutar tire, diğerleri TL biçimi', () => {
+    expect(amountText(0)).toBe('—')
+    expect(amountText(123_450)).toBe('1.234,50 ₺')
   })
 
-  it('iptal ve taslak fatura bakiyeye yazılmaz', () => {
-    expect(statementAmounts({ type: 'SALES', status: 'CANCELLED', grandTotal: 1 })).toEqual({
-      debit: 0,
-      credit: 0
-    })
-    expect(statementAmounts({ type: 'PURCHASE', status: 'DRAFT', grandTotal: 1 })).toEqual({
-      debit: 0,
-      credit: 0
-    })
+  it('yürüyen bakiye borç veya alacak olarak yazılır', () => {
+    expect(balanceText(120_000)).toBe('1.200,00 ₺ borç')
+    expect(balanceText(-30_000)).toBe('300,00 ₺ alacak')
+    expect(balanceText(0)).toBe('0,00 ₺')
+  })
+
+  it('fatura yoksa tire', () => {
+    expect(statementInvoice({ invoiceNumber: 'SAT-2026-0001' })).toBe('SAT-2026-0001')
+    expect(statementInvoice({ invoiceNumber: null })).toBe('—')
   })
 })
 

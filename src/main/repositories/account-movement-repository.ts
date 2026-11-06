@@ -1,0 +1,119 @@
+import type Database from 'better-sqlite3'
+import type { AccountMovementItem } from '@shared/schemas/account-movement'
+import type { AccountMovementType } from '@shared/types/account-movement'
+
+export interface AccountMovementWrite {
+  accountPartyId: number
+  invoiceId: number | null
+  cashAccountId?: number | null
+  movementType: AccountMovementType
+  debitAmount: number
+  creditAmount: number
+  date: string
+  description: string | null
+}
+
+interface Row {
+  id: number
+  account_party_id: number
+  invoice_id: number | null
+  invoice_number: string | null
+  cash_account_id: number | null
+  movement_type: AccountMovementType
+  debit_amount: number
+  credit_amount: number
+  running_balance: number
+  date: string
+  description: string | null
+  created_at: string
+}
+
+function toItem(row: Row): AccountMovementItem {
+  return {
+    id: row.id,
+    accountPartyId: row.account_party_id,
+    invoiceId: row.invoice_id,
+    invoiceNumber: row.invoice_number,
+    cashAccountId: row.cash_account_id,
+    movementType: row.movement_type,
+    debitAmount: row.debit_amount,
+    creditAmount: row.credit_amount,
+    runningBalance: row.running_balance,
+    date: row.date,
+    description: row.description,
+    createdAt: row.created_at
+  }
+}
+
+/**
+ * `AccountMovement` tablosuna SQL erişimi. Yazma, çağıran servisin açtığı transaction içinde
+ * yapılır. Hareket silinmez ve güncellenmez; düzeltme ters hareketle yapılır.
+ */
+export class AccountMovementRepository {
+  constructor(private readonly db: Database.Database) {}
+
+  create(data: AccountMovementWrite): number {
+    const result = this.db
+      .prepare(
+        `INSERT INTO AccountMovement
+          (account_party_id, invoice_id, cash_account_id, movement_type, debit_amount,
+           credit_amount, date, description, created_at)
+         VALUES (@accountPartyId, @invoiceId, @cashAccountId, @movementType, @debitAmount,
+           @creditAmount, @date, @description, @now)`
+      )
+      .run({ ...data, cashAccountId: data.cashAccountId ?? null, now: new Date().toISOString() })
+    return Number(result.lastInsertRowid)
+  }
+
+  partyExists(accountPartyId: number): boolean {
+    return (
+      this.db.prepare('SELECT 1 AS n FROM AccountParty WHERE id = ?').get(accountPartyId) !==
+      undefined
+    )
+  }
+
+  /** Carinin hareketlerindeki borç - alacak toplamı (yürüyen bakiyenin son değeri). */
+  netBalance(accountPartyId: number): number {
+    const row = this.db
+      .prepare(
+        'SELECT COALESCE(SUM(debit_amount - credit_amount), 0) AS n FROM AccountMovement WHERE account_party_id = ?'
+      )
+      .get(accountPartyId) as { n: number }
+    return row.n
+  }
+
+  /**
+   * Carinin ekstresi: en yeni hareket önce. Yürüyen bakiye tüm geçmiş üzerinden (tarih, kimlik
+   * sırasıyla) hesaplanır, sayfalama bakiyeyi etkilemez.
+   */
+  listByAccountParty(
+    accountPartyId: number,
+    page: number,
+    pageSize: number
+  ): { items: AccountMovementItem[]; total: number } {
+    const total = (
+      this.db
+        .prepare('SELECT COUNT(*) AS n FROM AccountMovement WHERE account_party_id = ?')
+        .get(accountPartyId) as { n: number }
+    ).n
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM (
+           SELECT m.id, m.account_party_id, m.invoice_id, i.invoice_number AS invoice_number,
+             m.cash_account_id, m.movement_type, m.debit_amount, m.credit_amount, m.date,
+             m.description, m.created_at,
+             SUM(m.debit_amount - m.credit_amount)
+               OVER (ORDER BY m.date, m.id ROWS UNBOUNDED PRECEDING) AS running_balance
+           FROM AccountMovement m
+           LEFT JOIN Invoice i ON i.id = m.invoice_id
+           WHERE m.account_party_id = @partyId
+         ) ORDER BY date DESC, id DESC LIMIT @limit OFFSET @offset`
+      )
+      .all({
+        partyId: accountPartyId,
+        limit: pageSize,
+        offset: (page - 1) * pageSize
+      }) as Row[]
+    return { items: rows.map(toItem), total }
+  }
+}

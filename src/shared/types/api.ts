@@ -64,9 +64,19 @@ export interface Api {
     readonly list: Call<'invoice:list'>
     readonly getById: Call<'invoice:get-by-id'>
     readonly create: Call<'invoice:create'>
+    readonly createDraft: Call<'invoice:create-draft'>
+    readonly updateDraft: Call<'invoice:update-draft'>
     readonly cancel: Call<'invoice:cancel'>
   }
   readonly stockMovement: {
     readonly list: Call<'stock-movement:list'>
+  }
+  readonly accountMovement: {
+    readonly list: Call<'account-movement:list'>
+  }
+  readonly cashMovement: {
+    readonly createCollection: Call<'cash-movement:create-collection'>
+    readonly createPayment: Call<'cash-movement:create-payment'>
+    readonly list: Call<'cash-movement:list'>
   }
 }

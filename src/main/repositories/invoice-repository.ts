@@ -14,7 +14,7 @@ export interface InvoiceItemWrite {
 
 /** Hesaplanmış fatura; toplamlar servis katmanında kalemlerden türetilmiş olmalıdır. */
 export interface InvoiceWrite {
-  invoiceNumber: string
+  invoiceNumber: string | null
   type: InvoiceType
   accountPartyId: number
   issueDate: string
@@ -173,6 +173,42 @@ export class InvoiceRepository {
     for (const item of data.items) insertItem.run({ ...item, invoiceId: id })
     for (const movement of movements) this.addStockMovement({ ...movement, invoiceId: id })
     return id
+  }
+
+  /**
+   * Taslak faturanın başlığını ve kalemlerini yeniden yazar (kalemler değiştirilir). Yalnızca taslak
+   * için çağrılır; stok ve cari bakiyeye dokunmaz. Transaction içinde çağrılmalıdır.
+   */
+  replaceDraft(id: number, data: InvoiceWrite): void {
+    this.db
+      .prepare(
+        `UPDATE Invoice SET invoice_number = @invoiceNumber, type = @type,
+           account_party_id = @accountPartyId, issue_date = @issueDate, due_date = @dueDate,
+           subtotal = @subtotal, vat_total = @vatTotal, discount_total = @discountTotal,
+           grand_total = @grandTotal, description = @description, updated_at = @now
+         WHERE id = @id AND status = 'DRAFT'`
+      )
+      .run({
+        id,
+        invoiceNumber: data.invoiceNumber,
+        type: data.type,
+        accountPartyId: data.accountPartyId,
+        issueDate: data.issueDate,
+        dueDate: data.dueDate,
+        subtotal: data.subtotal,
+        vatTotal: data.vatTotal,
+        discountTotal: data.discountTotal,
+        grandTotal: data.grandTotal,
+        description: data.description,
+        now: new Date().toISOString()
+      })
+    this.db.prepare('DELETE FROM InvoiceItem WHERE invoice_id = ?').run(id)
+    const insertItem = this.db.prepare(
+      `INSERT INTO InvoiceItem
+        (invoice_id, product_id, quantity, unit_price, vat_rate, discount_amount, vat_amount, line_total)
+       VALUES (@invoiceId, @productId, @quantity, @unitPrice, @vatRate, @discountAmount, @vatAmount, @lineTotal)`
+    )
+    for (const item of data.items) insertItem.run({ ...item, invoiceId: id })
   }
 
   addStockMovement(m: StockMovementWrite): void {

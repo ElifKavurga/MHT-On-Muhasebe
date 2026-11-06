@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
 import { CashAccountFormModal } from '@renderer/components/cash-accounts/CashAccountFormModal'
 import type { CashAccountFormMode } from '@renderer/components/cash-accounts/cash-account-form-model'
+import { CashMovementsModal } from '@renderer/components/cash-accounts/CashMovementsModal'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
@@ -37,6 +38,7 @@ export function CashAccountsPage(): React.JSX.Element {
   const [reloadKey, setReloadKey] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
   const [formTarget, setFormTarget] = useState<CashAccountFormMode | null>(null)
+  const [movementsOf, setMovementsOf] = useState<CashAccountRecord | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
 
   // Arama kutusu yazıldıkça her tuşta değil, kısa bir beklemeden sonra süzgece işlenir.
@@ -116,7 +118,7 @@ export function CashAccountsPage(): React.JSX.Element {
     {
       title: 'İşlemler',
       key: 'actions',
-      width: 150,
+      width: 290,
       render: (_: unknown, record) => (
         <Space size="small">
           <Button
@@ -127,6 +129,15 @@ export function CashAccountsPage(): React.JSX.Element {
             }}
           >
             Düzenle
+          </Button>
+          <Button
+            size="small"
+            type="link"
+            onClick={() => {
+              setMovementsOf(record)
+            }}
+          >
+            Kasa/banka hareketleri
           </Button>
           {record.isActive ? (
             <Popconfirm
@@ -261,6 +272,12 @@ export function CashAccountsPage(): React.JSX.Element {
   return (
     <TableSurface>
       {messageHolder}
+      <CashMovementsModal
+        account={movementsOf}
+        onClose={() => {
+          setMovementsOf(null)
+        }}
+      />
       <CashAccountFormModal
         target={formTarget}
         onClose={() => {

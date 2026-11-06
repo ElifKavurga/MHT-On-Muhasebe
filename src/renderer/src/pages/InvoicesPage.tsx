@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
 import { InvoiceDetailModal } from '@renderer/components/invoices/InvoiceDetailModal'
 import { InvoiceFormModal } from '@renderer/components/invoices/InvoiceFormModal'
+import type { InvoiceFormTarget } from '@renderer/components/invoices/invoice-form-model'
 import { loadInvoiceDetail } from '@renderer/components/invoices/invoice-detail-model'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -34,6 +35,7 @@ import {
   TYPE_FILTER_OPTIONS,
   TYPE_TAG,
   canCancel,
+  canEditDraft,
   cancelInvoice,
   displayDateToIso,
   formatIsoDate,
@@ -54,7 +56,7 @@ export function InvoicesPage(): React.JSX.Element {
   const [loaded, setLoaded] = useState<{ key: string; state: ListState } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [formOpen, setFormOpen] = useState(false)
+  const [formTarget, setFormTarget] = useState<InvoiceFormTarget | null>(null)
   const [detail, setDetail] = useState<InvoiceDetail | null>(null)
   const [detailLoadingId, setDetailLoadingId] = useState<number | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
@@ -97,6 +99,15 @@ export function InvoicesPage(): React.JSX.Element {
     const outcome = await loadInvoiceDetail(window.api.invoice, invoice.id)
     setDetailLoadingId(null)
     if (outcome.ok) setDetail(outcome.invoice)
+    else setActionError(outcome.message)
+  }, [])
+
+  const openDraft = useCallback(async (invoice: InvoiceListItem): Promise<void> => {
+    setActionError(null)
+    setDetailLoadingId(invoice.id)
+    const outcome = await loadInvoiceDetail(window.api.invoice, invoice.id)
+    setDetailLoadingId(null)
+    if (outcome.ok) setFormTarget({ mode: 'edit', invoice: outcome.invoice })
     else setActionError(outcome.message)
   }, [])
 
@@ -175,7 +186,7 @@ export function InvoicesPage(): React.JSX.Element {
     {
       title: 'İşlemler',
       key: 'actions',
-      width: 150,
+      width: 210,
       render: (_: unknown, record) => (
         <Space size="small">
           <Button
@@ -188,6 +199,18 @@ export function InvoicesPage(): React.JSX.Element {
           >
             Detay
           </Button>
+          {canEditDraft(record) ? (
+            <Button
+              size="small"
+              type="link"
+              loading={detailLoadingId === record.id}
+              onClick={() => {
+                void openDraft(record)
+              }}
+            >
+              Düzenle
+            </Button>
+          ) : null}
           {canCancel(record) ? (
             <Button
               size="small"
@@ -256,7 +279,7 @@ export function InvoicesPage(): React.JSX.Element {
         type="primary"
         icon={<PlusOutlined />}
         onClick={() => {
-          setFormOpen(true)
+          setFormTarget({ mode: 'create' })
         }}
       >
         Yeni fatura
@@ -336,12 +359,12 @@ export function InvoicesPage(): React.JSX.Element {
       {messageHolder}
       {modalHolder}
       <InvoiceFormModal
-        open={formOpen}
+        target={formTarget}
         onClose={() => {
-          setFormOpen(false)
+          setFormTarget(null)
         }}
         onSaved={(_invoice, notice) => {
-          setFormOpen(false)
+          setFormTarget(null)
           void messageApi.success(notice)
           reload()
         }}

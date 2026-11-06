@@ -121,13 +121,13 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S3-A3 Yeni satış faturası sayfası (taslak)
 - [x] 3.1 Migration: `Invoice`, `InvoiceLine`, fatura serisi sayacı
-- [ ] 3.2 Taslak kaydet/güncelle servisi (stok etkilemez)
+- [x] 3.2 Taslak kaydet/güncelle servisi (stok etkilemez) — `invoice:create-draft`, `invoice:update-draft`
 - [x] 3.3 Yeni fatura ekranı: cari seçimi, tarih/vade
 - [x] 3.4 Kalem tablosu ve Enter/Tab klavye akışı, canlı toplam
 - [x] 3.5 Ctrl+S ile taslak kaydı; testler
 
 ### S3-A4 Satış faturası onayı
-- [ ] 4.1 Cari hareket tablosu (`AccountMovement`) ve cari bakiye hesabı
+- [x] 4.1 Cari hareket tablosu (`AccountMovement`) ve cari bakiye hesabı (migration 007, `account-movement:list`, ekstre penceresi)
 - [x] 4.2 Onay servisi: tek transaction (fatura durumu + stok çıkışı + cari borç)
 - [ ] 4.3 Stok yetersizliği: uyarı + ayara göre engelle veya kullanıcı onayıyla devam — satışta koşulsuz engel bitti (`invoice-service.ts`); ayar ve kullanıcı onayıyla devam eden akış yok
 - [x] 4.4 Rollback testi (ortada zorlanmış hata, hiçbir şey değişmez)

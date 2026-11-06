@@ -4,21 +4,19 @@ import { useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import {
-  STATUS_TAG,
-  TYPE_TAG,
-  invoiceNumberText
-} from '@renderer/pages/invoices/invoices-list-model'
 import { MONEY_COLUMN } from '@renderer/utils/table'
-import type { InvoiceListItem } from '@shared/schemas/invoice'
+import type { AccountMovementItem } from '@shared/schemas/account-movement'
 import type { AccountPartyRecord } from '@shared/types/account-party'
+import { ACCOUNT_MOVEMENT_TYPE_LABELS } from '@shared/types/account-movement'
 import { formatTL } from '@shared/utils/currency'
 import { formatDate } from '@shared/utils/date'
 import {
   STATEMENT_PAGE_SIZE,
   type StatementState,
+  amountText,
+  balanceText,
   loadStatement,
-  statementAmounts
+  statementInvoice
 } from './statement-model'
 
 interface CustomerStatementModalProps {
@@ -27,47 +25,43 @@ interface CustomerStatementModalProps {
   onClose: () => void
 }
 
-const money = (v: number): string => (v === 0 ? '—' : formatTL(v))
-
-const COLUMNS: ColumnsType<InvoiceListItem> = [
-  { title: 'Tarih', dataIndex: 'issueDate', width: 100, render: (v: string) => formatDate(v) },
+const COLUMNS: ColumnsType<AccountMovementItem> = [
+  { title: 'Tarih', dataIndex: 'date', width: 100, render: (v: string) => formatDate(v) },
   {
-    title: 'Fatura no',
-    dataIndex: 'invoiceNumber',
-    width: 140,
-    render: (_: unknown, record) => invoiceNumberText(record)
+    title: 'Hareket',
+    dataIndex: 'movementType',
+    width: 130,
+    render: (type: AccountMovementItem['movementType']) => (
+      <Tag>{ACCOUNT_MOVEMENT_TYPE_LABELS[type]}</Tag>
+    )
   },
   {
-    title: 'Tür',
-    dataIndex: 'type',
-    width: 80,
-    render: (type: InvoiceListItem['type']) => (
-      <Tag color={TYPE_TAG[type].color}>{TYPE_TAG[type].text}</Tag>
-    )
+    title: 'Fatura no',
+    key: 'invoice',
+    width: 130,
+    render: (_: unknown, record) => statementInvoice(record)
   },
   {
     title: 'Borç',
-    key: 'debit',
+    dataIndex: 'debitAmount',
     ...MONEY_COLUMN,
-    render: (_: unknown, record) => money(statementAmounts(record).debit)
+    render: (v: number) => amountText(v)
   },
   {
     title: 'Alacak',
-    key: 'credit',
+    dataIndex: 'creditAmount',
     ...MONEY_COLUMN,
-    render: (_: unknown, record) => money(statementAmounts(record).credit)
+    render: (v: number) => amountText(v)
   },
   {
-    title: 'Durum',
-    dataIndex: 'status',
-    width: 100,
-    render: (status: InvoiceListItem['status']) => (
-      <Tag color={STATUS_TAG[status].color}>{STATUS_TAG[status].text}</Tag>
-    )
+    title: 'Bakiye',
+    dataIndex: 'runningBalance',
+    ...MONEY_COLUMN,
+    render: (v: number) => balanceText(v)
   }
 ]
 
-/** Carinin fatura kaynaklı borç/alacak hareketleri (salt okunur). Bakiyeler cari kartından gelir. */
+/** Carinin borç/alacak hareketleri ve yürüyen bakiyesi (salt okunur). */
 export function CustomerStatementModal({
   party,
   onClose
@@ -109,7 +103,7 @@ function StatementList({ partyId }: { partyId: number }): React.JSX.Element {
 
   useEffect(() => {
     let cancelled = false
-    void loadStatement(window.api.invoice, partyId, page).then((next) => {
+    void loadStatement(window.api.accountMovement, partyId, page).then((next) => {
       if (!cancelled) setLoaded({ key: requestKey, state: next })
     })
     return () => {
@@ -139,7 +133,7 @@ function StatementList({ partyId }: { partyId: number }): React.JSX.Element {
       )
     case 'ready':
       return (
-        <Table<InvoiceListItem>
+        <Table<AccountMovementItem>
           size="small"
           rowKey="id"
           columns={COLUMNS}
