@@ -7,6 +7,7 @@ import {
   errorsAfterRemoving,
   initialValues,
   liveTotals,
+  parseDiscount,
   mergeParties,
   parseQuantity,
   parseUnitPrice,
@@ -23,7 +24,10 @@ const valid = (patch: Partial<InvoiceFormValues> = {}): InvoiceFormValues => ({
   dueDate: '',
   invoiceNumber: '',
   description: '',
-  items: [{ productId: 1, quantity: '2', unitPrice: '100,00', vatRate: 20 }],
+  discountTotal: '0,00',
+  items: [
+    { productId: 1, quantity: '2', unitPrice: '100,00', discountAmount: '0,00', vatRate: 20 }
+  ],
   ...patch
 })
 
@@ -65,48 +69,67 @@ describe('parseQuantity / parseUnitPrice', () => {
 describe('liveTotals', () => {
   it('satır ve genel toplamı KDV dahil hesaplar', () => {
     const t = liveTotals([
-      { productId: 1, quantity: '2', unitPrice: '100,00', vatRate: 20 },
-      { productId: 2, quantity: '1', unitPrice: '50,50', vatRate: 10 }
+      { productId: 1, quantity: '2', unitPrice: '100,00', discountAmount: '0,00', vatRate: 20 },
+      { productId: 2, quantity: '1', unitPrice: '50,50', discountAmount: '0,00', vatRate: 10 }
     ])
-    expect(t.lines.map((l) => l.lineTotal)).toEqual([24_000, 5_555])
+    expect(t.lines).toEqual([24_000, 5_555])
     expect(t).toMatchObject({ subtotal: 25_050, vatTotal: 4_505, grandTotal: 29_555 })
   })
 
   it('KDV kalem bazında yuvarlanır (sunucuyla aynı sonuç)', () => {
     const t = liveTotals([
-      { productId: 1, quantity: '3', unitPrice: '3,33', vatRate: 1 },
-      { productId: 2, quantity: '3', unitPrice: '3,33', vatRate: 10 }
+      { productId: 1, quantity: '3', unitPrice: '3,33', discountAmount: '0,00', vatRate: 1 },
+      { productId: 2, quantity: '3', unitPrice: '3,33', discountAmount: '0,00', vatRate: 10 }
     ])
     expect(t).toMatchObject({ subtotal: 1_998, vatTotal: 110, grandTotal: 2_108 })
   })
 
   it('geçersiz veya boş satır 0 sayılır, diğerleri etkilenmez', () => {
     const t = liveTotals([
-      { productId: 1, quantity: '', unitPrice: '100,00', vatRate: 20 },
-      { productId: 2, quantity: '1', unitPrice: 'abc', vatRate: 20 },
-      { productId: 3, quantity: '1', unitPrice: '10,00', vatRate: 0 }
+      { productId: 1, quantity: '', unitPrice: '100,00', discountAmount: '0,00', vatRate: 20 },
+      { productId: 2, quantity: '1', unitPrice: 'abc', discountAmount: '0,00', vatRate: 20 },
+      { productId: 3, quantity: '1', unitPrice: '10,00', discountAmount: '0,00', vatRate: 0 }
     ])
-    expect(t.lines.map((l) => l.lineTotal)).toEqual([0, 0, 1_000])
+    expect(t.lines).toEqual([0, 0, 1_000])
     expect(t.grandTotal).toBe(1_000)
   })
 
   it('aşırı büyük satır 0 sayılır', () => {
     const t = liveTotals([
-      { productId: 1, quantity: '9999999', unitPrice: '99.999.999.999,99', vatRate: 20 }
+      {
+        productId: 1,
+        quantity: '9999999',
+        unitPrice: '99.999.999.999,99',
+        discountAmount: '0,00',
+        vatRate: 20
+      }
     ])
     expect(t.grandTotal).toBe(0)
   })
 
   it('kalem yoksa sıfır', () => {
-    expect(liveTotals([])).toEqual({ lines: [], subtotal: 0, vatTotal: 0, grandTotal: 0 })
+    expect(liveTotals([])).toEqual({
+      lines: [],
+      grossTotal: 0,
+      discountTotal: 0,
+      subtotal: 0,
+      vatTotal: 0,
+      grandTotal: 0
+    })
   })
 })
 
 describe('productDefaults', () => {
   const product = { salePrice: 125_050, purchasePrice: 80_000, vatRate: 10 as const }
   it('satışta satış fiyatı, alışta alış fiyatı; KDV ürününkidir', () => {
-    expect(productDefaults('SALES', product)).toEqual({ unitPrice: '1.250,50', vatRate: 10 })
-    expect(productDefaults('PURCHASE', product)).toEqual({ unitPrice: '800,00', vatRate: 10 })
+    expect(productDefaults('SALES', product)).toEqual({
+      unitPrice: '1.250,50',
+      vatRate: 10
+    })
+    expect(productDefaults('PURCHASE', product)).toEqual({
+      unitPrice: '800,00',
+      vatRate: 10
+    })
   })
 })
 
@@ -139,7 +162,8 @@ describe('convertFormValues', () => {
         issueDate: '2026-11-06',
         dueDate: '2026-11-30',
         description: 'not',
-        items: [{ productId: 1, quantity: 2, unitPrice: 10_000, vatRate: 20 }]
+        discountTotal: 0,
+        items: [{ productId: 1, quantity: 2, unitPrice: 10_000, discountAmount: 0, vatRate: 20 }]
       }
     })
   })
@@ -158,8 +182,8 @@ describe('convertFormValues', () => {
     const r = convertFormValues(
       valid({
         items: [
-          { productId: 1, quantity: '0', unitPrice: 'abc', vatRate: 20 },
-          { productId: 1, quantity: '1,5', unitPrice: '10', vatRate: 20 }
+          { productId: 1, quantity: '0', unitPrice: 'abc', discountAmount: '0,00', vatRate: 20 },
+          { productId: 1, quantity: '1,5', unitPrice: '10', discountAmount: '0,00', vatRate: 20 }
         ]
       })
     )
@@ -206,7 +230,15 @@ describe('convertFormValues', () => {
   it('çok büyük kalem tutarı birim fiyat altında hata verir', () => {
     const r = convertFormValues(
       valid({
-        items: [{ productId: 1, quantity: '9999999', unitPrice: '99.999.999.999,99', vatRate: 20 }]
+        items: [
+          {
+            productId: 1,
+            quantity: '9999999',
+            unitPrice: '99.999.999.999,99',
+            discountAmount: '0,00',
+            vatRate: 20
+          }
+        ]
       })
     )
     expect(r).toMatchObject({
@@ -252,5 +284,98 @@ describe('successMessage', () => {
   it('numara varsa numarayla, yoksa genel', () => {
     expect(successMessage('SAT-2026-0001')).toBe('SAT-2026-0001 numaralı fatura oluşturuldu')
     expect(successMessage(null)).toBe('Fatura oluşturuldu')
+  })
+})
+
+describe('iskonto', () => {
+  const line = { productId: 1, quantity: '2', unitPrice: '100,00', vatRate: 20 }
+
+  it('iskonto metni TL den kuruşa çevrilir', () => {
+    expect(parseDiscount('12,50')).toBe(1_250)
+    expect(parseDiscount('')).toBe(0)
+    expect(parseDiscount('-1')).toBeNull()
+    expect(parseDiscount('abc')).toBeNull()
+  })
+
+  it('canlı toplam kalem ve genel iskontoyu yansıtır', () => {
+    const t = liveTotals([{ ...line, discountAmount: '50,00' }], '30,00')
+    // 200 - 50 - 30 = 120 matrah; %20 KDV = 24
+    expect(t).toMatchObject({
+      grossTotal: 20_000,
+      discountTotal: 8_000,
+      subtotal: 12_000,
+      vatTotal: 2_400,
+      grandTotal: 14_400
+    })
+    expect(t.lines).toEqual([14_400])
+  })
+
+  it('canlı toplam sunucu hesabıyla aynıdır', () => {
+    const t = liveTotals(
+      [
+        { ...line, quantity: '1', unitPrice: '100,00', discountAmount: '0,00' },
+        { ...line, quantity: '1', unitPrice: '50,00', vatRate: 10, discountAmount: '0,00' }
+      ],
+      '30,00'
+    )
+    expect(t).toMatchObject({ subtotal: 12_000, vatTotal: 2_000, grandTotal: 14_000 })
+  })
+
+  it('aşan veya geçersiz iskonto canlı gösterimde 0 sayılır', () => {
+    const over = liveTotals([{ ...line, discountAmount: '999,00' }], '999,00')
+    expect(over).toMatchObject({ discountTotal: 0, grandTotal: 24_000 })
+    const bad = liveTotals([{ ...line, discountAmount: 'abc' }], 'xyz')
+    expect(bad.discountTotal).toBe(0)
+  })
+
+  it('formu iskontolarla şema girdisine çevirir', () => {
+    const r = convertFormValues(
+      valid({
+        discountTotal: '10,00',
+        items: [{ ...line, discountAmount: '25,50' }]
+      })
+    )
+    expect(r).toMatchObject({
+      ok: true,
+      input: {
+        discountTotal: 1_000,
+        items: [{ discountAmount: 2_550, unitPrice: 10_000, quantity: 2 }]
+      }
+    })
+  })
+
+  it('geçersiz iskonto metni alan altında hata verir', () => {
+    const r = convertFormValues(
+      valid({ discountTotal: 'abc', items: [{ ...line, discountAmount: '-5' }] })
+    )
+    expect(r.ok).toBe(false)
+    if (!r.ok) {
+      expect(r.fieldErrors.discountTotal).toMatch(/Genel iskonto geçerli bir tutar/)
+      expect(r.fieldErrors['items.0.discountAmount']).toMatch(/Kalem iskontosu geçerli bir tutar/)
+    }
+  })
+
+  it('kalem iskontosu kalem tutarını, genel iskonto toplamı aşarsa hata verir', () => {
+    expect(
+      convertFormValues(valid({ items: [{ ...line, discountAmount: '200,01' }] }))
+    ).toMatchObject({
+      ok: false,
+      fieldErrors: { 'items.0.discountAmount': 'Kalem iskontosu kalem tutarını aşamaz' }
+    })
+    expect(
+      convertFormValues(
+        valid({ discountTotal: '200,01', items: [{ ...line, discountAmount: '0,00' }] })
+      )
+    ).toMatchObject({
+      ok: false,
+      fieldErrors: { discountTotal: 'Genel iskonto kalemlerin toplamını aşamaz' }
+    })
+  })
+
+  it('sunucudan gelen iskonto hataları forma bağlanır', () => {
+    expect(serverFieldErrors({ discountTotal: ['x'], 'items.0.discountAmount': ['y'] })).toEqual({
+      discountTotal: 'x',
+      'items.0.discountAmount': 'y'
+    })
   })
 })

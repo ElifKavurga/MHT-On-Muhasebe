@@ -4,7 +4,13 @@ import { MONEY_COLUMN } from '@renderer/utils/table'
 import { STATUS_TAG, TYPE_TAG, formatIsoDate } from '@renderer/pages/invoices/invoices-list-model'
 import type { InvoiceDetail } from '@shared/schemas/invoice'
 import { formatTL } from '@shared/utils/currency'
-import { detailTitle, orDash, vatBreakdown, type VatBreakdownRow } from './invoice-detail-model'
+import {
+  detailTitle,
+  discountBreakdown,
+  orDash,
+  vatBreakdown,
+  type VatBreakdownRow
+} from './invoice-detail-model'
 
 interface InvoiceDetailModalProps {
   /** `null` ise pencere kapalıdır. */
@@ -22,6 +28,12 @@ const ITEM_COLUMNS: ColumnsType<Item> = [
     dataIndex: 'unitPrice',
     ...MONEY_COLUMN,
     render: (v: number) => formatTL(v)
+  },
+  {
+    title: 'İskonto',
+    dataIndex: 'discountAmount',
+    ...MONEY_COLUMN,
+    render: (v: number) => (v === 0 ? '—' : formatTL(v))
   },
   {
     title: 'KDV',
@@ -111,6 +123,24 @@ export function InvoiceDetailModal({
               style={{ flex: 1 }}
             />
             <dl aria-label="Fatura toplamları">
+              <div>
+                <dt>Tutar (iskontosuz)</dt>
+                <dd className="mht-money">{formatTL(discountBreakdown(invoice).gross)}</dd>
+              </div>
+              <div>
+                <dt>Kalem iskontoları</dt>
+                <dd className="mht-money">{formatTL(discountBreakdown(invoice).itemDiscount)}</dd>
+              </div>
+              <div>
+                <dt>Genel iskonto</dt>
+                <dd className="mht-money">
+                  {formatTL(discountBreakdown(invoice).generalDiscount)}
+                </dd>
+              </div>
+              <div>
+                <dt>Toplam iskonto</dt>
+                <dd className="mht-money">{formatTL(discountBreakdown(invoice).total)}</dd>
+              </div>
               <div>
                 <dt>Ara toplam</dt>
                 <dd className="mht-money">{formatTL(invoice.subtotal)}</dd>

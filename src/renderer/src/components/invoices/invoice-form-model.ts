@@ -5,13 +5,7 @@ import type { InvoiceType } from '@shared/types/invoice'
 import { DEFAULT_VAT_RATE, type ProductRecord } from '@shared/types/product'
 import { dateToDateOnly, formatDate } from '@shared/utils/date'
 import { formatTL, tryParseTLToCents } from '@shared/utils/currency'
-import {
-  type InvoiceSums,
-  type LineAmounts,
-  MAX_LINE_NET,
-  lineAmounts,
-  sumLines
-} from '@shared/utils/invoice-calc'
+import { type InvoiceCalc, MAX_LINE_NET, computeInvoice } from '@shared/utils/invoice-calc'
 import { displayDateToIso } from '@renderer/pages/invoices/invoices-list-model'
 
 /** Formdaki ham kalem: miktar ve birim fiyat metindir (birim fiyat TL, örn. "1.250,50"). */
@@ -19,6 +13,8 @@ export interface InvoiceItemFormValues {
   productId: number | null
   quantity: string
   unitPrice: string
+  /** Kalem iskontosu, TL metni. */
+  discountAmount: string
   vatRate: number
 }
 
@@ -30,6 +26,8 @@ export interface InvoiceFormValues {
   dueDate: string
   invoiceNumber: string
   description: string
+  /** Fatura genel iskontosu, TL metni. */
+  discountTotal: string
   items: InvoiceItemFormValues[]
 }
 
@@ -37,7 +35,13 @@ export interface InvoiceFormValues {
 export type FormErrors = Record<string, string>
 
 export function emptyItem(): InvoiceItemFormValues {
-  return { productId: null, quantity: '1', unitPrice: '0,00', vatRate: DEFAULT_VAT_RATE }
+  return {
+    productId: null,
+    quantity: '1',
+    unitPrice: '0,00',
+    discountAmount: '0,00',
+    vatRate: DEFAULT_VAT_RATE
+  }
 }
 
 /** Yeni fatura: satış, bugünün tarihi, tek boş kalem. */
@@ -49,6 +53,7 @@ export function initialValues(today: Date = new Date()): InvoiceFormValues {
     dueDate: '',
     invoiceNumber: '',
     description: '',
+    discountTotal: '0,00',
     items: [emptyItem()]
   }
 }
@@ -100,23 +105,72 @@ export function parseUnitPrice(text: string): number | null {
   return cents !== null && cents >= 0 ? cents : null
 }
 
-export interface LiveTotals extends InvoiceSums {
-  /** Her kalem için KDV dahil satır tutarı; geçersiz satır 0 sayılır. */
-  lines: LineAmounts[]
+export interface LiveTotals {
+  /** Her kalem için KDV dahil satır tutarı (genel iskonto payı düşülmüş); geçersiz satır 0 sayılır. */
+  lines: number[]
+  grossTotal: number
+  /** Kalem + genel iskonto. */
+  discountTotal: number
+  subtotal: number
+  vatTotal: number
+  grandTotal: number
 }
 
-const ZERO_LINE: LineAmounts = { net: 0, vatAmount: 0, lineTotal: 0 }
+/** İskonto metni (TL) -> kuruş; boş metin 0, geçersiz `null`. */
+export function parseDiscount(text: string): number | null {
+  return parseUnitPrice(text)
+}
 
-/** Canlı gösterim: geçersiz veya eksik satırlar 0 sayılır, hata kayıtta bildirilir. */
-export function liveTotals(items: readonly InvoiceItemFormValues[]): LiveTotals {
-  const lines = items.map((item) => {
+/**
+ * Canlı gösterim: geçersiz veya eksik değerler 0 sayılır (hata kayıtta bildirilir). Hesap
+ * sunucudakiyle aynı fonksiyondur; kalem iskontosu kalem tutarını, genel iskonto kalemlerin
+ * iskontolu toplamını aşıyorsa o iskonto gösterimde 0 sayılır.
+ */
+export function liveTotals(
+  items: readonly InvoiceItemFormValues[],
+  generalDiscountText = '0,00'
+): LiveTotals {
+  const calcItems = items.map((item) => {
     const quantity = parseQuantity(item.quantity)
     const unitPrice = parseUnitPrice(item.unitPrice)
-    if (quantity === null || unitPrice === null) return ZERO_LINE
-    const amounts = lineAmounts(quantity, unitPrice, item.vatRate)
-    return amounts.net > MAX_LINE_NET ? ZERO_LINE : amounts
+    if (quantity === null || unitPrice === null || quantity * unitPrice > MAX_LINE_NET) {
+      return { quantity: 0, unitPrice: 0, vatRate: item.vatRate, discountAmount: 0 }
+    }
+    const discount = parseDiscount(item.discountAmount) ?? 0
+    return {
+      quantity,
+      unitPrice,
+      vatRate: item.vatRate,
+      discountAmount: discount > quantity * unitPrice ? 0 : discount
+    }
   })
-  return { lines, ...sumLines(lines) }
+  const afterItem = calcItems.reduce(
+    (sum, c) => sum + c.quantity * c.unitPrice - c.discountAmount,
+    0
+  )
+  const requested = parseDiscount(generalDiscountText) ?? 0
+  const result = computeInvoice(calcItems, requested > afterItem ? 0 : requested)
+  if (!result.ok) return emptyTotals(items.length)
+  const c: InvoiceCalc = result.value
+  return {
+    lines: c.items.map((i) => i.lineTotal),
+    grossTotal: c.grossTotal,
+    discountTotal: c.discountTotal,
+    subtotal: c.subtotal,
+    vatTotal: c.vatTotal,
+    grandTotal: c.grandTotal
+  }
+}
+
+function emptyTotals(count: number): LiveTotals {
+  return {
+    lines: Array.from({ length: count }, () => 0),
+    grossTotal: 0,
+    discountTotal: 0,
+    subtotal: 0,
+    vatTotal: 0,
+    grandTotal: 0
+  }
 }
 
 export type ConvertResult =
@@ -151,13 +205,35 @@ export function convertFormValues(values: InvoiceFormValues): ConvertResult {
     } else if (quantity !== null && quantity * unitPrice > MAX_LINE_NET) {
       errors[`items.${String(index)}.unitPrice`] = 'Kalem tutarı çok büyük'
     }
+    const discountAmount = parseDiscount(item.discountAmount)
+    if (discountAmount === null) {
+      errors[`items.${String(index)}.discountAmount`] =
+        'Kalem iskontosu geçerli bir tutar olmalı; örnek: 50,00'
+    }
     return {
       productId: item.productId ?? undefined,
       quantity: quantity ?? 0,
       unitPrice: unitPrice ?? 0,
+      discountAmount: discountAmount ?? 0,
       vatRate: item.vatRate
     }
   })
+  const discountTotal = parseDiscount(values.discountTotal)
+  if (discountTotal === null) {
+    errors.discountTotal = 'Genel iskonto geçerli bir tutar olmalı; örnek: 50,00'
+  }
+  // İskonto sınırları sunucudakiyle aynı fonksiyonla denetlenir; tutarlar çevrilemediyse atlanır.
+  if (Object.keys(errors).length === 0) {
+    const check = computeInvoice(items, discountTotal ?? 0)
+    if (!check.ok) {
+      if (check.error.kind === 'item-discount') {
+        errors[`items.${String(check.error.index)}.discountAmount`] =
+          'Kalem iskontosu kalem tutarını aşamaz'
+      } else if (check.error.kind === 'general-discount') {
+        errors.discountTotal = 'Genel iskonto kalemlerin toplamını aşamaz'
+      }
+    }
+  }
 
   const parsed = invoiceInputSchema.safeParse({
     invoiceNumber: values.invoiceNumber,
@@ -166,6 +242,7 @@ export function convertFormValues(values: InvoiceFormValues): ConvertResult {
     issueDate: issueDate ?? '',
     dueDate,
     description: values.description,
+    discountTotal: discountTotal ?? 0,
     items
   })
   if (!parsed.success) {
@@ -181,7 +258,7 @@ export function convertFormValues(values: InvoiceFormValues): ConvertResult {
 }
 
 const FORM_KEY =
-  /^(type|accountPartyId|issueDate|dueDate|invoiceNumber|description|items)(\.\d+\.(productId|quantity|unitPrice|vatRate))?$/
+  /^(type|accountPartyId|issueDate|dueDate|invoiceNumber|description|discountTotal|items)(\.\d+\.(productId|quantity|unitPrice|discountAmount|vatRate))?$/
 
 /** Sunucudan dönen alan hatalarından forma bağlanabilenleri ayıklar (ilk mesaj). */
 export function serverFieldErrors(fieldErrors: FieldErrors | undefined): FormErrors {

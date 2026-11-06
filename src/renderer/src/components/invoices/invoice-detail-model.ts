@@ -19,6 +19,28 @@ export function vatBreakdown(items: InvoiceDetail['items']): VatBreakdownRow[] {
   return [...byRate.values()].sort((a, b) => a.rate - b.rate)
 }
 
+export interface DiscountBreakdown {
+  /** İskontosuz, KDV hariç tutar. */
+  gross: number
+  itemDiscount: number
+  generalDiscount: number
+  total: number
+}
+
+/** İskonto dökümü: kalem iskontoları toplamı, genel iskonto ve iskontosuz tutar. */
+export function discountBreakdown(
+  invoice: Pick<InvoiceDetail, 'items' | 'subtotal' | 'discountTotal'>
+): DiscountBreakdown {
+  const itemDiscount = invoice.items.reduce((sum, i) => sum + i.discountAmount, 0)
+  const total = itemDiscount + invoice.discountTotal
+  return {
+    gross: invoice.subtotal + total,
+    itemDiscount,
+    generalDiscount: invoice.discountTotal,
+    total
+  }
+}
+
 export function detailTitle(invoice: Pick<InvoiceDetail, 'invoiceNumber'>): string {
   return `Fatura ${invoice.invoiceNumber ?? 'numarasız'}`
 }

@@ -25,6 +25,7 @@ const invoice = (patch: Partial<InvoiceListItem> = {}): InvoiceListItem => ({
   dueDate: null,
   subtotal: 10_000,
   vatTotal: 2_000,
+  discountTotal: 0,
   grandTotal: 12_000,
   status: 'ISSUED',
   description: null,

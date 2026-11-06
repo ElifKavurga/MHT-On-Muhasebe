@@ -26,6 +26,8 @@ export const invoiceItemInputSchema = z.strictObject({
     .min(1, 'Miktar en az 1 olmalı')
     .max(1_000_000, 'Miktar çok büyük'),
   unitPrice: cents('Birim fiyat'),
+  /** Kalem iskontosu (kuruş); kalem tutarını aşamaz (sunucuda denetlenir). */
+  discountAmount: cents('Kalem iskontosu').default(0),
   vatRate: z
     .number({ error: 'KDV oranı sayı olmalı' })
     .refine((v) => (VAT_RATES as readonly number[]).includes(v), {
@@ -33,7 +35,7 @@ export const invoiceItemInputSchema = z.strictObject({
     })
 })
 
-/** Fatura girdisi. subtotal, vatTotal ve grandTotal girdide yoktur; kalemlerden türetilir. */
+/** Fatura girdisi. subtotal, vatTotal ve grandTotal girdide yoktur (discountTotal genel iskontodur, girdidir); kalemlerden türetilir. */
 export const invoiceInputSchema = z
   .strictObject({
     /** Boş bırakılırsa servis `SAT-2026-0001` / `ALS-2026-0001` biçiminde numara verir. */
@@ -51,6 +53,8 @@ export const invoiceInputSchema = z
     issueDate: isoDate('Fatura tarihi'),
     dueDate: isoDate('Vade tarihi').nullable().default(null),
     description: z.string().trim().max(300, 'Açıklama en fazla 300 karakter olmalı').default(''),
+    /** Genel iskonto (kuruş); kalemlerin iskontolu toplamını aşamaz (sunucuda denetlenir). */
+    discountTotal: cents('Genel iskonto').default(0),
     items: z
       .array(invoiceItemInputSchema)
       .min(1, 'En az bir kalem ekleyin')
@@ -73,6 +77,7 @@ export const invoiceItemRecordSchema = z.object({
   quantity: z.number().int(),
   unitPrice: z.number().int(),
   vatRate: z.number().int(),
+  discountAmount: z.number().int(),
   vatAmount: z.number().int(),
   lineTotal: z.number().int()
 })
@@ -87,6 +92,7 @@ export const invoiceRecordSchema = z.object({
   dueDate: z.string().nullable(),
   subtotal: z.number().int(),
   vatTotal: z.number().int(),
+  discountTotal: z.number().int(),
   grandTotal: z.number().int(),
   status: z.enum(INVOICE_STATUSES),
   description: z.string().nullable(),

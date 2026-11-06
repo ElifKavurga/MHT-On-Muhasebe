@@ -108,7 +108,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ## Sprint 3 — Fatura ve stok sayfaları
 
 ### S3-A1 Hesaplama motoru
-- [ ] 1.1 Saf fonksiyonlar: kalem tutarı, iskonto, KDV, yuvarlama (kuruş) — kalem tutarı, KDV ve yuvarlama bitti (`shared/utils/invoice-calc.ts`); iskonto yok
+- [x] 1.1 Saf fonksiyonlar: kalem tutarı, iskonto, KDV, yuvarlama (kuruş) — `shared/utils/invoice-calc.ts`, migration 006
 - [x] 1.2 Fatura toplamı (ara toplam, KDV dökümü, genel toplam)
 - [x] 1.3 Test tablosu (uç durumlar: sıfır, çok küçük tutar, çoklu KDV oranı)
 

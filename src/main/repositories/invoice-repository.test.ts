@@ -27,11 +27,20 @@ const make = (patch: Partial<InvoiceWrite> = {}): InvoiceWrite => ({
   dueDate: null,
   subtotal: 200,
   vatTotal: 40,
+  discountTotal: 0,
   grandTotal: 240,
   status: 'ISSUED',
   description: null,
   items: [
-    { productId: 1, quantity: 2, unitPrice: 100, vatRate: 20, vatAmount: 40, lineTotal: 240 }
+    {
+      productId: 1,
+      quantity: 2,
+      unitPrice: 100,
+      vatRate: 20,
+      discountAmount: 0,
+      vatAmount: 40,
+      lineTotal: 240
+    }
   ],
   ...patch
 })
@@ -64,6 +73,7 @@ describe('createWithDetails / findByIdWithItems', () => {
         quantity: 2,
         unitPrice: 100,
         vatRate: 20,
+        discountAmount: 0,
         vatAmount: 40,
         lineTotal: 240
       }

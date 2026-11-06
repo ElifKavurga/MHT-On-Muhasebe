@@ -84,7 +84,8 @@ function InvoiceForm({
   const { fields, append, remove } = useFieldArray({ control, name: 'items' })
   const type = useWatch({ control, name: 'type' })
   const items = useWatch({ control, name: 'items' })
-  const totals = liveTotals(items)
+  const generalDiscount = useWatch({ control, name: 'discountTotal' })
+  const totals = liveTotals(items, generalDiscount)
 
   // Ürünler pencere açılınca bir kez yüklenir.
   useEffect(() => {
@@ -295,6 +296,37 @@ function InvoiceForm({
       )
     },
     {
+      title: 'İskonto',
+      key: 'discountAmount',
+      width: 120,
+      render: (_: unknown, __, index) => (
+        <Controller
+          name={`items.${String(index)}.discountAmount` as `items.${number}.discountAmount`}
+          control={control}
+          render={({ field: f }) => (
+            <Form.Item
+              style={{ margin: 0 }}
+              validateStatus={itemError(index, 'discountAmount') ? 'error' : undefined}
+              help={itemError(index, 'discountAmount')}
+            >
+              <Input
+                {...f}
+                aria-label="Kalem iskontosu"
+                suffix="₺"
+                inputMode="decimal"
+                maxLength={20}
+                className="mht-money-input"
+                onChange={(e) => {
+                  f.onChange(e)
+                  clearError(`items.${String(index)}.discountAmount`)
+                }}
+              />
+            </Form.Item>
+          )}
+        />
+      )
+    },
+    {
       title: 'KDV',
       key: 'vatRate',
       width: 90,
@@ -320,7 +352,7 @@ function InvoiceForm({
       width: 130,
       align: 'right',
       className: 'mht-money',
-      render: (_: unknown, __, index) => formatTL(totals.lines[index]?.lineTotal ?? 0)
+      render: (_: unknown, __, index) => formatTL(totals.lines[index] ?? 0)
     },
     {
       title: '',
@@ -464,8 +496,40 @@ function InvoiceForm({
         Satır ekle
       </Button>
 
-      <div className="mht-invoice-summary" aria-label="Fatura toplamları">
-        <dl>
+      <div className="mht-invoice-summary">
+        <Controller
+          name="discountTotal"
+          control={control}
+          render={({ field: f }) => (
+            <Form.Item
+              label="Genel iskonto"
+              style={{ width: 200, margin: 0 }}
+              validateStatus={errors.discountTotal ? 'error' : undefined}
+              help={errors.discountTotal ?? 'Kalemlere oranlanarak dağıtılır'}
+            >
+              <Input
+                {...f}
+                suffix="₺"
+                inputMode="decimal"
+                maxLength={20}
+                className="mht-money-input"
+                onChange={(e) => {
+                  f.onChange(e)
+                  clearError('discountTotal')
+                }}
+              />
+            </Form.Item>
+          )}
+        />
+        <dl aria-label="Fatura toplamları">
+          <div>
+            <dt>Tutar (iskontosuz)</dt>
+            <dd className="mht-money">{formatTL(totals.grossTotal)}</dd>
+          </div>
+          <div>
+            <dt>Toplam iskonto</dt>
+            <dd className="mht-money">{formatTL(totals.discountTotal)}</dd>
+          </div>
           <div>
             <dt>Ara toplam</dt>
             <dd className="mht-money">{formatTL(totals.subtotal)}</dd>

@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { InvoiceDetail } from '@shared/schemas/invoice'
-import { detailTitle, loadInvoiceDetail, orDash, vatBreakdown } from './invoice-detail-model'
+import {
+  detailTitle,
+  discountBreakdown,
+  loadInvoiceDetail,
+  orDash,
+  vatBreakdown
+} from './invoice-detail-model'
 
 type Item = InvoiceDetail['items'][number]
 const item = (patch: Partial<Item>): Item => ({
@@ -11,6 +17,7 @@ const item = (patch: Partial<Item>): Item => ({
   quantity: 1,
   unitPrice: 10_000,
   vatRate: 20,
+  discountAmount: 0,
   vatAmount: 2_000,
   lineTotal: 12_000,
   ...patch
@@ -65,6 +72,26 @@ describe('loadInvoiceDetail', () => {
     expect(await loadInvoiceDetail({ getById: thrown }, 1)).toEqual({
       ok: false,
       message: 'Fatura ayrıntısı yüklenemedi. Tekrar deneyin.'
+    })
+  })
+})
+
+describe('discountBreakdown', () => {
+  it('kalem ve genel iskontoyu ayırır, iskontosuz tutarı geri kurar', () => {
+    const d = discountBreakdown({
+      items: [item({ discountAmount: 500 }), item({ id: 2, discountAmount: 250 })],
+      subtotal: 9_250,
+      discountTotal: 1_000
+    })
+    expect(d).toEqual({ gross: 11_000, itemDiscount: 750, generalDiscount: 1_000, total: 1_750 })
+  })
+
+  it('iskonto yoksa sıfır', () => {
+    expect(discountBreakdown({ items: [item({})], subtotal: 10_000, discountTotal: 0 })).toEqual({
+      gross: 10_000,
+      itemDiscount: 0,
+      generalDiscount: 0,
+      total: 0
     })
   })
 })

@@ -28,6 +28,7 @@ export interface InvoiceItemRecord {
   quantity: number
   unitPrice: number
   vatRate: VatRate
+  discountAmount: number
   vatAmount: number
   lineTotal: number
 }
@@ -42,6 +43,7 @@ export interface InvoiceRecord {
   dueDate: string | null
   subtotal: number
   vatTotal: number
+  discountTotal: number
   grandTotal: number
   status: InvoiceStatus
   description: string | null

@@ -7,6 +7,7 @@ export interface InvoiceItemWrite {
   quantity: number
   unitPrice: number
   vatRate: number
+  discountAmount: number
   vatAmount: number
   lineTotal: number
 }
@@ -20,6 +21,7 @@ export interface InvoiceWrite {
   dueDate: string | null
   subtotal: number
   vatTotal: number
+  discountTotal: number
   grandTotal: number
   status: InvoiceStatus
   description: string | null
@@ -73,6 +75,7 @@ interface InvoiceRow {
   due_date: string | null
   subtotal: number
   vat_total: number
+  discount_total: number
   grand_total: number
   status: InvoiceStatus
   description: string | null
@@ -90,12 +93,13 @@ interface ItemRow {
   unit_price: number
   vat_rate: number
   vat_amount: number
+  discount_amount: number
   line_total: number
 }
 
 const SELECT_INVOICE = `SELECT i.id, i.invoice_number, i.type, i.account_party_id,
     a.name AS account_party_name, i.issue_date, i.due_date, i.subtotal, i.vat_total,
-    i.grand_total, i.status, i.description, i.is_active, i.created_at, i.updated_at
+    i.discount_total, i.grand_total, i.status, i.description, i.is_active, i.created_at, i.updated_at
   FROM Invoice i JOIN AccountParty a ON a.id = i.account_party_id`
 
 function toRecord(row: InvoiceRow): InvoiceListItem {
@@ -109,6 +113,7 @@ function toRecord(row: InvoiceRow): InvoiceListItem {
     dueDate: row.due_date,
     subtotal: row.subtotal,
     vatTotal: row.vat_total,
+    discountTotal: row.discount_total,
     grandTotal: row.grand_total,
     status: row.status,
     description: row.description,
@@ -139,9 +144,9 @@ export class InvoiceRepository {
       .prepare(
         `INSERT INTO Invoice
           (invoice_number, type, account_party_id, issue_date, due_date, subtotal, vat_total,
-           grand_total, status, description, created_at, updated_at)
+           discount_total, grand_total, status, description, created_at, updated_at)
          VALUES (@invoiceNumber, @type, @accountPartyId, @issueDate, @dueDate, @subtotal,
-           @vatTotal, @grandTotal, @status, @description, @now, @now)`
+           @vatTotal, @discountTotal, @grandTotal, @status, @description, @now, @now)`
       )
       .run({
         invoiceNumber: data.invoiceNumber,
@@ -151,6 +156,7 @@ export class InvoiceRepository {
         dueDate: data.dueDate,
         subtotal: data.subtotal,
         vatTotal: data.vatTotal,
+        discountTotal: data.discountTotal,
         grandTotal: data.grandTotal,
         status: data.status,
         description: data.description,
@@ -159,8 +165,8 @@ export class InvoiceRepository {
     const id = Number(result.lastInsertRowid)
     const insertItem = this.db.prepare(
       `INSERT INTO InvoiceItem
-        (invoice_id, product_id, quantity, unit_price, vat_rate, vat_amount, line_total)
-       VALUES (@invoiceId, @productId, @quantity, @unitPrice, @vatRate, @vatAmount, @lineTotal)`
+        (invoice_id, product_id, quantity, unit_price, vat_rate, discount_amount, vat_amount, line_total)
+       VALUES (@invoiceId, @productId, @quantity, @unitPrice, @vatRate, @discountAmount, @vatAmount, @lineTotal)`
     )
     for (const item of data.items) insertItem.run({ ...item, invoiceId: id })
     for (const movement of movements) this.addStockMovement({ ...movement, invoiceId: id })
@@ -249,7 +255,7 @@ export class InvoiceRepository {
     const items = this.db
       .prepare(
         `SELECT it.id, it.invoice_id, it.product_id, p.name AS product_name, it.quantity,
-           it.unit_price, it.vat_rate, it.vat_amount, it.line_total
+           it.unit_price, it.vat_rate, it.discount_amount, it.vat_amount, it.line_total
          FROM InvoiceItem it JOIN Product p ON p.id = it.product_id
          WHERE it.invoice_id = ? ORDER BY it.id`
       )
@@ -265,6 +271,7 @@ export class InvoiceRepository {
         unitPrice: r.unit_price,
         vatRate: r.vat_rate,
         vatAmount: r.vat_amount,
+        discountAmount: r.discount_amount,
         lineTotal: r.line_total
       }))
     }

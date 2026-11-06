@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3'
 import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import { invoiceInputSchema, type InvoiceInput } from '@shared/schemas/invoice'
-import { lineAmounts, MAX_LINE_NET, sumLines, vatOf } from '@shared/utils/invoice-calc'
+import { computeInvoice, vatOf } from '@shared/utils/invoice-calc'
 import { INVOICE_TYPE_LABELS, type InvoiceType } from '@shared/types/invoice'
 import type { SessionStore } from '../auth/session-store'
 import { AppError } from '../errors/app-error'
@@ -23,31 +23,50 @@ export interface Totals {
   items: InvoiceItemWrite[]
   subtotal: number
   vatTotal: number
+  discountTotal: number
   grandTotal: number
 }
 
+const CALC_ERRORS = {
+  'line-too-large': 'Kalem tutarı çok büyük. Miktarı veya birim fiyatı kontrol edin.',
+  'item-discount': 'Kalem iskontosu kalem tutarını aşamaz. İskonto tutarını düşürün.',
+  'general-discount': 'Genel iskonto kalemlerin toplamını aşamaz. İskonto tutarını düşürün.'
+} as const
+
 /**
- * Kalem bazında KDV'yi kuruşa yuvarlar; genel toplam kalemlerin toplamıdır.
- * Girdideki tutar alanları kullanılmaz: yalnızca miktar, birim fiyat ve KDV oranı.
+ * Kalem bazında iskontolu matrah üzerinden KDV'yi kuruşa yuvarlar; genel iskonto kalemlere
+ * paylaştırılır; genel toplam kalemlerin toplamıdır. Girdideki tutar alanları kullanılmaz:
+ * yalnızca miktar, birim fiyat, KDV oranı ve iskonto tutarları.
  */
-export function computeTotals(items: InvoiceInput['items']): Totals {
-  const rows = items.map<InvoiceItemWrite>((item, index) => {
-    const amounts = lineAmounts(item.quantity, item.unitPrice, item.vatRate)
-    if (amounts.net > MAX_LINE_NET) {
-      throw AppError.validation('Kalem tutarı çok büyük. Miktarı veya birim fiyatı kontrol edin.', {
-        [`items.${index}.unitPrice`]: ['Kalem tutarı çok büyük']
-      })
-    }
-    return {
-      productId: item.productId,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice,
-      vatRate: item.vatRate,
-      vatAmount: amounts.vatAmount,
-      lineTotal: amounts.lineTotal
-    }
-  })
-  return { items: rows, ...sumLines(rows) }
+export function computeTotals(items: InvoiceInput['items'], generalDiscount = 0): Totals {
+  const result = computeInvoice(items, generalDiscount)
+  if (!result.ok) {
+    const { error } = result
+    const field =
+      error.kind === 'general-discount'
+        ? 'discountTotal'
+        : `items.${String(error.index)}.${error.kind === 'item-discount' ? 'discountAmount' : 'unitPrice'}`
+    throw AppError.validation(CALC_ERRORS[error.kind], { [field]: [CALC_ERRORS[error.kind]] })
+  }
+  const calc = result.value
+  return {
+    items: items.map<InvoiceItemWrite>((item, index) => {
+      const line = calc.items[index]
+      return {
+        productId: item.productId,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        vatRate: item.vatRate,
+        discountAmount: item.discountAmount,
+        vatAmount: line?.vatAmount ?? 0,
+        lineTotal: line?.lineTotal ?? 0
+      }
+    }),
+    subtotal: calc.subtotal,
+    vatTotal: calc.vatTotal,
+    discountTotal: calc.generalDiscount,
+    grandTotal: calc.grandTotal
+  }
 }
 
 /**
@@ -104,7 +123,7 @@ export class InvoiceService {
         }
       })
 
-      const totals = computeTotals(input.items)
+      const totals = computeTotals(input.items, input.discountTotal)
       const number = this.resolveNumber(input)
       const isSales = input.type === 'SALES'
       const movements = totals.items.map<Omit<StockMovementWrite, 'invoiceId'>>((item) => ({
@@ -124,6 +143,7 @@ export class InvoiceService {
           dueDate: input.dueDate,
           subtotal: totals.subtotal,
           vatTotal: totals.vatTotal,
+          discountTotal: totals.discountTotal,
           grandTotal: totals.grandTotal,
           status: 'ISSUED',
           description: input.description === '' ? null : input.description,

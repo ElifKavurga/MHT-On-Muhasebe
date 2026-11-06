@@ -81,8 +81,8 @@ describe('tutar hesabı', () => {
   it('KDV kalem bazında kuruşa yuvarlanır, genel toplam kalemlerin toplamıdır', () => {
     // 3 x 3,33 TL = 999 kuruş; %1 KDV = 9,99 -> 10; %10 KDV = 99,9 -> 100
     const t = computeTotals([
-      { productId: 1, quantity: 3, unitPrice: 333, vatRate: 1 },
-      { productId: 2, quantity: 3, unitPrice: 333, vatRate: 10 }
+      { productId: 1, quantity: 3, unitPrice: 333, discountAmount: 0, vatRate: 1 },
+      { productId: 2, quantity: 3, unitPrice: 333, discountAmount: 0, vatRate: 10 }
     ])
     expect(t.items.map((i) => i.vatAmount)).toEqual([10, 100])
     expect(t.items.map((i) => i.lineTotal)).toEqual([1009, 1099])
@@ -101,7 +101,13 @@ describe('tutar hesabı', () => {
   it('aşırı büyük kalem tutarı VALIDATION_ERROR verir', () => {
     const err = thrown(() =>
       computeTotals([
-        { productId: 1, quantity: 1_000_000, unitPrice: Number.MAX_SAFE_INTEGER, vatRate: 20 }
+        {
+          productId: 1,
+          quantity: 1_000_000,
+          unitPrice: Number.MAX_SAFE_INTEGER,
+          discountAmount: 0,
+          vatRate: 20
+        }
       ])
     )
     expect(err.code).toBe(AppErrorCode.VALIDATION_ERROR)
@@ -352,11 +358,20 @@ describe('iptal', () => {
         dueDate: null,
         subtotal: 100,
         vatTotal: 20,
+        discountTotal: 0,
         grandTotal: 120,
         status: 'DRAFT',
         description: null,
         items: [
-          { productId: P1, quantity: 1, unitPrice: 100, vatRate: 20, vatAmount: 20, lineTotal: 120 }
+          {
+            productId: P1,
+            quantity: 1,
+            unitPrice: 100,
+            vatRate: 20,
+            discountAmount: 0,
+            vatAmount: 20,
+            lineTotal: 120
+          }
         ]
       },
       []
@@ -461,5 +476,98 @@ describe('IPC kanalları', () => {
       code: 'BUSINESS_RULE'
     })
     expect(await get({ id: 0 })).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' })
+  })
+})
+
+describe('iskonto', () => {
+  const lines = (patch: Record<string, unknown>[] = [{}]): Record<string, unknown>[] =>
+    patch.map((p) => ({ productId: P1, quantity: 2, unitPrice: 10_000, vatRate: 20, ...p }))
+
+  it('kalem iskontosu matrahı ve KDV yi düşürür; kayıtlı alanlar tutarlıdır', () => {
+    const inv = service.create(request({ items: lines([{ discountAmount: 5_000 }]) }))
+    expect(inv).toMatchObject({
+      subtotal: 15_000,
+      vatTotal: 3_000,
+      discountTotal: 0,
+      grandTotal: 18_000
+    })
+    expect(inv.items[0]).toMatchObject({
+      discountAmount: 5_000,
+      vatAmount: 3_000,
+      lineTotal: 18_000
+    })
+    expect(balances(CUSTOMER).borc_bakiye).toBe(18_000)
+  })
+
+  it('genel iskonto kalemlere paylaştırılır; toplamlar ve cari bakiye iskontolu tutardır', () => {
+    const inv = service.create(
+      request({
+        discountTotal: 3_000,
+        items: [
+          { productId: P1, quantity: 1, unitPrice: 10_000, vatRate: 20 },
+          { productId: P2, quantity: 1, unitPrice: 5_000, vatRate: 10 }
+        ]
+      })
+    )
+    expect(inv).toMatchObject({
+      subtotal: 12_000,
+      vatTotal: 2_000,
+      discountTotal: 3_000,
+      grandTotal: 14_000
+    })
+    expect(inv.items.map((i) => i.vatAmount)).toEqual([1_600, 400])
+    expect(inv.items.reduce((sum, i) => sum + i.lineTotal, 0)).toBe(inv.grandTotal)
+    expect(balances(CUSTOMER).borc_bakiye).toBe(14_000)
+    // Stok miktarı iskontodan etkilenmez.
+    expect(stock(P1)).toBe(99)
+  })
+
+  it('iskontolu faturanın iptali cari bakiyeyi iskontolu tutar kadar geri alır', () => {
+    const inv = service.create(
+      request({ discountTotal: 1_000, items: lines([{ discountAmount: 2_000 }]) })
+    )
+    service.cancel({ id: inv.id })
+    expect(balances(CUSTOMER).borc_bakiye).toBe(0)
+    expect(stock(P1)).toBe(100)
+  })
+
+  it('kalem iskontosu kalem tutarını aşarsa VALIDATION_ERROR ve hiçbir şey yazılmaz', () => {
+    const err = thrown(() =>
+      service.create(request({ items: lines([{ discountAmount: 20_001 }]) }))
+    )
+    expect(err.code).toBe(AppErrorCode.VALIDATION_ERROR)
+    expect(err.fieldErrors).toHaveProperty(['items.0.discountAmount'])
+    expect(count('Invoice')).toBe(0)
+    expect(stock(P1)).toBe(100)
+  })
+
+  it('genel iskonto kalemlerin toplamını aşarsa VALIDATION_ERROR verir', () => {
+    const err = thrown(() => service.create(request({ discountTotal: 20_001 })))
+    expect(err.code).toBe(AppErrorCode.VALIDATION_ERROR)
+    expect(err.fieldErrors).toHaveProperty('discountTotal')
+    expect(count('Invoice')).toBe(0)
+  })
+
+  it('tam genel iskonto faturayı sıfırlar', () => {
+    const inv = service.create(request({ discountTotal: 20_000 }))
+    expect(inv).toMatchObject({ subtotal: 0, vatTotal: 0, grandTotal: 0, discountTotal: 20_000 })
+  })
+
+  it('negatif veya kesirli iskonto IPC doğrulamasında reddedilir', async () => {
+    const run = createIpcHandler('invoice:create', (r) => service.create(r))
+    for (const patch of [
+      { discountTotal: -1 },
+      { discountTotal: 1.5 },
+      { items: lines([{ discountAmount: -5 }]) }
+    ]) {
+      expect(await run(request(patch))).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' })
+    }
+    expect(count('Invoice')).toBe(0)
+  })
+
+  it('iskonto verilmezse 0 sayılır', () => {
+    const inv = service.create(request())
+    expect(inv.discountTotal).toBe(0)
+    expect(inv.items[0]?.discountAmount).toBe(0)
   })
 })
