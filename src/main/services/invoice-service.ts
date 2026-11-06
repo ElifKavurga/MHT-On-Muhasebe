@@ -1,0 +1,252 @@
+import type Database from 'better-sqlite3'
+import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
+import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
+import { invoiceInputSchema, type InvoiceInput } from '@shared/schemas/invoice'
+import { lineAmounts, MAX_LINE_NET, sumLines, vatOf } from '@shared/utils/invoice-calc'
+import { INVOICE_TYPE_LABELS, type InvoiceType } from '@shared/types/invoice'
+import type { SessionStore } from '../auth/session-store'
+import { AppError } from '../errors/app-error'
+import {
+  InvoiceRepository,
+  type BalanceColumn,
+  type InvoiceItemWrite,
+  type StockMovementWrite
+} from '../repositories/invoice-repository'
+import { AuditRecorder } from './audit-recorder'
+
+const NOT_FOUND_MESSAGE = 'Fatura bulunamadı. Listeyi yenileyip tekrar deneyin.'
+const NUMBER_PREFIX: Record<InvoiceType, string> = { SALES: 'SAT', PURCHASE: 'ALS' }
+const NUMBER_DIGITS = 4
+export { vatOf }
+
+export interface Totals {
+  items: InvoiceItemWrite[]
+  subtotal: number
+  vatTotal: number
+  grandTotal: number
+}
+
+/**
+ * Kalem bazında KDV'yi kuruşa yuvarlar; genel toplam kalemlerin toplamıdır.
+ * Girdideki tutar alanları kullanılmaz: yalnızca miktar, birim fiyat ve KDV oranı.
+ */
+export function computeTotals(items: InvoiceInput['items']): Totals {
+  const rows = items.map<InvoiceItemWrite>((item, index) => {
+    const amounts = lineAmounts(item.quantity, item.unitPrice, item.vatRate)
+    if (amounts.net > MAX_LINE_NET) {
+      throw AppError.validation('Kalem tutarı çok büyük. Miktarı veya birim fiyatı kontrol edin.', {
+        [`items.${index}.unitPrice`]: ['Kalem tutarı çok büyük']
+      })
+    }
+    return {
+      productId: item.productId,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      vatRate: item.vatRate,
+      vatAmount: amounts.vatAmount,
+      lineTotal: amounts.lineTotal
+    }
+  })
+  return { items: rows, ...sumLines(rows) }
+}
+
+/**
+ * Fatura işlemleri: oturum denetimi, numara üretimi, sunucu tarafı tutar hesabı ve tek
+ * transaction'da fatura + kalem + stok hareketi + stok miktarı + cari bakiye yazımı.
+ * Satışta cari borç bakiyesi artar, stok düşer; alışta cari alacak bakiyesi artar, stok artar.
+ * İptal aynı etkileri tersine çevirir; kayıtlar silinmez, ters stok hareketi eklenir.
+ */
+export class InvoiceService {
+  private readonly repo: InvoiceRepository
+  private readonly createTx: (input: InvoiceInput) => IpcResponse<'invoice:create'>
+  private readonly cancelTx: (id: number) => IpcResponse<'invoice:cancel'>
+
+  constructor(
+    db: Database.Database,
+    private readonly session: SessionStore,
+    repo = new InvoiceRepository(db),
+    private readonly audit = new AuditRecorder(db)
+  ) {
+    this.repo = repo
+    this.createTx = db.transaction((input: InvoiceInput) => {
+      const party = this.repo.findParty(input.accountPartyId)
+      if (!party) {
+        throw AppError.validation('Seçilen cari bulunamadı. Cariyi yeniden seçin.', {
+          accountPartyId: ['Cari seçin']
+        })
+      }
+      if (!party.isActive) {
+        throw AppError.businessRule('Seçilen cari pasif. Aktif bir cari seçin.', {
+          accountPartyId: ['Pasif cariye fatura kesilemez']
+        })
+      }
+      const wanted = input.type === 'SALES' ? 'CUSTOMER' : 'SUPPLIER'
+      if (party.type !== wanted && party.type !== 'BOTH') {
+        throw AppError.businessRule(
+          input.type === 'SALES'
+            ? 'Satış faturası için müşteri olan bir cari seçin.'
+            : 'Alış faturası için tedarikçi olan bir cari seçin.',
+          { accountPartyId: ['Cari türü bu fatura türüne uygun değil'] }
+        )
+      }
+      const products = this.repo.findProducts(input.items.map((i) => i.productId))
+      input.items.forEach((item, index) => {
+        const product = products.get(item.productId)
+        if (!product) {
+          throw AppError.validation('Ürün bulunamadı. Kalemdeki ürünü yeniden seçin.', {
+            [`items.${index}.productId`]: ['Ürün seçin']
+          })
+        }
+        if (!product.isActive) {
+          throw AppError.businessRule('Pasif ürün faturaya eklenemez. Aktif bir ürün seçin.', {
+            [`items.${index}.productId`]: ['Ürün pasif']
+          })
+        }
+      })
+
+      const totals = computeTotals(input.items)
+      const number = this.resolveNumber(input)
+      const isSales = input.type === 'SALES'
+      const movements = totals.items.map<Omit<StockMovementWrite, 'invoiceId'>>((item) => ({
+        productId: item.productId,
+        type: isSales ? 'OUT' : 'IN',
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        date: input.issueDate,
+        description: `Fatura ${number}`
+      }))
+      const id = this.repo.createWithDetails(
+        {
+          invoiceNumber: number,
+          type: input.type,
+          accountPartyId: input.accountPartyId,
+          issueDate: input.issueDate,
+          dueDate: input.dueDate,
+          subtotal: totals.subtotal,
+          vatTotal: totals.vatTotal,
+          grandTotal: totals.grandTotal,
+          status: 'ISSUED',
+          description: input.description === '' ? null : input.description,
+          items: totals.items
+        },
+        movements
+      )
+      const sign = isSales ? -1 : 1
+      for (const item of totals.items) this.repo.adjustStock(item.productId, sign * item.quantity)
+      this.repo.adjustPartyBalance(
+        input.accountPartyId,
+        balanceColumn(input.type),
+        totals.grandTotal
+      )
+
+      this.record(AUDIT_ACTIONS.INVOICE_CREATE, id, number, input.type)
+      return this.mustFind(id)
+    })
+
+    this.cancelTx = db.transaction((id: number) => {
+      const invoice = this.repo.findByIdWithItems(id)
+      if (!invoice) throw AppError.notFound(NOT_FOUND_MESSAGE)
+      if (invoice.status === 'CANCELLED') {
+        throw AppError.businessRule('Bu fatura zaten iptal edilmiş.')
+      }
+      // Taslak stok ve bakiyeyi etkilemediği için ters kayıt gerekmez.
+      if (invoice.status === 'ISSUED') {
+        const isSales = invoice.type === 'SALES'
+        const today = new Date().toISOString().slice(0, 10)
+        for (const item of invoice.items) {
+          this.repo.adjustStock(item.productId, isSales ? item.quantity : -item.quantity)
+          this.repo.addStockMovement({
+            productId: item.productId,
+            invoiceId: id,
+            type: isSales ? 'IN' : 'OUT',
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            date: today,
+            description: `Fatura iptali ${invoice.invoiceNumber ?? ''}`.trim()
+          })
+        }
+        this.repo.adjustPartyBalance(
+          invoice.accountPartyId,
+          balanceColumn(invoice.type),
+          -invoice.grandTotal
+        )
+      }
+      this.repo.updateStatus(id, 'CANCELLED')
+      this.record(AUDIT_ACTIONS.INVOICE_CANCEL, id, invoice.invoiceNumber, invoice.type)
+      return this.mustFind(id)
+    })
+  }
+
+  list(request: IpcRequest<'invoice:list'>): IpcResponse<'invoice:list'> {
+    this.session.require()
+    const filter = {
+      search: request.search,
+      type: request.type,
+      status: request.status,
+      dateFrom: request.dateFrom,
+      dateTo: request.dateTo,
+      page: request.page ?? 1,
+      pageSize: request.pageSize ?? 50
+    }
+    const { items, total } = this.repo.list(filter)
+    return { items, total, page: filter.page, pageSize: filter.pageSize }
+  }
+
+  getById(request: IpcRequest<'invoice:get-by-id'>): IpcResponse<'invoice:get-by-id'> {
+    this.session.require()
+    return this.mustFind(request.id)
+  }
+
+  /**
+   * Faturayı onaylı (ISSUED) olarak kaydeder; stok ve cari bakiye aynı transaction'da güncellenir.
+   * Toplamlar girdiden değil kalemlerden hesaplanır. Numara boşsa `SAT-2026-0001` / `ALS-2026-0001`.
+   */
+  create(request: IpcRequest<'invoice:create'>): IpcResponse<'invoice:create'> {
+    this.session.require()
+    return this.createTx(invoiceInputSchema.parse(request))
+  }
+
+  /** Onaylı faturayı iptal eder; stok ve cari bakiye etkisi geri alınır. Numara yeniden kullanılmaz. */
+  cancel(request: IpcRequest<'invoice:cancel'>): IpcResponse<'invoice:cancel'> {
+    this.session.require()
+    return this.cancelTx(request.id)
+  }
+
+  /** Girilen numara benzersiz olmalı; boşsa türe ve yıla göre sıradaki numara verilir. */
+  private resolveNumber(input: InvoiceInput): string {
+    if (input.invoiceNumber !== '') {
+      const number = input.invoiceNumber.toUpperCase()
+      if (this.repo.findIdByNumber(number) !== null) {
+        throw AppError.alreadyExists('Bu fatura numarası kullanılıyor. Farklı bir numara girin.', {
+          invoiceNumber: [
+            'Bu fatura numarası kullanılıyor; farklı bir numara girin veya boş bırakın'
+          ]
+        })
+      }
+      return number
+    }
+    const prefix = `${NUMBER_PREFIX[input.type]}-${input.issueDate.slice(0, 4)}-`
+    return `${prefix}${String(this.repo.maxSequence(prefix) + 1).padStart(NUMBER_DIGITS, '0')}`
+  }
+
+  /** Denetim kaydı: yalnızca numara ve tür yazılır; tutar ve cari bilgisi yazılmaz. */
+  private record(action: string, id: number, number: string | null, type: InvoiceType): void {
+    this.audit.recordAction({
+      action,
+      userId: this.session.current()?.userId,
+      entityType: 'Invoice',
+      entityId: id,
+      details: `${number ?? 'numarasız'} (${INVOICE_TYPE_LABELS[type].toLowerCase()})`
+    })
+  }
+
+  private mustFind(id: number): IpcResponse<'invoice:get-by-id'> {
+    const record = this.repo.findByIdWithItems(id)
+    if (!record) throw AppError.notFound(NOT_FOUND_MESSAGE)
+    return record
+  }
+}
+
+function balanceColumn(type: InvoiceType): BalanceColumn {
+  return type === 'SALES' ? 'borc_bakiye' : 'alacak_bakiye'
+}

@@ -1,0 +1,315 @@
+import type Database from 'better-sqlite3'
+import type { InvoiceDetail, InvoiceListItem } from '@shared/schemas/invoice'
+import type { InvoiceStatus, InvoiceType, StockMovementType } from '@shared/types/invoice'
+
+export interface InvoiceItemWrite {
+  productId: number
+  quantity: number
+  unitPrice: number
+  vatRate: number
+  vatAmount: number
+  lineTotal: number
+}
+
+/** Hesaplanmış fatura; toplamlar servis katmanında kalemlerden türetilmiş olmalıdır. */
+export interface InvoiceWrite {
+  invoiceNumber: string
+  type: InvoiceType
+  accountPartyId: number
+  issueDate: string
+  dueDate: string | null
+  subtotal: number
+  vatTotal: number
+  grandTotal: number
+  status: InvoiceStatus
+  description: string | null
+  items: InvoiceItemWrite[]
+}
+
+export interface StockMovementWrite {
+  productId: number
+  invoiceId: number
+  type: StockMovementType
+  quantity: number
+  unitPrice: number
+  date: string
+  description: string | null
+}
+
+export interface InvoiceListFilter {
+  search?: string | undefined
+  type?: InvoiceType | undefined
+  status?: InvoiceStatus | undefined
+  dateFrom?: string | undefined
+  dateTo?: string | undefined
+  page: number
+  pageSize: number
+}
+
+export interface PartyRow {
+  id: number
+  name: string
+  type: 'CUSTOMER' | 'SUPPLIER' | 'BOTH'
+  isActive: boolean
+}
+
+export interface ProductRow {
+  id: number
+  name: string
+  isActive: boolean
+}
+
+/** Cari bakiye sütunu: satışta borç, alışta alacak. */
+export type BalanceColumn = 'borc_bakiye' | 'alacak_bakiye'
+
+interface InvoiceRow {
+  id: number
+  invoice_number: string | null
+  type: InvoiceType
+  account_party_id: number
+  account_party_name: string
+  issue_date: string
+  due_date: string | null
+  subtotal: number
+  vat_total: number
+  grand_total: number
+  status: InvoiceStatus
+  description: string | null
+  is_active: number
+  created_at: string
+  updated_at: string
+}
+
+interface ItemRow {
+  id: number
+  invoice_id: number
+  product_id: number
+  product_name: string
+  quantity: number
+  unit_price: number
+  vat_rate: number
+  vat_amount: number
+  line_total: number
+}
+
+const SELECT_INVOICE = `SELECT i.id, i.invoice_number, i.type, i.account_party_id,
+    a.name AS account_party_name, i.issue_date, i.due_date, i.subtotal, i.vat_total,
+    i.grand_total, i.status, i.description, i.is_active, i.created_at, i.updated_at
+  FROM Invoice i JOIN AccountParty a ON a.id = i.account_party_id`
+
+function toRecord(row: InvoiceRow): InvoiceListItem {
+  return {
+    id: row.id,
+    invoiceNumber: row.invoice_number,
+    type: row.type,
+    accountPartyId: row.account_party_id,
+    accountPartyName: row.account_party_name,
+    issueDate: row.issue_date,
+    dueDate: row.due_date,
+    subtotal: row.subtotal,
+    vatTotal: row.vat_total,
+    grandTotal: row.grand_total,
+    status: row.status,
+    description: row.description,
+    isActive: row.is_active === 1,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  }
+}
+
+function likePattern(text: string): string {
+  return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+}
+
+/**
+ * `Invoice`, `InvoiceItem` ve `StockMovement` tablolarına SQL erişimi. Çok tablolu yazmalar
+ * için tek transaction'ı çağıran servis açar; burada transaction yönetilmez. Fiziksel silme yoktur.
+ */
+export class InvoiceRepository {
+  constructor(private readonly db: Database.Database) {}
+
+  /** Fatura başlığını, kalemlerini ve (varsa) stok hareketlerini yazar. Transaction içinde çağrılmalıdır. */
+  createWithDetails(
+    data: InvoiceWrite,
+    movements: Omit<StockMovementWrite, 'invoiceId'>[]
+  ): number {
+    const now = new Date().toISOString()
+    const result = this.db
+      .prepare(
+        `INSERT INTO Invoice
+          (invoice_number, type, account_party_id, issue_date, due_date, subtotal, vat_total,
+           grand_total, status, description, created_at, updated_at)
+         VALUES (@invoiceNumber, @type, @accountPartyId, @issueDate, @dueDate, @subtotal,
+           @vatTotal, @grandTotal, @status, @description, @now, @now)`
+      )
+      .run({
+        invoiceNumber: data.invoiceNumber,
+        type: data.type,
+        accountPartyId: data.accountPartyId,
+        issueDate: data.issueDate,
+        dueDate: data.dueDate,
+        subtotal: data.subtotal,
+        vatTotal: data.vatTotal,
+        grandTotal: data.grandTotal,
+        status: data.status,
+        description: data.description,
+        now
+      })
+    const id = Number(result.lastInsertRowid)
+    const insertItem = this.db.prepare(
+      `INSERT INTO InvoiceItem
+        (invoice_id, product_id, quantity, unit_price, vat_rate, vat_amount, line_total)
+       VALUES (@invoiceId, @productId, @quantity, @unitPrice, @vatRate, @vatAmount, @lineTotal)`
+    )
+    for (const item of data.items) insertItem.run({ ...item, invoiceId: id })
+    for (const movement of movements) this.addStockMovement({ ...movement, invoiceId: id })
+    return id
+  }
+
+  addStockMovement(m: StockMovementWrite): void {
+    this.db
+      .prepare(
+        `INSERT INTO StockMovement
+          (product_id, invoice_id, type, quantity, unit_price, date, description, created_at)
+         VALUES (@productId, @invoiceId, @type, @quantity, @unitPrice, @date, @description, @now)`
+      )
+      .run({ ...m, now: new Date().toISOString() })
+  }
+
+  /** Ürün stok miktarını `delta` kadar değiştirir (negatif düşürür). */
+  adjustStock(productId: number, delta: number): void {
+    this.db
+      .prepare(
+        'UPDATE Product SET stock_quantity = stock_quantity + ?, updated_at = ? WHERE id = ?'
+      )
+      .run(delta, new Date().toISOString(), productId)
+  }
+
+  /** Cari bakiyesini `delta` kadar değiştirir (negatif düşürür). */
+  adjustPartyBalance(partyId: number, column: BalanceColumn, delta: number): void {
+    this.db
+      .prepare(`UPDATE AccountParty SET ${column} = ${column} + ?, updated_at = ? WHERE id = ?`)
+      .run(delta, new Date().toISOString(), partyId)
+  }
+
+  /** Durum değiştirir (iptal / taslak); kayıt yoksa `false`. */
+  updateStatus(id: number, status: InvoiceStatus): boolean {
+    return (
+      this.db
+        .prepare('UPDATE Invoice SET status = ?, updated_at = ? WHERE id = ?')
+        .run(status, new Date().toISOString(), id).changes > 0
+    )
+  }
+
+  findParty(id: number): PartyRow | null {
+    const row = this.db
+      .prepare('SELECT id, name, type, is_active FROM AccountParty WHERE id = ?')
+      .get(id) as
+      { id: number; name: string; type: PartyRow['type']; is_active: number } | undefined
+    return row
+      ? { id: row.id, name: row.name, type: row.type, isActive: row.is_active === 1 }
+      : null
+  }
+
+  findProducts(ids: number[]): Map<number, ProductRow> {
+    const result = new Map<number, ProductRow>()
+    const stmt = this.db.prepare('SELECT id, name, is_active FROM Product WHERE id = ?')
+    for (const id of new Set(ids)) {
+      const row = stmt.get(id) as { id: number; name: string; is_active: number } | undefined
+      if (row) result.set(id, { id: row.id, name: row.name, isActive: row.is_active === 1 })
+    }
+    return result
+  }
+
+  findIdByNumber(invoiceNumber: string): number | null {
+    const row = this.db
+      .prepare('SELECT id FROM Invoice WHERE invoice_number = ?')
+      .get(invoiceNumber) as { id: number } | undefined
+    return row?.id ?? null
+  }
+
+  /** `prefix` ile başlayan (`SAT-2026-`) numaralardaki en büyük sıra numarası; yoksa 0. */
+  maxSequence(prefix: string): number {
+    const row = this.db
+      .prepare(
+        `SELECT MAX(CAST(SUBSTR(invoice_number, @start) AS INTEGER)) AS n FROM Invoice
+         WHERE SUBSTR(invoice_number, 1, @len) = @prefix
+           AND SUBSTR(invoice_number, @start) NOT GLOB '*[^0-9]*'
+           AND LENGTH(invoice_number) > @len`
+      )
+      .get({ prefix, len: prefix.length, start: prefix.length + 1 }) as { n: number | null }
+    return row.n ?? 0
+  }
+
+  findByIdWithItems(id: number): InvoiceDetail | null {
+    const row = this.db.prepare(`${SELECT_INVOICE} WHERE i.id = ?`).get(id) as
+      InvoiceRow | undefined
+    if (!row) return null
+    const items = this.db
+      .prepare(
+        `SELECT it.id, it.invoice_id, it.product_id, p.name AS product_name, it.quantity,
+           it.unit_price, it.vat_rate, it.vat_amount, it.line_total
+         FROM InvoiceItem it JOIN Product p ON p.id = it.product_id
+         WHERE it.invoice_id = ? ORDER BY it.id`
+      )
+      .all(id) as ItemRow[]
+    return {
+      ...toRecord(row),
+      items: items.map((r) => ({
+        id: r.id,
+        invoiceId: r.invoice_id,
+        productId: r.product_id,
+        productName: r.product_name,
+        quantity: r.quantity,
+        unitPrice: r.unit_price,
+        vatRate: r.vat_rate,
+        vatAmount: r.vat_amount,
+        lineTotal: r.line_total
+      }))
+    }
+  }
+
+  list(filter: InvoiceListFilter): { items: InvoiceListItem[]; total: number } {
+    const where: string[] = []
+    const params: Record<string, unknown> = {}
+    if (filter.type) {
+      where.push('i.type = @type')
+      params.type = filter.type
+    }
+    if (filter.status) {
+      where.push('i.status = @status')
+      params.status = filter.status
+    }
+    if (filter.dateFrom) {
+      where.push('i.issue_date >= @dateFrom')
+      params.dateFrom = filter.dateFrom
+    }
+    if (filter.dateTo) {
+      where.push('i.issue_date <= @dateTo')
+      params.dateTo = filter.dateTo
+    }
+    const search = filter.search?.trim()
+    if (search) {
+      where.push(`(i.invoice_number LIKE @like ESCAPE '\\' OR a.name LIKE @like ESCAPE '\\')`)
+      params.like = likePattern(search)
+    }
+    const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''
+    const total = (
+      this.db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM Invoice i JOIN AccountParty a ON a.id = i.account_party_id ${clause}`
+        )
+        .get(params) as { n: number }
+    ).n
+    const rows = this.db
+      .prepare(
+        `${SELECT_INVOICE} ${clause} ORDER BY i.issue_date DESC, i.id DESC LIMIT @limit OFFSET @offset`
+      )
+      .all({
+        ...params,
+        limit: filter.pageSize,
+        offset: (filter.page - 1) * filter.pageSize
+      }) as InvoiceRow[]
+    return { items: rows.map(toRecord), total }
+  }
+}

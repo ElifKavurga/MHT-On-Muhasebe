@@ -32,6 +32,13 @@ import {
   cashAccountRecordSchema,
   cashAccountUpdateRequestSchema
 } from '../schemas/cash-account'
+import {
+  invoiceDetailSchema,
+  invoiceIdRequestSchema,
+  invoiceInputSchema,
+  invoiceListRequestSchema,
+  invoiceListResponseSchema
+} from '../schemas/invoice'
 import { authStatusSchema, loginRequestSchema, sessionInfoSchema } from '../schemas/auth'
 import { companyInfoSchema } from '../schemas/company'
 
@@ -140,7 +147,11 @@ export const ipcContract = {
   'cash-account:archive': {
     request: cashAccountIdRequestSchema,
     response: cashAccountRecordSchema
-  }
+  },
+  'invoice:list': { request: invoiceListRequestSchema, response: invoiceListResponseSchema },
+  'invoice:get-by-id': { request: invoiceIdRequestSchema, response: invoiceDetailSchema },
+  'invoice:create': { request: invoiceInputSchema, response: invoiceDetailSchema },
+  'invoice:cancel': { request: invoiceIdRequestSchema, response: invoiceDetailSchema }
 } as const
 
 export type IpcContract = typeof ipcContract

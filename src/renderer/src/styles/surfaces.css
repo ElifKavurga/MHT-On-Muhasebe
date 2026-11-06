@@ -124,3 +124,29 @@ body {
 .mht-money-input input {
   text-align: right;
 }
+
+/* Fatura toplam özeti (form ve ayrıntı penceresi): sağa dayalı, düz. */
+.mht-invoice-summary {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 24px;
+  margin-top: 16px;
+}
+
+.mht-invoice-summary dl {
+  margin: 0;
+  min-width: 280px;
+}
+
+.mht-invoice-summary dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 2px 0;
+}
+
+.mht-invoice-summary dt,
+.mht-invoice-summary dd {
+  margin: 0;
+}

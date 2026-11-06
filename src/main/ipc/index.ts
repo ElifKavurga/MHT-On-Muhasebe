@@ -9,6 +9,7 @@ import { AuditLogService } from '../services/audit-log-service'
 import { AuthService } from '../services/auth-service'
 import { CompanyService } from '../services/company-service'
 import { CashAccountService } from '../services/cash-account-service'
+import { InvoiceService } from '../services/invoice-service'
 import { ProductService } from '../services/product-service'
 import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
@@ -32,6 +33,7 @@ export function registerIpcHandlers(db: Database.Database): void {
   const products = new ProductService(db, session)
   const cashAccounts = new CashAccountService(db, session)
   const company = new CompanyService(db, session)
+  const invoices = new InvoiceService(db, session)
 
   handleIpc('app:get-info', () => APP_INFO)
   handleIpc('app:ping', ({ message }) => ({ message, receivedAt: new Date().toISOString() }))
@@ -66,4 +68,8 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('cash-account:create', (request) => cashAccounts.create(request))
   handleIpc('cash-account:update', (request) => cashAccounts.update(request))
   handleIpc('cash-account:archive', (request) => cashAccounts.archive(request))
+  handleIpc('invoice:list', (request) => invoices.list(request))
+  handleIpc('invoice:get-by-id', (request) => invoices.getById(request))
+  handleIpc('invoice:create', (request) => invoices.create(request))
+  handleIpc('invoice:cancel', (request) => invoices.cancel(request))
 }

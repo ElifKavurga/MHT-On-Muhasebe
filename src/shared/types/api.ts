@@ -60,4 +60,10 @@ export interface Api {
     readonly update: Call<'cash-account:update'>
     readonly archive: Call<'cash-account:archive'>
   }
+  readonly invoice: {
+    readonly list: Call<'invoice:list'>
+    readonly getById: Call<'invoice:get-by-id'>
+    readonly create: Call<'invoice:create'>
+    readonly cancel: Call<'invoice:cancel'>
+  }
 }
