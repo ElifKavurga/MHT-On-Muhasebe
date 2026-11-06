@@ -1,5 +1,7 @@
 import type Database from 'better-sqlite3'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
+import { ALLOW_NEGATIVE_STOCK_KEY } from '@shared/constants/settings'
+import { AppError } from '../errors/app-error'
 import { SettingRepository } from '../repositories/setting-repository'
 
 /**
@@ -23,6 +25,15 @@ export class SettingService {
   }
 
   set(request: IpcRequest<'setting:set'>): IpcResponse<'setting:set'> {
+    if (
+      request.key === ALLOW_NEGATIVE_STOCK_KEY &&
+      request.value !== '0' &&
+      request.value !== '1'
+    ) {
+      throw AppError.validation('Negatif stok izni 0 (engelle) veya 1 (izin ver) olmalı.', {
+        value: ['Geçersiz değer']
+      })
+    }
     return { key: request.key, value: this.setInTransaction(request.key, request.value) }
   }
 }

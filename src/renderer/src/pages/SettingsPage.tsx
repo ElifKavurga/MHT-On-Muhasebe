@@ -4,6 +4,7 @@ import { AppPanelCard } from '@renderer/components/AppPanelCard'
 import { PanelSurface } from '@renderer/components/PanelSurface'
 import { CompanyInfoForm } from '@renderer/components/company/CompanyInfoForm'
 import { AuditLogTab } from '@renderer/components/settings/AuditLogTab'
+import { StockSettingsTab } from '@renderer/components/settings/StockSettingsTab'
 import { SecurityTab } from '@renderer/components/security/SecurityTab'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
@@ -88,7 +89,19 @@ export function SettingsPage(): React.JSX.Element {
             }}
             items={SETTINGS_TABS.map((t) => ({ key: t.key, label: t.label }))}
           />
-          {tab === 'company' ? body : tab === 'security' ? <SecurityTab /> : <AuditLogTab />}
+          {tab === 'company' ? (
+            body
+          ) : tab === 'security' ? (
+            <SecurityTab />
+          ) : tab === 'stock' ? (
+            <StockSettingsTab
+              onSaved={(notice) => {
+                void messageApi.success(notice)
+              }}
+            />
+          ) : (
+            <AuditLogTab />
+          )}
         </AppPanelCard>
       </Space>
     </PanelSurface>

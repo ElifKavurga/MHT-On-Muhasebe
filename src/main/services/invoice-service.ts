@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
+import { ALLOW_NEGATIVE_STOCK_KEY, isNegativeStockAllowed } from '@shared/constants/settings'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import {
   invoiceDraftUpdateSchema,
@@ -20,6 +21,7 @@ import {
   type StockMovementWrite
 } from '../repositories/invoice-repository'
 import { AccountMovementRepository } from '../repositories/account-movement-repository'
+import { SettingRepository } from '../repositories/setting-repository'
 import { AuditRecorder } from './audit-recorder'
 
 const NOT_FOUND_MESSAGE = 'Fatura bulunamadı. Listeyi yenileyip tekrar deneyin.'
@@ -97,13 +99,23 @@ export class InvoiceService {
     private readonly session: SessionStore,
     repo = new InvoiceRepository(db),
     private readonly audit = new AuditRecorder(db),
-    private readonly movements = new AccountMovementRepository(db)
+    private readonly movements = new AccountMovementRepository(db),
+    private readonly settings = new SettingRepository(db)
   ) {
     this.repo = repo
     this.createTx = db.transaction((input: InvoiceInput) => {
       const products = this.validateReferences(input)
 
-      if (input.type === 'SALES') this.checkStock(input.items, products)
+      // Satışta stok yetersizliği ayara bağlıdır: varsayılan engeller, izin verilirse stok eksiye düşer
+      // ve durum denetim kaydına işlenir.
+      let negativeStock = false
+      if (input.type === 'SALES') {
+        if (isNegativeStockAllowed(this.settings.get(ALLOW_NEGATIVE_STOCK_KEY))) {
+          negativeStock = Object.keys(this.stockShortages(input.items, products)).length > 0
+        } else {
+          this.checkStock(input.items, products)
+        }
+      }
 
       const totals = computeTotals(input.items, input.discountTotal)
       const number = this.resolveNumber(input)
@@ -151,7 +163,13 @@ export class InvoiceService {
         description: `Fatura ${number}`
       })
 
-      this.record(AUDIT_ACTIONS.INVOICE_CREATE, id, number, input.type)
+      this.record(
+        AUDIT_ACTIONS.INVOICE_CREATE,
+        id,
+        number,
+        input.type,
+        negativeStock ? 'stok eksiye düşerek satıldı' : undefined
+      )
       return this.mustFind(id)
     })
 
@@ -287,6 +305,20 @@ export class InvoiceService {
    * Alış faturası ve iptal stok girişi/iadesi olduğu için denetlenmez.
    */
   private checkStock(items: InvoiceInput['items'], products: Map<number, ProductRow>): void {
+    const fieldErrors = this.stockShortages(items, products)
+    if (Object.keys(fieldErrors).length > 0) {
+      throw AppError.validation(
+        'Stok yetersiz. Kalem miktarlarını azaltın, önce alış faturası girin veya Ayarlar > Stok bölümünden negatif stoka izin verin.',
+        fieldErrors
+      )
+    }
+  }
+
+  /** Aynı ürünün satırları toplanır; stoku aşan ürünün her satırı için `items.N.quantity` hatası döner. */
+  private stockShortages(
+    items: InvoiceInput['items'],
+    products: Map<number, ProductRow>
+  ): Record<string, string[]> {
     const requested = new Map<number, number>()
     for (const item of items) {
       requested.set(item.productId, (requested.get(item.productId) ?? 0) + item.quantity)
@@ -301,12 +333,7 @@ export class InvoiceService {
         ]
       }
     })
-    if (Object.keys(fieldErrors).length > 0) {
-      throw AppError.validation(
-        'Stok yetersiz. Kalem miktarlarını azaltın veya önce alış faturası girin.',
-        fieldErrors
-      )
-    }
+    return fieldErrors
   }
 
   /** Cari ve ürünlerin varlığını, aktifliğini ve cari türünün fatura türüne uygunluğunu denetler. */
@@ -396,13 +423,19 @@ export class InvoiceService {
   }
 
   /** Denetim kaydı: yalnızca numara ve tür yazılır; tutar ve cari bilgisi yazılmaz. */
-  private record(action: string, id: number, number: string | null, type: InvoiceType): void {
+  private record(
+    action: string,
+    id: number,
+    number: string | null,
+    type: InvoiceType,
+    note?: string
+  ): void {
     this.audit.recordAction({
       action,
       userId: this.session.current()?.userId,
       entityType: 'Invoice',
       entityId: id,
-      details: `${number ?? 'numarasız'} (${INVOICE_TYPE_LABELS[type].toLowerCase()})`
+      details: `${number ?? 'numarasız'} (${INVOICE_TYPE_LABELS[type].toLowerCase()})${note ? ` - ${note}` : ''}`
     })
   }
 

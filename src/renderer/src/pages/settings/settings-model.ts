@@ -2,11 +2,12 @@ import type { IpcResponse } from '@shared/ipc/contract'
 import type { CompanyInfo } from '@shared/schemas/company'
 import type { IpcResult } from '@shared/types/ipc'
 
-export type SettingsTabKey = 'company' | 'security' | 'audit'
+export type SettingsTabKey = 'company' | 'security' | 'stock' | 'audit'
 
 export const SETTINGS_TABS: readonly { key: SettingsTabKey; label: string }[] = [
   { key: 'company', label: 'Firma bilgileri' },
   { key: 'security', label: 'Güvenlik' },
+  { key: 'stock', label: 'Stok' },
   { key: 'audit', label: 'Denetim kayıtları' }
 ]
 

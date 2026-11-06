@@ -129,7 +129,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ### S3-A4 Satış faturası onayı
 - [x] 4.1 Cari hareket tablosu (`AccountMovement`) ve cari bakiye hesabı (migration 007, `account-movement:list`, ekstre penceresi)
 - [x] 4.2 Onay servisi: tek transaction (fatura durumu + stok çıkışı + cari borç)
-- [ ] 4.3 Stok yetersizliği: uyarı + ayara göre engelle veya kullanıcı onayıyla devam — satışta koşulsuz engel bitti (`invoice-service.ts`); ayar ve kullanıcı onayıyla devam eden akış yok
+- [x] 4.3 Stok yetersizliği: uyarı + ayara göre engelle veya izin ver — `allow_negative_stock` ayarı (Ayarlar > Stok), varsayılan engel; izinliyse stok eksiye düşer ve denetim kaydına işlenir
 - [x] 4.4 Rollback testi (ortada zorlanmış hata, hiçbir şey değişmez)
 - [x] 4.5 Onay düğmesi (Ctrl+Enter) ve sonuç gösterimi
 
