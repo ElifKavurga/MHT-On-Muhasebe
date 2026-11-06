@@ -66,4 +66,7 @@ export interface Api {
     readonly create: Call<'invoice:create'>
     readonly cancel: Call<'invoice:cancel'>
   }
+  readonly stockMovement: {
+    readonly list: Call<'stock-movement:list'>
+  }
 }

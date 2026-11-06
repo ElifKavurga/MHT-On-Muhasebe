@@ -105,6 +105,7 @@ export const invoiceListRequestSchema = z
     search: z.string().trim().max(120).optional(),
     type: z.enum(INVOICE_TYPES).optional(),
     status: z.enum(INVOICE_STATUSES).optional(),
+    accountPartyId: z.number().int().positive().optional(),
     dateFrom: isoDate('Başlangıç tarihi').optional(),
     dateTo: isoDate('Bitiş tarihi').optional(),
     page: z.number().int().min(1).default(1),

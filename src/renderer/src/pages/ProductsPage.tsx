@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
 import { ProductFormModal } from '@renderer/components/products/ProductFormModal'
 import type { ProductFormMode } from '@renderer/components/products/product-form-model'
+import { StockMovementsModal } from '@renderer/components/products/StockMovementsModal'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
@@ -48,6 +49,7 @@ export function ProductsPage(): React.JSX.Element {
   const [reloadKey, setReloadKey] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
   const [formTarget, setFormTarget] = useState<ProductFormMode | null>(null)
+  const [movementsOf, setMovementsOf] = useState<ProductRecord | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
 
   // Arama kutusu yazıldıkça her tuşta değil, kısa bir beklemeden sonra süzgece işlenir.
@@ -145,7 +147,7 @@ export function ProductsPage(): React.JSX.Element {
     {
       title: 'İşlemler',
       key: 'actions',
-      width: 150,
+      width: 270,
       render: (_: unknown, record) => (
         <Space size="small">
           <Button
@@ -156,6 +158,15 @@ export function ProductsPage(): React.JSX.Element {
             }}
           >
             Düzenle
+          </Button>
+          <Button
+            size="small"
+            type="link"
+            onClick={() => {
+              setMovementsOf(record)
+            }}
+          >
+            Stok hareketleri
           </Button>
           {record.isActive ? (
             <Popconfirm
@@ -290,6 +301,12 @@ export function ProductsPage(): React.JSX.Element {
   return (
     <TableSurface>
       {messageHolder}
+      <StockMovementsModal
+        product={movementsOf}
+        onClose={() => {
+          setMovementsOf(null)
+        }}
+      />
       <ProductFormModal
         target={formTarget}
         onClose={() => {

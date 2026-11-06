@@ -108,12 +108,12 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ## Sprint 3 — Fatura ve stok sayfaları
 
 ### S3-A1 Hesaplama motoru
-- [ ] 1.1 Saf fonksiyonlar: kalem tutarı, iskonto, KDV, yuvarlama (kuruş)
-- [ ] 1.2 Fatura toplamı (ara toplam, KDV dökümü, genel toplam)
-- [ ] 1.3 Test tablosu (uç durumlar: sıfır, çok küçük tutar, çoklu KDV oranı)
+- [ ] 1.1 Saf fonksiyonlar: kalem tutarı, iskonto, KDV, yuvarlama (kuruş) — kalem tutarı, KDV ve yuvarlama bitti (`shared/utils/invoice-calc.ts`); iskonto yok
+- [x] 1.2 Fatura toplamı (ara toplam, KDV dökümü, genel toplam)
+- [x] 1.3 Test tablosu (uç durumlar: sıfır, çok küçük tutar, çoklu KDV oranı)
 
 ### S3-A2 Stok hareketleri sayfası
-- [ ] 2.1 Migration: `StockMovement`
+- [x] 2.1 Migration: `StockMovement` (005) ve hareket listeleme: `stock-movement:list`, ürün hareketleri penceresi, cari ekstresi
 - [x] 2.2 Servis: giriş, çıkış, sayım düzeltmesi
 - [x] 2.3 Depo bazlı bakiye sorgusu ve negatif stok kuralı
 - [x] 2.4 Transfer (iki hareket, tek transaction)

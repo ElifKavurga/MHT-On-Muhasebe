@@ -176,13 +176,11 @@ describe('iptal', () => {
   })
 
   it('sunucu hatasında mesajı, özel durumda genel mesajı döner', async () => {
-    const failed = vi
-      .fn()
-      .mockResolvedValue({
-        ok: false,
-        code: 'BUSINESS_RULE',
-        message: 'Bu fatura zaten iptal edilmiş.'
-      })
+    const failed = vi.fn().mockResolvedValue({
+      ok: false,
+      code: 'BUSINESS_RULE',
+      message: 'Bu fatura zaten iptal edilmiş.'
+    })
     expect(await cancelInvoice({ cancel: failed }, invoice())).toEqual({
       ok: false,
       message: 'Bu fatura zaten iptal edilmiş.'

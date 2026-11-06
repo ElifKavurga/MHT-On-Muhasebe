@@ -183,6 +183,7 @@ export class InvoiceService {
       search: request.search,
       type: request.type,
       status: request.status,
+      accountPartyId: request.accountPartyId,
       dateFrom: request.dateFrom,
       dateTo: request.dateTo,
       page: request.page ?? 1,

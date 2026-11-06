@@ -11,6 +11,7 @@ import { CompanyService } from '../services/company-service'
 import { CashAccountService } from '../services/cash-account-service'
 import { InvoiceService } from '../services/invoice-service'
 import { ProductService } from '../services/product-service'
+import { StockMovementService } from '../services/stock-movement-service'
 import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
 import { createIpcHandler, type IpcHandlerFn } from './handler'
@@ -34,6 +35,7 @@ export function registerIpcHandlers(db: Database.Database): void {
   const cashAccounts = new CashAccountService(db, session)
   const company = new CompanyService(db, session)
   const invoices = new InvoiceService(db, session)
+  const stockMovements = new StockMovementService(db, session)
 
   handleIpc('app:get-info', () => APP_INFO)
   handleIpc('app:ping', ({ message }) => ({ message, receivedAt: new Date().toISOString() }))
@@ -72,4 +74,5 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('invoice:get-by-id', (request) => invoices.getById(request))
   handleIpc('invoice:create', (request) => invoices.create(request))
   handleIpc('invoice:cancel', (request) => invoices.cancel(request))
+  handleIpc('stock-movement:list', (request) => stockMovements.list(request))
 }

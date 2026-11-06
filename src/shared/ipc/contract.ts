@@ -39,6 +39,10 @@ import {
   invoiceListRequestSchema,
   invoiceListResponseSchema
 } from '../schemas/invoice'
+import {
+  stockMovementListRequestSchema,
+  stockMovementListResponseSchema
+} from '../schemas/stock-movement'
 import { authStatusSchema, loginRequestSchema, sessionInfoSchema } from '../schemas/auth'
 import { companyInfoSchema } from '../schemas/company'
 
@@ -151,7 +155,11 @@ export const ipcContract = {
   'invoice:list': { request: invoiceListRequestSchema, response: invoiceListResponseSchema },
   'invoice:get-by-id': { request: invoiceIdRequestSchema, response: invoiceDetailSchema },
   'invoice:create': { request: invoiceInputSchema, response: invoiceDetailSchema },
-  'invoice:cancel': { request: invoiceIdRequestSchema, response: invoiceDetailSchema }
+  'invoice:cancel': { request: invoiceIdRequestSchema, response: invoiceDetailSchema },
+  'stock-movement:list': {
+    request: stockMovementListRequestSchema,
+    response: stockMovementListResponseSchema
+  }
 } as const
 
 export type IpcContract = typeof ipcContract

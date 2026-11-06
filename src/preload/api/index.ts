@@ -77,5 +77,8 @@ export const api: Api = Object.freeze({
     getById: (request: IpcRequest<'invoice:get-by-id'>) => invoke('invoice:get-by-id', request),
     create: (request: IpcRequest<'invoice:create'>) => invoke('invoice:create', request),
     cancel: (request: IpcRequest<'invoice:cancel'>) => invoke('invoice:cancel', request)
+  }),
+  stockMovement: Object.freeze({
+    list: (request: IpcRequest<'stock-movement:list'>) => invoke('stock-movement:list', request)
   })
 })

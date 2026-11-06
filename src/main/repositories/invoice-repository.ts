@@ -40,6 +40,7 @@ export interface InvoiceListFilter {
   search?: string | undefined
   type?: InvoiceType | undefined
   status?: InvoiceStatus | undefined
+  accountPartyId?: number | undefined
   dateFrom?: string | undefined
   dateTo?: string | undefined
   page: number
@@ -279,6 +280,10 @@ export class InvoiceRepository {
     if (filter.status) {
       where.push('i.status = @status')
       params.status = filter.status
+    }
+    if (filter.accountPartyId !== undefined) {
+      where.push('i.account_party_id = @accountPartyId')
+      params.accountPartyId = filter.accountPartyId
     }
     if (filter.dateFrom) {
       where.push('i.issue_date >= @dateFrom')

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
 import { CustomerFormModal } from '@renderer/components/customers/CustomerFormModal'
 import type { CustomerFormMode } from '@renderer/components/customers/customer-form-model'
+import { CustomerStatementModal } from '@renderer/components/customers/CustomerStatementModal'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
@@ -35,6 +36,7 @@ export function CustomersPage(): React.JSX.Element {
   const [reloadKey, setReloadKey] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
   const [formTarget, setFormTarget] = useState<CustomerFormMode | null>(null)
+  const [statementOf, setStatementOf] = useState<AccountPartyRecord | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
 
   // Arama kutusu yazıldıkça her tuşta değil, kısa bir beklemeden sonra süzgece işlenir.
@@ -120,7 +122,7 @@ export function CustomersPage(): React.JSX.Element {
     {
       title: 'İşlemler',
       key: 'actions',
-      width: 150,
+      width: 250,
       render: (_: unknown, record) => (
         <Space size="small">
           <Button
@@ -131,6 +133,15 @@ export function CustomersPage(): React.JSX.Element {
             }}
           >
             Düzenle
+          </Button>
+          <Button
+            size="small"
+            type="link"
+            onClick={() => {
+              setStatementOf(record)
+            }}
+          >
+            Cari hareketleri
           </Button>
           {record.isActive ? (
             <Popconfirm
@@ -265,6 +276,12 @@ export function CustomersPage(): React.JSX.Element {
   return (
     <TableSurface>
       {messageHolder}
+      <CustomerStatementModal
+        party={statementOf}
+        onClose={() => {
+          setStatementOf(null)
+        }}
+      />
       <CustomerFormModal
         target={formTarget}
         onClose={() => {
