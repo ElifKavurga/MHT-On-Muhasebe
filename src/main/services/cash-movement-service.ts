@@ -1,7 +1,13 @@
+import { randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
-import { cashMovementInputSchema, type CashMovementInput } from '@shared/schemas/cash-movement'
+import {
+  cashMovementInputSchema,
+  cashTransferInputSchema,
+  type CashMovementInput,
+  type CashTransferInput
+} from '@shared/schemas/cash-movement'
 import { dateToDateOnly } from '@shared/utils/date'
 import type { SessionStore } from '../auth/session-store'
 import { AppError } from '../errors/app-error'
@@ -27,6 +33,8 @@ export class CashMovementService {
     input: CashMovementInput
   ) => IpcResponse<'cash-movement:create-payment'>
 
+  private readonly transferTx: (input: CashTransferInput) => IpcResponse<'cash-movement:transfer'>
+
   constructor(
     db: Database.Database,
     private readonly session: SessionStore,
@@ -39,6 +47,7 @@ export class CashMovementService {
       this.write('COLLECTION', input)
     )
     this.paymentTx = db.transaction((input: CashMovementInput) => this.write('PAYMENT', input))
+    this.transferTx = db.transaction((input: CashTransferInput) => this.writeTransfer(input))
   }
 
   list(request: IpcRequest<'cash-movement:list'>): IpcResponse<'cash-movement:list'> {
@@ -68,6 +77,62 @@ export class CashMovementService {
   ): IpcResponse<'cash-movement:create-payment'> {
     this.session.require()
     return this.paymentTx(cashMovementInputSchema.parse(request))
+  }
+
+  /**
+   * Virman: tek transaction'da çıkış hesabından OUT, giriş hesabına IN hareketi yazılır ve iki
+   * hesap bakiyesi güncellenir. Cari etkilenmez. Hesap bakiyesi eksiye düşebilir (ödeme ile aynı
+   * kural). Herhangi bir adım hata verirse hiçbir şey yazılmaz.
+   */
+  transferBetweenAccounts(
+    request: IpcRequest<'cash-movement:transfer'>
+  ): IpcResponse<'cash-movement:transfer'> {
+    this.session.require()
+    return this.transferTx(cashTransferInputSchema.parse(request))
+  }
+
+  private writeTransfer(input: CashTransferInput): IpcResponse<'cash-movement:transfer'> {
+    const check = (id: number, field: 'fromAccountId' | 'toAccountId'): string => {
+      const account = this.repo.findCashAccount(id)
+      if (!account) {
+        throw AppError.validation(
+          'Seçilen kasa veya banka hesabı bulunamadı. Hesabı yeniden seçin.',
+          { [field]: ['Kasa veya banka hesabı seçin'] }
+        )
+      }
+      if (!account.isActive) {
+        throw AppError.businessRule(
+          'Seçilen hesap pasif. Aktif bir kasa veya banka hesabı seçin.',
+          { [field]: ['Pasif hesap kullanılamaz'] }
+        )
+      }
+      return account.name
+    }
+    const fromName = check(input.fromAccountId, 'fromAccountId')
+    const toName = check(input.toAccountId, 'toAccountId')
+
+    const date = input.date ?? dateToDateOnly(new Date())
+    const description =
+      input.description === '' ? `Virman: ${fromName} -> ${toName}` : input.description
+    const transferRef = randomUUID()
+    const base = { accountPartyId: null, amount: input.amount, date, description, transferRef }
+    const outId = this.repo.create({ ...base, cashAccountId: input.fromAccountId, type: 'OUT' })
+    this.repo.adjustCashBalance(input.fromAccountId, -input.amount)
+    const inId = this.repo.create({ ...base, cashAccountId: input.toAccountId, type: 'IN' })
+    this.repo.adjustCashBalance(input.toAccountId, input.amount)
+
+    // Denetim kaydı: tutar ve hesap adı yazılmaz.
+    this.audit.recordAction({
+      action: AUDIT_ACTIONS.CASH_TRANSFER,
+      userId: this.session.current()?.userId,
+      entityType: 'CashMovement',
+      entityId: outId,
+      details: 'virman'
+    })
+    const out = this.repo.findById(outId)
+    const inbound = this.repo.findById(inId)
+    if (!out || !inbound) throw AppError.notFound(NOT_FOUND_MESSAGE)
+    return { out, in: inbound }
   }
 
   private write(

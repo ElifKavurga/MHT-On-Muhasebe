@@ -50,6 +50,8 @@ import {
 } from '../schemas/account-movement'
 import {
   cashMovementInputSchema,
+  cashTransferInputSchema,
+  cashTransferResultSchema,
   cashMovementListRequestSchema,
   cashMovementListResponseSchema,
   cashMovementRecordSchema
@@ -178,6 +180,10 @@ export const ipcContract = {
   'cash-movement:create-payment': {
     request: cashMovementInputSchema,
     response: cashMovementRecordSchema
+  },
+  'cash-movement:transfer': {
+    request: cashTransferInputSchema,
+    response: cashTransferResultSchema
   },
   'cash-movement:list': {
     request: cashMovementListRequestSchema,

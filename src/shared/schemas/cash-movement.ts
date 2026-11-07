@@ -32,6 +32,22 @@ export const cashMovementInputSchema = z.strictObject({
 
 export type CashMovementInput = z.output<typeof cashMovementInputSchema>
 
+/** Virman girdisi: iki farklı hesap, pozitif tutar. Tarih verilmezse servis bugünü kullanır. */
+export const cashTransferInputSchema = z
+  .strictObject({
+    fromAccountId: idSchema('Çıkış hesabını seçin'),
+    toAccountId: idSchema('Giriş hesabını seçin'),
+    amount: cashMovementInputSchema.shape.amount,
+    date: cashMovementInputSchema.shape.date,
+    description: cashMovementInputSchema.shape.description
+  })
+  .refine((v) => v.fromAccountId !== v.toAccountId, {
+    path: ['toAccountId'],
+    message: 'Giriş hesabı çıkış hesabından farklı olmalı'
+  })
+
+export type CashTransferInput = z.output<typeof cashTransferInputSchema>
+
 /** Nakit hareketi. `runningBalance` o satır dahil hesap bakiyesidir. */
 export const cashMovementRecordSchema = z.object({
   id: z.number().int().positive(),
@@ -44,6 +60,12 @@ export const cashMovementRecordSchema = z.object({
   date: z.string(),
   description: z.string().nullable(),
   createdAt: z.string()
+})
+
+/** Virman sonucu: çıkış ve giriş hareketleri. */
+export const cashTransferResultSchema = z.object({
+  out: cashMovementRecordSchema,
+  in: cashMovementRecordSchema
 })
 
 /** Liste isteği: hesap ve sayfalama. Yeni hareket önce gelir. */

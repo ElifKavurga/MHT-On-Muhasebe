@@ -88,6 +88,7 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('account-movement:list', (request) => accountMovements.list(request))
   handleIpc('cash-movement:create-collection', (request) => cashMovements.createCollection(request))
   handleIpc('cash-movement:create-payment', (request) => cashMovements.createPayment(request))
+  handleIpc('cash-movement:transfer', (request) => cashMovements.transferBetweenAccounts(request))
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
   handleIpc('report:get-profit-loss', (request) => reports.getProfitLossReport(request))
   handleIpc('dashboard:get-summary', () => dashboard.getSummaryStats())

@@ -156,7 +156,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [ ] 1.5 Testler (kısmi tahsilat zinciri)
 
 ### S4-A2 Kasa/banka hareketleri ve virman
-- [ ] 2.1 Tahsilatın hesap hareketi yazması (yön ve kaynak belge değişmez)
+- [x] 2.1 Tahsilatın hesap hareketi yazması (yön ve kaynak belge değişmez) — tahsilat IN, ödeme OUT hareketi aynı transaction'da yazılır; virman da iki hareket olarak (migration 009, transfer_ref) kaydedilir
 - [x] 2.2 Virman servisi (iki hesap, tek transaction) ve `Transfer`
 - [x] 2.3 Hesap hareket sayfası ve bakiye
 - [x] 2.4 Testler

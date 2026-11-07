@@ -9,6 +9,8 @@ export interface CashMovementWrite {
   amount: number
   date: string
   description: string | null
+  /** Virmanda iki satırı eşleyen ortak değer; tahsilat ve ödemede boş. */
+  transferRef?: string | null
 }
 
 export interface LookupRow {
@@ -56,10 +58,10 @@ export class CashMovementRepository {
     const result = this.db
       .prepare(
         `INSERT INTO CashMovement
-          (cash_account_id, account_party_id, type, amount, date, description, created_at)
-         VALUES (@cashAccountId, @accountPartyId, @type, @amount, @date, @description, @now)`
+          (cash_account_id, account_party_id, type, amount, date, description, transfer_ref, created_at)
+         VALUES (@cashAccountId, @accountPartyId, @type, @amount, @date, @description, @transferRef, @now)`
       )
-      .run({ ...data, now: new Date().toISOString() })
+      .run({ ...data, transferRef: data.transferRef ?? null, now: new Date().toISOString() })
     return Number(result.lastInsertRowid)
   }
 

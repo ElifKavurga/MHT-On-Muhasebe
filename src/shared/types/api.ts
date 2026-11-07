@@ -84,6 +84,7 @@ export interface Api {
   readonly cashMovement: {
     readonly createCollection: Call<'cash-movement:create-collection'>
     readonly createPayment: Call<'cash-movement:create-payment'>
+    readonly transfer: Call<'cash-movement:transfer'>
     readonly list: Call<'cash-movement:list'>
   }
 }
