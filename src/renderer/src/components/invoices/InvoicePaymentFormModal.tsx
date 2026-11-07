@@ -174,6 +174,7 @@ function PaymentForm({ invoice, onClose, onSaved }: FormProps): React.JSX.Elemen
         control={control}
         render={({ field }) => (
           <Form.Item
+            htmlFor={`invoice-payment-${field.name}`}
             label="Kasa/banka hesabı"
             required
             validateStatus={errors.cashAccountId ? 'error' : undefined}
@@ -181,6 +182,7 @@ function PaymentForm({ invoice, onClose, onSaved }: FormProps): React.JSX.Elemen
           >
             <Select
               {...field}
+              id={`invoice-payment-${field.name}`}
               autoFocus
               placeholder="Hesap seçin"
               options={options}
@@ -194,6 +196,7 @@ function PaymentForm({ invoice, onClose, onSaved }: FormProps): React.JSX.Elemen
         control={control}
         render={({ field }) => (
           <Form.Item
+            htmlFor={`invoice-payment-${field.name}`}
             label={amountLabel(invoice.type)}
             required
             validateStatus={errors.amount ? 'error' : undefined}
@@ -201,6 +204,7 @@ function PaymentForm({ invoice, onClose, onSaved }: FormProps): React.JSX.Elemen
           >
             <Input
               {...field}
+              id={`invoice-payment-${field.name}`}
               suffix="₺"
               inputMode="decimal"
               maxLength={20}
@@ -214,11 +218,12 @@ function PaymentForm({ invoice, onClose, onSaved }: FormProps): React.JSX.Elemen
         control={control}
         render={({ field }) => (
           <Form.Item
+            htmlFor={`invoice-payment-${field.name}`}
             label="Açıklama"
             validateStatus={errors.description ? 'error' : undefined}
             help={errors.description?.message}
           >
-            <Input {...field} maxLength={300} />
+            <Input {...field} id={`invoice-payment-${field.name}`} maxLength={300} />
           </Form.Item>
         )}
       />

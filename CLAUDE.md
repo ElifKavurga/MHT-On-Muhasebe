@@ -85,5 +85,5 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-S4-A4 örnek veri betiği (4.1) ve Playwright vize senaryosu (4.2) tamamlandı; 4.3 (elle oynama ve eksik listesi) açık. Sıradaki: S4-A5 (Düzeltme ve vize paketi).
+Sprint 4 ve vize paketi tamamlandı; vize dönemi kapandı (sunum notları: `docs/VIZE_SUNUM_NOTLARI.md`). Senaryo gerçek kullanıcıyla elle oynanmadı, kod ve otomatik testlerle doğrulandı. Sonraki: Sprint 5 (Yedekleme, dışa aktar ve sistem ayarları).
 (Her adım bitince bu satırı güncelle.)

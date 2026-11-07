@@ -200,6 +200,7 @@ function InvoiceForm({
       control={control}
       render={({ field: f }) => (
         <Form.Item
+          htmlFor={`invoice-${f.name}`}
           label={label}
           required={options.required ?? false}
           validateStatus={errors[key] ? 'error' : undefined}
@@ -207,6 +208,7 @@ function InvoiceForm({
         >
           <Input
             {...f}
+            id={`invoice-${f.name}`}
             maxLength={options.maxLength}
             {...(options.placeholder ? { placeholder: options.placeholder } : {})}
             onChange={(e) => {
@@ -432,6 +434,7 @@ function InvoiceForm({
           control={control}
           render={({ field: f }) => (
             <Form.Item
+              htmlFor={`invoice-${f.name}`}
               label="Fatura türü"
               required
               validateStatus={errors.type ? 'error' : undefined}
@@ -439,6 +442,7 @@ function InvoiceForm({
             >
               <Select
                 {...f}
+                id={`invoice-${f.name}`}
                 options={TYPE_OPTIONS}
                 onChange={(next: InvoiceFormValues['type']) => {
                   f.onChange(next)
@@ -487,12 +491,14 @@ function InvoiceForm({
           control={control}
           render={({ field: f }) => (
             <Form.Item
+              htmlFor={`invoice-${f.name}`}
               label="Açıklama"
               validateStatus={errors.description ? 'error' : undefined}
               help={errors.description}
             >
               <Input
                 {...f}
+                id={`invoice-${f.name}`}
                 maxLength={300}
                 onChange={(e) => {
                   f.onChange(e)
@@ -534,6 +540,7 @@ function InvoiceForm({
           control={control}
           render={({ field: f }) => (
             <Form.Item
+              htmlFor={`invoice-${f.name}`}
               label="Genel iskonto"
               style={{ width: 200, margin: 0 }}
               validateStatus={errors.discountTotal ? 'error' : undefined}
@@ -541,6 +548,7 @@ function InvoiceForm({
             >
               <Input
                 {...f}
+                id={`invoice-${f.name}`}
                 suffix="₺"
                 inputMode="decimal"
                 maxLength={20}

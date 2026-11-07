@@ -121,6 +121,7 @@ function CustomerForm({ target, onClose, onSaved }: CustomerFormProps): React.JS
       control={control}
       render={({ field }) => (
         <Form.Item
+          htmlFor={`customer-${field.name}`}
           label={label}
           required={options.required ?? false}
           validateStatus={errors[name] ? 'error' : undefined}
@@ -128,6 +129,7 @@ function CustomerForm({ target, onClose, onSaved }: CustomerFormProps): React.JS
         >
           <Input
             {...field}
+            id={`customer-${field.name}`}
             autoFocus={options.autoFocus ?? false}
             maxLength={options.maxLength ?? 120}
           />
@@ -161,12 +163,13 @@ function CustomerForm({ target, onClose, onSaved }: CustomerFormProps): React.JS
           control={control}
           render={({ field }) => (
             <Form.Item
+              htmlFor={`customer-${field.name}`}
               label="Cari türü"
               required
               validateStatus={errors.type ? 'error' : undefined}
               help={errors.type?.message}
             >
-              <Select {...field} options={TYPE_OPTIONS} />
+              <Select {...field} id={`customer-${field.name}`} options={TYPE_OPTIONS} />
             </Form.Item>
           )}
         />
@@ -186,11 +189,18 @@ function CustomerForm({ target, onClose, onSaved }: CustomerFormProps): React.JS
           control={control}
           render={({ field }) => (
             <Form.Item
+              htmlFor={`customer-${field.name}`}
               label="Kredi limiti"
               validateStatus={errors.creditLimit ? 'error' : undefined}
               help={errors.creditLimit?.message}
             >
-              <Input {...field} suffix="₺" inputMode="decimal" className="mht-money-input" />
+              <Input
+                {...field}
+                id={`customer-${field.name}`}
+                suffix="₺"
+                inputMode="decimal"
+                className="mht-money-input"
+              />
             </Form.Item>
           )}
         />

@@ -63,6 +63,13 @@ npm install
 
 Bir değişikliği bitirmeden önce `npm run lint` ve `npm run typecheck` temiz olmalıdır.
 
+## Vize gösterimi ve demo
+
+1. Geliştirme modunda açmak için `npm run dev`.
+2. Örnek veriyle açmak için `MHT_ENABLE_DEMO_SEED=1 npm run dev` (PowerShell: `$env:MHT_ENABLE_DEMO_SEED = '1'; npm run dev`). İlk kurulumu ve girişi yaptıktan sonra geliştirici konsolunda (Ctrl+Shift+I) `await window.api.demo.seedData()` çağrılır. Örnek veri yalnızca boş veritabanına yüklenir; dolu veritabanında reddedilir.
+3. Uçtan uca vize senaryosu için `npm run test:e2e`. Test önce derler, sonra geçici bir veri klasörüyle uygulamayı açıp kurulumdan rapora kadar senaryoyu oynatır. Gerçek veriye dokunmaz.
+4. Derleme için `npm run build`; Windows kurulum dosyası için `npm run dist` (`release/` altında).
+
 ## Teknik notlar
 
 ### Uygulama `Cannot read properties of undefined (reading 'whenReady')` hatasıyla açılmıyor

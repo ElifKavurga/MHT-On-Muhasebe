@@ -59,16 +59,22 @@ export function ResetPasswordForm({ onDone, onCancel }: ResetPasswordFormProps):
       control={control}
       render={({ field: f }) => (
         <Form.Item
+          htmlFor={`reset-password-${f.name}`}
           label={label}
           required
           validateStatus={errors[name] ? 'error' : undefined}
           help={errors[name]?.message}
         >
           {options.password ? (
-            <Input.Password {...f} autoComplete={options.autoComplete} />
+            <Input.Password
+              {...f}
+              id={`reset-password-${f.name}`}
+              autoComplete={options.autoComplete}
+            />
           ) : (
             <Input
               {...f}
+              id={`reset-password-${f.name}`}
               autoFocus={options.autoFocus}
               autoComplete={options.autoComplete}
               placeholder={options.placeholder}

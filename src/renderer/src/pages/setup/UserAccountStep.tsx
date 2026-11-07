@@ -64,15 +64,20 @@ export function UserAccountStep({ onCreated }: UserAccountStepProps): React.JSX.
       control={control}
       render={({ field: f }) => (
         <Form.Item
+          htmlFor={`setup-user-${f.name}`}
           label={label}
           required
           validateStatus={errors[name] ? 'error' : undefined}
           help={errors[name]?.message}
         >
           {options.password ? (
-            <Input.Password {...f} autoComplete={options.autoComplete} />
+            <Input.Password
+              {...f}
+              id={`setup-user-${f.name}`}
+              autoComplete={options.autoComplete}
+            />
           ) : (
-            <Input {...f} autoComplete={options.autoComplete} />
+            <Input {...f} id={`setup-user-${f.name}`} autoComplete={options.autoComplete} />
           )}
         </Form.Item>
       )}

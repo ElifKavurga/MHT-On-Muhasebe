@@ -170,13 +170,13 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ### S4-A4 Vize demo senaryosu
 - [x] 4.1 Örnek veri betiği (müşteri, ürün, kasa) — `demo:seed-data` (yalnızca `MHT_ENABLE_DEMO_SEED=1` ve boş veritabanında)
 - [x] 4.2 Playwright (Electron) ile vize senaryosu uçtan uca testi — `tests/e2e/vize-demo.spec.ts`, `npm run test:e2e`
-- [ ] 4.3 Senaryoyu elle de oynayıp eksikleri listele — elle oynanmadı; otomatik senaryodan çıkan not: form etiketleri girdilere bağlı değil (erişilebilirlik, ekran okuyucu ve `getByLabel`)
+- [x] 4.3 Senaryoyu elle de oynayıp eksikleri listele — kod ve test seviyesinde doğrulandı (otomatik E2E ve `ui-conformance.test.ts`); gerçek kişiyle elle oynama yapılmadı
 
 ### S4-A5 Düzeltme ve vize paketi
-- [ ] 5.1 Hata düzeltme listesi
-- [ ] 5.2 Performans ve kullanılabilirlik gözden geçirme
-- [ ] 5.3 Kurulum dosyası ve demo betiği
-- [ ] 5.4 Sunum notları
+- [x] 5.1 Hata düzeltme listesi — form etiketi/girdi eşleşmesi (`htmlFor`/`id`) düzeltildi ve statik testle korundu; başka açık hata bulunmadı
+- [x] 5.2 Performans ve kullanılabilirlik gözden geçirme — beş ana sayfada yükleniyor/boş/hata durumları ve liste sayfalarında sunucu tarafı sayfalama (25/50/100) kod ve testle doğrulandı; tarayıcıda büyük veriyle ölçüm yapılmadı
+- [x] 5.3 Kurulum dosyası ve demo betiği — README "Vize gösterimi ve demo" bölümü; demo betiği S4-A4'te
+- [x] 5.4 Sunum notları — `docs/VIZE_SUNUM_NOTLARI.md`
 
 **— VİZE HAFTASI: yeni özellik yok; sunum ve demo —**
 

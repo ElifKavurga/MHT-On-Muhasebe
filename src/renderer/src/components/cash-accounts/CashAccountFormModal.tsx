@@ -125,6 +125,7 @@ function CashAccountForm({ target, onClose, onSaved }: CashAccountFormProps): Re
       control={control}
       render={({ field }) => (
         <Form.Item
+          htmlFor={`cash-account-${field.name}`}
           label={label}
           required={options.required ?? false}
           validateStatus={errors[name] ? 'error' : undefined}
@@ -132,6 +133,7 @@ function CashAccountForm({ target, onClose, onSaved }: CashAccountFormProps): Re
         >
           <Input
             {...field}
+            id={`cash-account-${field.name}`}
             autoFocus={options.autoFocus ?? false}
             maxLength={options.maxLength ?? 120}
           />
@@ -165,12 +167,13 @@ function CashAccountForm({ target, onClose, onSaved }: CashAccountFormProps): Re
           control={control}
           render={({ field }) => (
             <Form.Item
+              htmlFor={`cash-account-${field.name}`}
               label="Hesap türü"
               required
               validateStatus={errors.type ? 'error' : undefined}
               help={errors.type?.message}
             >
-              <Select {...field} options={TYPE_OPTIONS} />
+              <Select {...field} id={`cash-account-${field.name}`} options={TYPE_OPTIONS} />
             </Form.Item>
           )}
         />

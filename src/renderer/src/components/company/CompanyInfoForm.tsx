@@ -110,12 +110,17 @@ export function CompanyInfoForm({
       control={control}
       render={({ field: f }) => (
         <Form.Item
+          htmlFor={`company-${f.name}`}
           label={label}
           required={options.required}
           validateStatus={errors[name] ? 'error' : undefined}
           help={errors[name]?.message}
         >
-          {options.area ? <Input.TextArea {...f} rows={2} /> : <Input {...f} autoComplete="off" />}
+          {options.area ? (
+            <Input.TextArea {...f} id={`company-${f.name}`} rows={2} />
+          ) : (
+            <Input {...f} id={`company-${f.name}`} autoComplete="off" />
+          )}
         </Form.Item>
       )}
     />

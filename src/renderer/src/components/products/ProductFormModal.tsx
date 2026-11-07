@@ -123,6 +123,7 @@ function ProductForm({ target, onClose, onSaved }: ProductFormProps): React.JSX.
       control={control}
       render={({ field }) => (
         <Form.Item
+          htmlFor={`product-${field.name}`}
           label={label}
           required={options.required ?? false}
           validateStatus={errors[name] ? 'error' : undefined}
@@ -130,6 +131,7 @@ function ProductForm({ target, onClose, onSaved }: ProductFormProps): React.JSX.
         >
           <Input
             {...field}
+            id={`product-${field.name}`}
             value={String(field.value)}
             autoFocus={options.autoFocus ?? false}
             maxLength={options.maxLength ?? 120}
@@ -171,12 +173,17 @@ function ProductForm({ target, onClose, onSaved }: ProductFormProps): React.JSX.
           control={control}
           render={({ field }) => (
             <Form.Item
+              htmlFor={`product-${field.name}`}
               label="Birim"
               required
               validateStatus={errors.unit ? 'error' : undefined}
               help={errors.unit?.message}
             >
-              <Select {...field} options={unitOptions(defaultValues.unit)} />
+              <Select
+                {...field}
+                id={`product-${field.name}`}
+                options={unitOptions(defaultValues.unit)}
+              />
             </Form.Item>
           )}
         />
@@ -185,12 +192,13 @@ function ProductForm({ target, onClose, onSaved }: ProductFormProps): React.JSX.
           control={control}
           render={({ field }) => (
             <Form.Item
+              htmlFor={`product-${field.name}`}
               label="KDV oranı"
               required
               validateStatus={errors.vatRate ? 'error' : undefined}
               help={errors.vatRate?.message}
             >
-              <Select {...field} options={VAT_OPTIONS} />
+              <Select {...field} id={`product-${field.name}`} options={VAT_OPTIONS} />
             </Form.Item>
           )}
         />

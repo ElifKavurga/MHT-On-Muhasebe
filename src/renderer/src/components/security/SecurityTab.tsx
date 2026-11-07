@@ -58,12 +58,13 @@ function PasswordForm(): React.JSX.Element {
       control={control}
       render={({ field: f }) => (
         <Form.Item
+          htmlFor={`security-${f.name}`}
           label={label}
           required
           validateStatus={errors[name] ? 'error' : undefined}
           help={errors[name]?.message}
         >
-          <Input.Password {...f} autoComplete={autoComplete} />
+          <Input.Password {...f} id={`security-${f.name}`} autoComplete={autoComplete} />
         </Form.Item>
       )}
     />

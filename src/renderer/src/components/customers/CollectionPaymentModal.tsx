@@ -178,6 +178,7 @@ function CollectionPaymentForm({ target, onClose, onSaved }: FormProps): React.J
         control={control}
         render={({ field }) => (
           <Form.Item
+            htmlFor={`party-payment-${field.name}`}
             label="Kasa/banka hesabı"
             required
             validateStatus={errors.cashAccountId ? 'error' : undefined}
@@ -185,6 +186,7 @@ function CollectionPaymentForm({ target, onClose, onSaved }: FormProps): React.J
           >
             <Select
               {...field}
+              id={`party-payment-${field.name}`}
               autoFocus
               placeholder="Hesap seçin"
               options={options}
@@ -198,6 +200,7 @@ function CollectionPaymentForm({ target, onClose, onSaved }: FormProps): React.J
         control={control}
         render={({ field }) => (
           <Form.Item
+            htmlFor={`party-payment-${field.name}`}
             label={amountLabel(kind)}
             required
             validateStatus={errors.amount ? 'error' : undefined}
@@ -205,6 +208,7 @@ function CollectionPaymentForm({ target, onClose, onSaved }: FormProps): React.J
           >
             <Input
               {...field}
+              id={`party-payment-${field.name}`}
               suffix="₺"
               inputMode="decimal"
               maxLength={20}
@@ -218,11 +222,12 @@ function CollectionPaymentForm({ target, onClose, onSaved }: FormProps): React.J
         control={control}
         render={({ field }) => (
           <Form.Item
+            htmlFor={`party-payment-${field.name}`}
             label="Açıklama"
             validateStatus={errors.description ? 'error' : undefined}
             help={errors.description?.message}
           >
-            <Input {...field} maxLength={300} />
+            <Input {...field} id={`party-payment-${field.name}`} maxLength={300} />
           </Form.Item>
         )}
       />

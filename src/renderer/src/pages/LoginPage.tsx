@@ -92,11 +92,17 @@ export function LoginPage({ onLoggedIn }: LoginPageProps): React.JSX.Element {
                   control={control}
                   render={({ field }) => (
                     <Form.Item
+                      htmlFor={`login-${field.name}`}
                       label="Kullanıcı adı"
                       validateStatus={errors.username ? 'error' : undefined}
                       help={errors.username?.message}
                     >
-                      <Input {...field} autoFocus autoComplete="username" />
+                      <Input
+                        {...field}
+                        id={`login-${field.name}`}
+                        autoFocus
+                        autoComplete="username"
+                      />
                     </Form.Item>
                   )}
                 />
@@ -105,11 +111,16 @@ export function LoginPage({ onLoggedIn }: LoginPageProps): React.JSX.Element {
                   control={control}
                   render={({ field }) => (
                     <Form.Item
+                      htmlFor={`login-${field.name}`}
                       label="Parola"
                       validateStatus={errors.password ? 'error' : undefined}
                       help={errors.password?.message}
                     >
-                      <Input.Password {...field} autoComplete="current-password" />
+                      <Input.Password
+                        {...field}
+                        id={`login-${field.name}`}
+                        autoComplete="current-password"
+                      />
                     </Form.Item>
                   )}
                 />
