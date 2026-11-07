@@ -236,7 +236,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [ ] 1.5 Rakamların hareket kayıtlarıyla tutarlılık testi
 
 ### S6-A2 Raporlar sayfası
-- [ ] 2.1 Tarih aralığı seçici
+- [x] 2.1 Tarih aralığı seçici (bu ay, bu yıl, özel aralık — Raporlar sayfası)
 - [x] 2.2 Gelir, gider, kâr, nakit sorguları
 - [x] 2.3 Rapor ekranı ve Excel/CSV çıktısı
 - [x] 2.4 Testler

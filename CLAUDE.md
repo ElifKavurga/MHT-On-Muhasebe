@@ -85,5 +85,5 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 3 tüm modülleriyle tamamlandı. Sıradaki: Sprint 4 (S4-A1 Dashboard ve Raporlama Modülü).
+S4-A1.2 Kar/Zarar Raporu tamamlandı. Sıradaki: S4-A2 (Yıl Sonu Kapanış ve Devir İşlemleri).
 (Her adım bitince bu satırı güncelle.)

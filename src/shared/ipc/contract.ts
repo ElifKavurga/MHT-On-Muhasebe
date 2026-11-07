@@ -54,6 +54,7 @@ import {
   cashMovementListResponseSchema,
   cashMovementRecordSchema
 } from '../schemas/cash-movement'
+import { profitLossReportSchema, profitLossRequestSchema } from '../schemas/report'
 import { dashboardSummarySchema, recentActivitiesSchema } from '../schemas/dashboard'
 import { authStatusSchema, loginRequestSchema, sessionInfoSchema } from '../schemas/auth'
 import { companyInfoSchema } from '../schemas/company'
@@ -185,6 +186,10 @@ export const ipcContract = {
   'account-movement:list': {
     request: accountMovementListRequestSchema,
     response: accountMovementListResponseSchema
+  },
+  'report:get-profit-loss': {
+    request: profitLossRequestSchema,
+    response: profitLossReportSchema
   },
   'dashboard:get-summary': { request: z.undefined(), response: dashboardSummarySchema },
   'dashboard:get-recent-activities': { request: z.undefined(), response: recentActivitiesSchema },

@@ -68,6 +68,9 @@ export interface Api {
     readonly updateDraft: Call<'invoice:update-draft'>
     readonly cancel: Call<'invoice:cancel'>
   }
+  readonly report: {
+    readonly getProfitLoss: Call<'report:get-profit-loss'>
+  }
   readonly dashboard: {
     readonly getSummary: Call<'dashboard:get-summary'>
     readonly getRecentActivities: Call<'dashboard:get-recent-activities'>
