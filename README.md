@@ -59,7 +59,7 @@ npm install
 | `npm run format`       | Prettier ile biçimlendirir                       |
 | `npm run format:check` | Biçimlendirmeyi denetler, dosya değiştirmez      |
 
-`npm test` (Vitest) ve `npm run dist` (Windows kurulum dosyası, `release/` altına) tanımlıdır. `npm run test:e2e` (Playwright) ilgili alt adımda eklenecek.
+`npm test` (Vitest) ve `npm run dist` (Windows kurulum dosyası, `release/` altına) tanımlıdır. `npm run test:e2e` (Playwright, Electron uçtan uca) vize senaryosunu geçici bir veri klasörüyle çalıştırır; gerçek veriye dokunmaz. Demo verisi için uygulamayı `MHT_ENABLE_DEMO_SEED=1` ile açıp boş veritabanında `window.api.demo.seedData()` çağrılır; dolu veritabanına yüklenmez.
 
 Bir değişikliği bitirmeden önce `npm run lint` ve `npm run typecheck` temiz olmalıdır.
 

@@ -217,6 +217,17 @@ export const ipcContract = {
     request: profitLossRequestSchema,
     response: profitLossReportSchema
   },
+  'demo:seed-data': {
+    request: z.undefined(),
+    response: z.object({
+      accountParties: z.number().int(),
+      products: z.number().int(),
+      cashAccounts: z.number().int(),
+      issuedInvoices: z.number().int(),
+      draftInvoices: z.number().int(),
+      cashMovements: z.number().int()
+    })
+  },
   'dashboard:get-summary': { request: z.undefined(), response: dashboardSummarySchema },
   'dashboard:get-recent-activities': { request: z.undefined(), response: recentActivitiesSchema },
   'stock-movement:list': {

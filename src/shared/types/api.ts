@@ -72,6 +72,9 @@ export interface Api {
   readonly report: {
     readonly getProfitLoss: Call<'report:get-profit-loss'>
   }
+  readonly demo: {
+    readonly seedData: Call<'demo:seed-data'>
+  }
   readonly dashboard: {
     readonly getSummary: Call<'dashboard:get-summary'>
     readonly getRecentActivities: Call<'dashboard:get-recent-activities'>

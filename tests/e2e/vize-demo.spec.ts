@@ -1,0 +1,223 @@
+import {
+  _electron as electron,
+  expect,
+  test,
+  type ElectronApplication,
+  type Locator,
+  type Page
+} from '@playwright/test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+/**
+ * Vize demo senaryosu: kurulum -> giriş -> müşteri -> ürün -> alış faturası (stok girişi) ->
+ * satış faturası (stok çıkışı) -> tahsilat -> ekstre ve rapor. Her adım gerçek arayüzden yapılır.
+ */
+
+const USERNAME = 'demo'
+const PASSWORD = 'Demo-Parola-2026'
+
+let app: ElectronApplication
+let page: Page
+let userDataDir: string
+
+function cleanEnv(): Record<string, string> {
+  const env: Record<string, string> = {}
+  for (const [key, value] of Object.entries(process.env)) {
+    // Bu değişken tanımlıysa Electron uygulamayı düz Node gibi başlatır.
+    if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value
+  }
+  return env
+}
+
+/** Etiket metnine göre form satırı; Ant Design etiketleri girdiye bağlamadığı için etiketten bulunur. */
+function formItem(label: string): Locator {
+  return page.locator('.ant-form-item').filter({ has: page.locator(`label[title="${label}"]`) })
+}
+
+async function fillField(label: string, value: string): Promise<void> {
+  await formItem(label).locator('input, textarea').first().fill(value)
+}
+
+/** Açık Ant Design listesinden metne göre seçenek seçer. */
+async function chooseOption(text: string): Promise<void> {
+  await page
+    .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
+    .getByText(text, { exact: false })
+    .first()
+    .click()
+}
+
+async function selectField(label: string, option: string): Promise<void> {
+  await formItem(label).locator('.ant-select').click()
+  await chooseOption(option)
+}
+
+/** `aria-label` taşıyan seçim kutusu (fatura satırı ve cari seçimi). */
+async function selectByAria(trigger: Locator, option: string): Promise<void> {
+  await trigger.click()
+  await chooseOption(option)
+}
+
+async function goTo(label: string): Promise<void> {
+  await page.getByRole('menuitem', { name: label }).click()
+}
+
+test.beforeAll(async () => {
+  userDataDir = mkdtempSync(join(tmpdir(), 'mht-e2e-'))
+  app = await electron.launch({
+    args: ['.', `--user-data-dir=${userDataDir}`],
+    env: cleanEnv()
+  })
+  page = await app.firstWindow()
+  if (process.env['E2E_DEBUG']) {
+    app.process().stdout?.on('data', (d: Buffer) => process.stdout.write(`[main] ${d.toString()}`))
+    app.process().stderr?.on('data', (d: Buffer) => process.stdout.write(`[main!] ${d.toString()}`))
+    page.on('console', (m) =>
+      process.stdout.write(`[page] ${m.text()}
+`)
+    )
+    page.on('pageerror', (e) =>
+      process.stdout.write(`[pageerror] ${e.message}
+`)
+    )
+  }
+  await page.waitForLoadState('domcontentloaded')
+})
+
+test.afterAll(async () => {
+  await app.close()
+  rmSync(userDataDir, { recursive: true, force: true })
+})
+
+test('vize demo senaryosu', async () => {
+  await test.step('ilk kurulum: firma bilgisi, kullanıcı ve kurtarma kodu', async () => {
+    await fillField('Unvan', 'Demo Ticaret Ltd.')
+    await page.getByRole('button', { name: 'Kaydet ve devam et' }).click()
+
+    await fillField('Kullanıcı adı', USERNAME)
+    await fillField('Parola', PASSWORD)
+    await fillField('Parola tekrarı', PASSWORD)
+    await page.getByRole('button', { name: 'Hesabı oluştur' }).click()
+
+    await expect(page.getByTestId('recovery-code')).toBeVisible()
+    await page.getByText('Kurtarma kodunu kaydettim').click()
+    await page.getByRole('button', { name: 'Giriş ekranına git' }).click()
+  })
+
+  await test.step('giriş', async () => {
+    await fillField('Kullanıcı adı', USERNAME)
+    await fillField('Parola', PASSWORD)
+    await page.getByRole('button', { name: 'Giriş yap' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Cariler' })).toBeVisible()
+  })
+
+  await test.step('kasa hesabı ekleme', async () => {
+    await goTo('Kasa/banka')
+    await page.getByRole('button', { name: /Yeni kasa\/banka/ }).click()
+    await fillField('Hesap adı', 'Merkez TL Kasası')
+    await page.getByRole('button', { name: /^Kaydet/ }).click()
+    await expect(page.getByText('Merkez TL Kasası')).toBeVisible()
+  })
+
+  await test.step('müşteri ve tedarikçi ekleme', async () => {
+    await goTo('Cariler')
+    await page.getByRole('button', { name: 'Yeni cari' }).click()
+    await fillField('Ad', 'Ahmet Yılmaz - Teknoloji A.Ş.')
+    await page.getByRole('button', { name: /^Kaydet/ }).click()
+    await expect(page.getByText('Ahmet Yılmaz - Teknoloji A.Ş.')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Yeni cari' }).click()
+    await fillField('Ad', 'Toptan Elektronik Sanayi A.Ş.')
+    await selectField('Cari türü', 'Tedarikçi')
+    await page.getByRole('button', { name: /^Kaydet/ }).click()
+    await expect(page.getByText('Toptan Elektronik Sanayi A.Ş.')).toBeVisible()
+  })
+
+  await test.step('ürün ekleme', async () => {
+    await goTo('Ürün/stok')
+    await page.getByRole('button', { name: /Yeni ürün/ }).click()
+    await fillField('Ürün adı', 'Kablosuz Fare')
+    await fillField('Alış fiyatı', '400,00')
+    await fillField('Satış fiyatı', '650,00')
+    await page.getByRole('button', { name: /^Kaydet/ }).click()
+    await expect(page.getByText('Kablosuz Fare')).toBeVisible()
+  })
+
+  await test.step('alış faturası: stok girişi', async () => {
+    await goTo('Faturalar')
+    await page
+      .locator('main')
+      .getByRole('button', { name: /Yeni fatura/ })
+      .click()
+    await selectField('Fatura türü', 'Alış')
+    await selectByAria(page.getByLabel('Cari', { exact: true }), 'Toptan Elektronik')
+    await selectByAria(page.getByLabel('Ürün', { exact: true }).first(), 'Kablosuz Fare')
+    await page.getByLabel('Miktar').first().fill('20')
+    await page.getByLabel('Birim fiyat').first().fill('400,00')
+    await page.getByRole('button', { name: /Kaydet ve onayla/ }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page.getByRole('row', { name: /Toptan Elektronik/ })).toContainText('Alış')
+  })
+
+  await test.step('satış faturası: stok çıkışı', async () => {
+    await page
+      .locator('main')
+      .getByRole('button', { name: /Yeni fatura/ })
+      .click()
+    await selectByAria(page.getByLabel('Cari', { exact: true }), 'Ahmet Yılmaz')
+    await selectByAria(page.getByLabel('Ürün', { exact: true }).first(), 'Kablosuz Fare')
+    await page.getByLabel('Miktar').first().fill('5')
+    await page.getByLabel('Birim fiyat').first().fill('650,00')
+    await page.getByRole('button', { name: /Kaydet ve onayla/ }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page.getByRole('row', { name: /Ahmet Yılmaz/ })).toContainText('Satış')
+  })
+
+  await test.step('stok kontrolü: 20 giriş - 5 çıkış = 15', async () => {
+    await goTo('Ürün/stok')
+    // Sütunlar: kod, barkod, ad, birim, KDV, alış, satış, stok.
+    await expect(
+      page
+        .getByRole('row', { name: /Kablosuz Fare/ })
+        .getByRole('cell')
+        .nth(7)
+    ).toHaveText('15')
+  })
+
+  await test.step('tahsilat alma', async () => {
+    await goTo('Cariler')
+    await page
+      .getByRole('row', { name: /Ahmet Yılmaz/ })
+      .getByRole('button', { name: 'Tahsilat al' })
+      .click()
+    await selectField('Kasa/banka hesabı', 'Merkez TL Kasası')
+    await fillField('Tahsil edilen tutar', '1.000,00')
+    await page.getByRole('button', { name: /^Kaydet/ }).click()
+    await expect(page.getByText('Tahsilat kaydedildi')).toBeVisible()
+  })
+
+  await test.step('cari detayı ve ekstre', async () => {
+    await page
+      .getByRole('row', { name: /Ahmet Yılmaz/ })
+      .getByRole('button', { name: 'Detay' })
+      .click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText('Net bakiye')).toBeVisible()
+    // Satış 5 x 650 + %20 KDV = 3.900,00; tahsilat 1.000,00; kalan 2.900,00 borç.
+    await expect(dialog.getByText('2.900,00 ₺ borç')).toBeVisible()
+    await dialog.getByRole('tab', { name: 'Son hareketler' }).click()
+    await expect(dialog.getByText('Tahsilat').first()).toBeVisible()
+    await page.keyboard.press('Escape')
+  })
+
+  await test.step('rapor: bu yıl kar/zarar', async () => {
+    await goTo('Raporlar')
+    await page.getByText('Bu yıl', { exact: true }).click()
+    await page.getByRole('button', { name: 'Raporla' }).click()
+    await expect(page.getByText('Net satışlar')).toBeVisible()
+    await expect(page.getByText('3.900,00 ₺').first()).toBeVisible()
+    await expect(page.getByText('Toplam tahsilat')).toBeVisible()
+  })
+})

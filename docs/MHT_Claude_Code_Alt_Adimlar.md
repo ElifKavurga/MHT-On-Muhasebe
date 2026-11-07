@@ -168,9 +168,9 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 3.4 Ekstre toplamı = cari bakiye testi
 
 ### S4-A4 Vize demo senaryosu
-- [ ] 4.1 Örnek veri betiği (müşteri, ürün, kasa)
-- [x] 4.2 Playwright (Electron) ile vize senaryosu uçtan uca testi
-- [ ] 4.3 Senaryoyu elle de oynayıp eksikleri listele
+- [x] 4.1 Örnek veri betiği (müşteri, ürün, kasa) — `demo:seed-data` (yalnızca `MHT_ENABLE_DEMO_SEED=1` ve boş veritabanında)
+- [x] 4.2 Playwright (Electron) ile vize senaryosu uçtan uca testi — `tests/e2e/vize-demo.spec.ts`, `npm run test:e2e`
+- [ ] 4.3 Senaryoyu elle de oynayıp eksikleri listele — elle oynanmadı; otomatik senaryodan çıkan not: form etiketleri girdilere bağlı değil (erişilebilirlik, ekran okuyucu ve `getByLabel`)
 
 ### S4-A5 Düzeltme ve vize paketi
 - [ ] 5.1 Hata düzeltme listesi

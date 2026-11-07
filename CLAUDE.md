@@ -77,13 +77,13 @@ Tanımlı (ayrıntı `README.md`'de):
 - `npm run format` / `npm run format:check` — Prettier
 - `npm test` — Vitest
 
-Henüz tanımlı değil (ilgili alt adımda eklenecek):
+Ayrıca:
 
-- `npm run test:e2e` — Playwright
+- `npm run test:e2e` — Playwright (Electron uçtan uca; önce derler, geçici veri klasörüyle açar)
 
 Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ikili dosyası inmediyse `node node_modules/electron/install.js` (bkz. README, Teknik notlar).
 
 ## Güncel durum
 
-S4-A3 Cari detay ekranı tamamlandı. Sıradaki: S4-A4 (Vize Demo Senaryosu ve Örnek Veri Betiği).
+S4-A4 örnek veri betiği (4.1) ve Playwright vize senaryosu (4.2) tamamlandı; 4.3 (elle oynama ve eksik listesi) açık. Sıradaki: S4-A5 (Düzeltme ve vize paketi).
 (Her adım bitince bu satırı güncelle.)

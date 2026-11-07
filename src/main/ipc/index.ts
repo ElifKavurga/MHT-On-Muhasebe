@@ -10,6 +10,7 @@ import { AuthService } from '../services/auth-service'
 import { CompanyService } from '../services/company-service'
 import { CashAccountService } from '../services/cash-account-service'
 import { ReportService } from '../services/report-service'
+import { DemoService } from '../services/demo-service'
 import { DashboardService } from '../services/dashboard-service'
 import { InvoicePaymentService } from '../services/invoice-payment-service'
 import { InvoiceService } from '../services/invoice-service'
@@ -44,6 +45,7 @@ export function registerIpcHandlers(db: Database.Database): void {
   const accountMovements = new AccountMovementService(db, session)
   const cashMovements = new CashMovementService(db, session)
   const dashboard = new DashboardService(db, session)
+  const demo = new DemoService(db, session)
   const invoicePayments = new InvoicePaymentService(db, session)
   const reports = new ReportService(db, session)
 
@@ -98,6 +100,7 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('cash-movement:transfer', (request) => cashMovements.transferBetweenAccounts(request))
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
   handleIpc('report:get-profit-loss', (request) => reports.getProfitLossReport(request))
+  handleIpc('demo:seed-data', () => demo.seedData())
   handleIpc('dashboard:get-summary', () => dashboard.getSummaryStats())
   handleIpc('dashboard:get-recent-activities', () => dashboard.getRecentActivities())
 }
