@@ -1,22 +1,31 @@
 import { BankOutlined, FileTextOutlined, InboxOutlined, TeamOutlined } from '@ant-design/icons'
-import { Button, Space, Tag, Typography } from 'antd'
-import type { ReactNode } from 'react'
+import { Button, Space, Table, Tag, Typography } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { AppPanelCard } from '@renderer/components/AppPanelCard'
 import { PanelSurface } from '@renderer/components/PanelSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
-import type { PageProps } from './registry'
+import { ErrorState } from '@renderer/components/common/ErrorState'
+import { LoadingState } from '@renderer/components/common/LoadingState'
+import { MONEY_COLUMN } from '@renderer/utils/table'
+import type { DashboardSummary, RecentActivity } from '@shared/schemas/dashboard'
 import { formatTL } from '@shared/utils/currency'
+import { formatDate } from '@shared/utils/date'
+import type { PageProps } from './registry'
 import { FlatBarChart } from './dashboard/FlatBarChart'
 import './dashboard/dashboard.css'
 import {
+  ACTIVITY_LABELS,
+  ACTIVITY_TAG_COLOR,
+  type LoadState,
   SAMPLE_CASHFLOW_CHART,
-  SAMPLE_KPIS,
-  SAMPLE_RECENT_ACTIVITIES,
   SAMPLE_SALES_CHART,
   SAMPLE_UPCOMING_DUES,
   dueLabel,
   dueTone,
-  kpiValueText
+  kpiValueText,
+  loadRecentActivities,
+  loadSummary
 } from './dashboard/dashboard-model'
 import { QUICK_ACTIONS, type QuickActionKey } from './dashboard/quick-actions'
 
@@ -29,8 +38,85 @@ const ACTION_ICONS: Record<QuickActionKey, ReactNode> = {
 
 const DUE_TAG_COLOR = { overdue: 'error', soon: 'warning', later: 'default' } as const
 
-/** Özet (ana sayfa) iskeleti: KPI kartları, grafikler, listeler. Değerler örnektir; gerçek veri Sprint 6'da bağlanır. */
+const ACTIVITY_COLUMNS: ColumnsType<RecentActivity> = [
+  {
+    title: 'İşlem türü',
+    dataIndex: 'kind',
+    width: 140,
+    render: (kind: RecentActivity['kind']) => (
+      <Tag color={ACTIVITY_TAG_COLOR[kind]}>{ACTIVITY_LABELS[kind]}</Tag>
+    )
+  },
+  { title: 'Tarih', dataIndex: 'date', width: 110, render: (v: string) => formatDate(v) },
+  { title: 'Cari / hesap', dataIndex: 'partyName' },
+  {
+    title: 'Tutar',
+    dataIndex: 'amount',
+    width: 150,
+    ...MONEY_COLUMN,
+    render: (v: number) => formatTL(v)
+  }
+]
+
+const LOADING: { status: 'loading' } = { status: 'loading' }
+
+interface KpiCardProps {
+  label: string
+  hint: string
+  lines: readonly string[]
+}
+
+function KpiCard({ label, hint, lines }: KpiCardProps): React.JSX.Element {
+  return (
+    <AppPanelCard size="small">
+      <Typography.Text type="secondary">{label}</Typography.Text>
+      {lines.map((line) => (
+        <div key={line} className="mht-kpi-value">
+          {line}
+        </div>
+      ))}
+      <Typography.Text type="secondary" className="mht-kpi-hint">
+        {hint}
+      </Typography.Text>
+    </AppPanelCard>
+  )
+}
+
+/** Özet (ana sayfa): KPI kartları ve son işlemler gerçek veridir; grafikler ve vadeler örnektir (Sprint 6). */
 export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
+  const [reloadKey, setReloadKey] = useState(0)
+  const [summaryLoaded, setSummaryLoaded] = useState<{
+    key: number
+    state: LoadState<DashboardSummary>
+  } | null>(null)
+  const [activitiesLoaded, setActivitiesLoaded] = useState<{
+    key: number
+    state: LoadState<RecentActivity[]>
+  } | null>(null)
+
+  // Yükleniyor durumu türetilir: yanıtın anahtarı güncel istekle uyuşmuyorsa veri henüz gelmemiştir.
+  const summary: LoadState<DashboardSummary> =
+    summaryLoaded?.key === reloadKey ? summaryLoaded.state : LOADING
+  const activities: LoadState<RecentActivity[]> =
+    activitiesLoaded?.key === reloadKey ? activitiesLoaded.state : LOADING
+
+  useEffect(() => {
+    let cancelled = false
+    void loadSummary(window.api.dashboard).then((state) => {
+      if (!cancelled) setSummaryLoaded({ key: reloadKey, state })
+    })
+    void loadRecentActivities(window.api.dashboard).then((state) => {
+      if (!cancelled) setActivitiesLoaded({ key: reloadKey, state })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [reloadKey])
+
+  const reload = useCallback(() => {
+    setReloadKey((n) => n + 1)
+  }, [])
+
   return (
     <PanelSurface>
       <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
@@ -38,7 +124,6 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
           <Typography.Title level={4} style={{ margin: 0 }}>
             Özet
           </Typography.Title>
-          <Tag>Örnek veri</Tag>
         </div>
 
         <section aria-label="Hızlı işlemler" className="mht-dash-actions">
@@ -57,47 +142,70 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
         </section>
 
         <section aria-label="Özet göstergeler" className="mht-dash-kpis">
-          {SAMPLE_KPIS.map((kpi) => (
-            <AppPanelCard key={kpi.key} size="small">
-              <Typography.Text type="secondary">{kpi.label}</Typography.Text>
-              <div className="mht-kpi-value">{kpiValueText(kpi.cents)}</div>
-              <Typography.Text type="secondary" className="mht-kpi-hint">
-                {kpi.hint}
-              </Typography.Text>
-            </AppPanelCard>
-          ))}
+          {summary.status === 'loading' ? (
+            <LoadingState message="Özet göstergeler yükleniyor" />
+          ) : summary.status === 'error' ? (
+            <ErrorState message={summary.message} hint="Tekrar deneyin" onRetry={reload} />
+          ) : (
+            <>
+              <KpiCard
+                label="Toplam satış"
+                hint="Onaylı satış faturaları"
+                lines={[kpiValueText(summary.data.totalSales)]}
+              />
+              <KpiCard
+                label="Toplam alış"
+                hint="Onaylı alış faturaları"
+                lines={[kpiValueText(summary.data.totalPurchases)]}
+              />
+              <KpiCard
+                label="Kasa/banka varlıkları"
+                hint="Tüm hesapların toplamı"
+                lines={[kpiValueText(summary.data.cashAssets)]}
+              />
+              <KpiCard
+                label="Alacak / borç durumu"
+                hint="Carilerin net bakiyeleri"
+                lines={[
+                  `Alacak ${kpiValueText(summary.data.totalReceivable)}`,
+                  `Borç ${kpiValueText(summary.data.totalPayable)}`
+                ]}
+              />
+            </>
+          )}
         </section>
 
         <section aria-label="Grafikler" className="mht-dash-row">
-          <AppPanelCard title="Aylık satış">
+          <AppPanelCard title="Aylık satış" extra={<Tag>Örnek veri</Tag>}>
             <FlatBarChart chart={SAMPLE_SALES_CHART} />
           </AppPanelCard>
-          <AppPanelCard title="Nakit akışı">
+          <AppPanelCard title="Nakit akışı" extra={<Tag>Örnek veri</Tag>}>
             <FlatBarChart chart={SAMPLE_CASHFLOW_CHART} />
           </AppPanelCard>
         </section>
 
         <section aria-label="Listeler" className="mht-dash-row">
           <AppPanelCard title="Son işlemler">
-            {SAMPLE_RECENT_ACTIVITIES.length === 0 ? (
+            {activities.status === 'loading' ? (
+              <LoadingState message="Son işlemler yükleniyor" />
+            ) : activities.status === 'error' ? (
+              <ErrorState message={activities.message} hint="Tekrar deneyin" onRetry={reload} />
+            ) : activities.data.length === 0 ? (
               <EmptyState
                 title="Henüz işlem bulunmuyor"
                 description="Fatura veya tahsilat girildikçe burada listelenir"
               />
             ) : (
-              <ul className="mht-dash-list">
-                {SAMPLE_RECENT_ACTIVITIES.map((a) => (
-                  <li key={a.id}>
-                    <span>
-                      {a.date} · {a.description}
-                    </span>
-                    <span className="mht-money">{formatTL(a.cents)}</span>
-                  </li>
-                ))}
-              </ul>
+              <Table<RecentActivity>
+                size="small"
+                rowKey="key"
+                pagination={false}
+                columns={ACTIVITY_COLUMNS}
+                dataSource={activities.data}
+              />
             )}
           </AppPanelCard>
-          <AppPanelCard title="Yaklaşan vadeler">
+          <AppPanelCard title="Yaklaşan vadeler" extra={<Tag>Örnek veri</Tag>}>
             {SAMPLE_UPCOMING_DUES.length === 0 ? (
               <EmptyState title="Yaklaşan vade bulunmuyor" />
             ) : (

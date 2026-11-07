@@ -92,6 +92,10 @@ export const api: Api = Object.freeze({
   accountMovement: Object.freeze({
     list: (request: IpcRequest<'account-movement:list'>) => invoke('account-movement:list', request)
   }),
+  dashboard: Object.freeze({
+    getSummary: () => invoke('dashboard:get-summary'),
+    getRecentActivities: () => invoke('dashboard:get-recent-activities')
+  }),
   stockMovement: Object.freeze({
     list: (request: IpcRequest<'stock-movement:list'>) => invoke('stock-movement:list', request)
   })

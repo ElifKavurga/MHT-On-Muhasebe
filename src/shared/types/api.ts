@@ -68,6 +68,10 @@ export interface Api {
     readonly updateDraft: Call<'invoice:update-draft'>
     readonly cancel: Call<'invoice:cancel'>
   }
+  readonly dashboard: {
+    readonly getSummary: Call<'dashboard:get-summary'>
+    readonly getRecentActivities: Call<'dashboard:get-recent-activities'>
+  }
   readonly stockMovement: {
     readonly list: Call<'stock-movement:list'>
   }

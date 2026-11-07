@@ -54,6 +54,7 @@ import {
   cashMovementListResponseSchema,
   cashMovementRecordSchema
 } from '../schemas/cash-movement'
+import { dashboardSummarySchema, recentActivitiesSchema } from '../schemas/dashboard'
 import { authStatusSchema, loginRequestSchema, sessionInfoSchema } from '../schemas/auth'
 import { companyInfoSchema } from '../schemas/company'
 
@@ -185,6 +186,8 @@ export const ipcContract = {
     request: accountMovementListRequestSchema,
     response: accountMovementListResponseSchema
   },
+  'dashboard:get-summary': { request: z.undefined(), response: dashboardSummarySchema },
+  'dashboard:get-recent-activities': { request: z.undefined(), response: recentActivitiesSchema },
   'stock-movement:list': {
     request: stockMovementListRequestSchema,
     response: stockMovementListResponseSchema

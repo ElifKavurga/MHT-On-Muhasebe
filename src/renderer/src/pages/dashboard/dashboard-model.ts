@@ -1,31 +1,11 @@
+import type { IpcResult } from '@shared/types/ipc'
+import type { ActivityKind, DashboardSummary, RecentActivity } from '@shared/schemas/dashboard'
 import { formatTL } from '@shared/utils/currency'
 
 /**
- * Özet ekranı iskeletinin örnek verisi. Tutarlar tam sayı kuruştur; gerçek veriler
- * Sprint 6'da bağlanır ve bu dosyadaki sabitler kalkar.
+ * Özet ekranı modeli. Tutarlar tam sayı kuruştur. KPI ve son işlemler gerçek veridir;
+ * grafikler ve yaklaşan vadeler örnek veridir (Sprint 6'da bağlanır).
  */
-
-export type KpiKey = 'alacak' | 'borc' | 'kasa-banka' | 'ciro'
-
-export interface KpiDefinition {
-  key: KpiKey
-  label: string
-  /** Kuruş cinsinden örnek tutar; `null` boş durumdur. */
-  cents: number | null
-  hint: string
-}
-
-export const SAMPLE_KPIS: readonly KpiDefinition[] = [
-  { key: 'alacak', label: 'Toplam alacak', cents: 18_450_000, hint: 'Tahsil edilmemiş satışlar' },
-  { key: 'borc', label: 'Toplam borç', cents: 7_262_550, hint: 'Ödenmemiş alışlar' },
-  {
-    key: 'kasa-banka',
-    label: 'Kasa/banka mevcudu',
-    cents: 4_215_075,
-    hint: 'Tüm hesapların toplamı'
-  },
-  { key: 'ciro', label: 'Dönem cirosu', cents: 32_980_000, hint: 'Bu ayın satışları' }
-]
 
 export const EMPTY_KPI_TEXT = '—'
 
@@ -100,15 +80,57 @@ export function chartSummary(chart: ChartDefinition): string {
     .join('. ')
 }
 
-export interface RecentActivity {
-  id: string
-  date: string
-  description: string
-  cents: number
+export const SUMMARY_ERROR_MESSAGE = 'Özet göstergeler yüklenemedi'
+export const ACTIVITIES_ERROR_MESSAGE = 'Son işlemler yüklenemedi'
+
+export type LoadState<T> =
+  { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: T }
+
+interface DashboardApi {
+  getSummary: () => Promise<IpcResult<DashboardSummary>>
+  getRecentActivities: () => Promise<IpcResult<{ items: RecentActivity[] }>>
 }
 
-/** Boş: son işlemler gerçek veri bağlanana kadar boş durumu gösterir. */
-export const SAMPLE_RECENT_ACTIVITIES: readonly RecentActivity[] = []
+/** IPC yanıtını ekran durumuna çevirir; özel durum veya başarısız yanıt hata durumudur. */
+async function toState<T>(
+  call: () => Promise<IpcResult<T>>,
+  fallback: string
+): Promise<LoadState<T>> {
+  try {
+    const result = await call()
+    return result.ok
+      ? { status: 'ready', data: result.data }
+      : { status: 'error', message: result.message }
+  } catch {
+    return { status: 'error', message: fallback }
+  }
+}
+
+export function loadSummary(api: DashboardApi): Promise<LoadState<DashboardSummary>> {
+  return toState(() => api.getSummary(), SUMMARY_ERROR_MESSAGE)
+}
+
+export function loadRecentActivities(api: DashboardApi): Promise<LoadState<RecentActivity[]>> {
+  return toState(async () => {
+    const result = await api.getRecentActivities()
+    return result.ok ? { ok: true as const, data: result.data.items } : result
+  }, ACTIVITIES_ERROR_MESSAGE)
+}
+
+export const ACTIVITY_LABELS: Record<ActivityKind, string> = {
+  SALES_INVOICE: 'Satış faturası',
+  PURCHASE_INVOICE: 'Alış faturası',
+  COLLECTION: 'Tahsilat',
+  PAYMENT: 'Ödeme'
+}
+
+/** Yön ayrımı için nötr tonlar; yeşil/turuncu/kırmızı yalnızca durum içindir. */
+export const ACTIVITY_TAG_COLOR: Record<ActivityKind, string> = {
+  SALES_INVOICE: 'blue',
+  COLLECTION: 'geekblue',
+  PURCHASE_INVOICE: 'default',
+  PAYMENT: 'default'
+}
 
 export type DueTone = 'overdue' | 'soon' | 'later'
 
