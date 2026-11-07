@@ -9,6 +9,7 @@ import {
   CollectionPaymentModal,
   type CollectionPaymentTarget
 } from '@renderer/components/customers/CollectionPaymentModal'
+import { CustomerDetailModal } from '@renderer/components/customers/CustomerDetailModal'
 import { CustomerStatementModal } from '@renderer/components/customers/CustomerStatementModal'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -40,6 +41,7 @@ export function CustomersPage(): React.JSX.Element {
   const [reloadKey, setReloadKey] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
   const [formTarget, setFormTarget] = useState<CustomerFormMode | null>(null)
+  const [detailOf, setDetailOf] = useState<AccountPartyRecord | null>(null)
   const [statementOf, setStatementOf] = useState<AccountPartyRecord | null>(null)
   const [cashTarget, setCashTarget] = useState<CollectionPaymentTarget | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
@@ -127,9 +129,18 @@ export function CustomersPage(): React.JSX.Element {
     {
       title: 'İşlemler',
       key: 'actions',
-      width: 390,
+      width: 440,
       render: (_: unknown, record) => (
         <Space size="small">
+          <Button
+            size="small"
+            type="link"
+            onClick={() => {
+              setDetailOf(record)
+            }}
+          >
+            Detay
+          </Button>
           <Button
             size="small"
             type="link"
@@ -303,6 +314,12 @@ export function CustomersPage(): React.JSX.Element {
   return (
     <TableSurface>
       {messageHolder}
+      <CustomerDetailModal
+        party={detailOf}
+        onClose={() => {
+          setDetailOf(null)
+        }}
+      />
       <CustomerStatementModal
         party={statementOf}
         onClose={() => {

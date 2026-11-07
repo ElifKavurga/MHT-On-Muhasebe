@@ -51,7 +51,9 @@ export const api: Api = Object.freeze({
     update: (request: IpcRequest<'account-party:update'>) =>
       invoke('account-party:update', request),
     archive: (request: IpcRequest<'account-party:archive'>) =>
-      invoke('account-party:archive', request)
+      invoke('account-party:archive', request),
+    getDetail: (request: IpcRequest<'account-party:get-detail'>) =>
+      invoke('account-party:get-detail', request)
   }),
   product: Object.freeze({
     list: (request: IpcRequest<'product:list'>) => invoke('product:list', request),
@@ -81,6 +83,12 @@ export const api: Api = Object.freeze({
     updateDraft: (request: IpcRequest<'invoice:update-draft'>) =>
       invoke('invoice:update-draft', request),
     cancel: (request: IpcRequest<'invoice:cancel'>) => invoke('invoice:cancel', request)
+  }),
+  invoicePayment: Object.freeze({
+    create: (request: IpcRequest<'invoice-payment:create'>) =>
+      invoke('invoice-payment:create', request),
+    listByInvoice: (request: IpcRequest<'invoice-payment:list-by-invoice'>) =>
+      invoke('invoice-payment:list-by-invoice', request)
   }),
   cashMovement: Object.freeze({
     createCollection: (request: IpcRequest<'cash-movement:create-collection'>) =>

@@ -42,6 +42,7 @@ export interface Api {
     readonly create: Call<'account-party:create'>
     readonly update: Call<'account-party:update'>
     readonly archive: Call<'account-party:archive'>
+    readonly getDetail: Call<'account-party:get-detail'>
   }
   readonly product: {
     readonly list: Call<'product:list'>
@@ -80,6 +81,10 @@ export interface Api {
   }
   readonly accountMovement: {
     readonly list: Call<'account-movement:list'>
+  }
+  readonly invoicePayment: {
+    readonly create: Call<'invoice-payment:create'>
+    readonly listByInvoice: Call<'invoice-payment:list-by-invoice'>
   }
   readonly cashMovement: {
     readonly createCollection: Call<'cash-movement:create-collection'>

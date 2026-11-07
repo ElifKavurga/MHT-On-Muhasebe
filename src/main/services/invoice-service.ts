@@ -8,7 +8,6 @@ import {
   type InvoiceDraftUpdateInput,
   type InvoiceInput
 } from '@shared/schemas/invoice'
-import { allocateFifo } from '@shared/utils/invoice-remaining'
 import { computeInvoice, vatOf } from '@shared/utils/invoice-calc'
 import { INVOICE_TYPE_LABELS, type InvoiceType } from '@shared/types/invoice'
 import type { SessionStore } from '../auth/session-store'
@@ -447,8 +446,8 @@ export class InvoiceService {
   }
 
   /**
-   * Onaylı faturalara kalan (tahsil/ödenmemiş) tutarı yazar: carinin tahsilat (satış) veya ödeme
-   * (alış) toplamı, o carinin aynı türdeki onaylı faturalarına en eskiden başlayarak dağıtılır.
+   * Onaylı faturalara kalan (tahsil/ödenmemiş) tutarı yazar: faturaya doğrudan bağlı ödemeler
+   * düşülür, carinin bağlı olmayan tahsilat/ödeme toplamı kalanlara en eskiden başlayarak dağıtılır.
    * Taslak ve iptal edilmiş faturada `null` kalır.
    */
   private withRemaining<T extends { id: number; accountPartyId: number; status: string }>(
@@ -457,18 +456,7 @@ export class InvoiceService {
     const partyIds = [
       ...new Set(records.filter((r) => r.status === 'ISSUED').map((r) => r.accountPartyId))
     ]
-    const paid = new Map(
-      this.repo.paidTotals(partyIds).map((p) => [`${String(p.partyId)}:${p.type}`, p.paid])
-    )
-    const groups = new Map<string, { id: number; grandTotal: number }[]>()
-    for (const inv of this.repo.issuedForParties(partyIds)) {
-      const key = `${String(inv.partyId)}:${inv.type}`
-      groups.set(key, [...(groups.get(key) ?? []), { id: inv.id, grandTotal: inv.grandTotal }])
-    }
-    const remaining = new Map<number, number>()
-    for (const [key, invoices] of groups) {
-      for (const [id, left] of allocateFifo(invoices, paid.get(key) ?? 0)) remaining.set(id, left)
-    }
+    const remaining = this.repo.remainingByInvoice(partyIds)
     return records.map((r) => ({ ...r, remainingAmount: remaining.get(r.id) ?? null }))
   }
 }

@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { allocateFifo } from '@shared/utils/invoice-remaining'
 import type { InvoiceDetail, InvoiceListItem } from '@shared/schemas/invoice'
 import type { InvoiceStatus, InvoiceType, StockMovementType } from '@shared/types/invoice'
 
@@ -248,8 +249,8 @@ export class InvoiceRepository {
   }
 
   /**
-   * Carilerin toplam tahsilatı (satış tarafı) ve ödemesi (alış tarafı). Bu hareketler faturaya
-   * bağlı değildir; kalan tutar bu toplamlardan dağıtımla türetilir.
+   * Carilerin faturaya bağlı olmayan toplam tahsilatı (satış tarafı) ve ödemesi (alış tarafı).
+   * Faturaya doğrudan bağlı ödemeler (`Payment`) buraya girmez; kalan tutar hesabında ayrıca düşülür.
    */
   paidTotals(partyIds: number[]): { partyId: number; type: InvoiceType; paid: number }[] {
     if (partyIds.length === 0) return []
@@ -259,7 +260,8 @@ export class InvoiceRepository {
         `SELECT account_party_id AS partyId, movement_type AS kind,
            SUM(CASE movement_type WHEN 'COLLECTION' THEN credit_amount ELSE debit_amount END) AS paid
          FROM AccountMovement
-         WHERE movement_type IN ('COLLECTION', 'PAYMENT') AND account_party_id IN (${marks})
+         WHERE movement_type IN ('COLLECTION', 'PAYMENT') AND invoice_id IS NULL
+           AND account_party_id IN (${marks})
          GROUP BY account_party_id, movement_type`
       )
       .all(...partyIds) as { partyId: number; kind: 'COLLECTION' | 'PAYMENT'; paid: number }[]
@@ -268,6 +270,43 @@ export class InvoiceRepository {
       type: r.kind === 'COLLECTION' ? 'SALES' : 'PURCHASE',
       paid: r.paid
     }))
+  }
+
+  /**
+   * Onaylı faturaların kalan tutarı. Önce faturaya doğrudan bağlı ödemeler (`Payment`) düşülür;
+   * faturaya bağlı olmayan cari tahsilat/ödeme toplamı kalanlara en eskiden başlayarak dağıtılır.
+   */
+  remainingByInvoice(partyIds: number[]): Map<number, number> {
+    const paid = new Map(
+      this.paidTotals(partyIds).map((p) => [`${String(p.partyId)}:${p.type}`, p.paid])
+    )
+    const direct = this.directPaidByInvoice(partyIds)
+    const groups = new Map<string, { id: number; grandTotal: number }[]>()
+    for (const inv of this.issuedForParties(partyIds)) {
+      const key = `${String(inv.partyId)}:${inv.type}`
+      const open = Math.max(inv.grandTotal - (direct.get(inv.id) ?? 0), 0)
+      groups.set(key, [...(groups.get(key) ?? []), { id: inv.id, grandTotal: open }])
+    }
+    const remaining = new Map<number, number>()
+    for (const [key, invoices] of groups) {
+      for (const [id, left] of allocateFifo(invoices, paid.get(key) ?? 0)) remaining.set(id, left)
+    }
+    return remaining
+  }
+
+  /** Faturaya doğrudan bağlı ödeme toplamları (onaylı faturalar). */
+  directPaidByInvoice(partyIds: number[]): Map<number, number> {
+    if (partyIds.length === 0) return new Map()
+    const marks = partyIds.map(() => '?').join(',')
+    const rows = this.db
+      .prepare(
+        `SELECT p.invoice_id AS id, SUM(p.amount) AS paid
+         FROM Payment p JOIN Invoice i ON i.id = p.invoice_id
+         WHERE i.account_party_id IN (${marks})
+         GROUP BY p.invoice_id`
+      )
+      .all(...partyIds) as { id: number; paid: number }[]
+    return new Map(rows.map((r) => [r.id, r.paid]))
   }
 
   /** Carilerin onaylı faturaları, en eski önce. */

@@ -13,6 +13,15 @@ export interface AccountMovementWrite {
   description: string | null
 }
 
+export interface IssuedInvoiceRow {
+  id: number
+  invoiceNumber: string | null
+  type: 'SALES' | 'PURCHASE'
+  issueDate: string
+  dueDate: string | null
+  grandTotal: number
+}
+
 interface Row {
   id: number
   account_party_id: number
@@ -80,6 +89,29 @@ export class AccountMovementRepository {
       )
       .get(accountPartyId) as { n: number }
     return row.n
+  }
+
+  /** Carinin hareketlerindeki toplam borç ve toplam alacak. */
+  totals(accountPartyId: number): { totalDebit: number; totalCredit: number } {
+    const row = this.db
+      .prepare(
+        `SELECT COALESCE(SUM(debit_amount), 0) AS d, COALESCE(SUM(credit_amount), 0) AS c
+         FROM AccountMovement WHERE account_party_id = ?`
+      )
+      .get(accountPartyId) as { d: number; c: number }
+    return { totalDebit: row.d, totalCredit: row.c }
+  }
+
+  /** Carinin onaylı faturaları, en eski önce. */
+  issuedInvoices(accountPartyId: number): IssuedInvoiceRow[] {
+    return this.db
+      .prepare(
+        `SELECT id, invoice_number AS invoiceNumber, type, issue_date AS issueDate,
+           due_date AS dueDate, grand_total AS grandTotal
+         FROM Invoice WHERE status = 'ISSUED' AND account_party_id = ?
+         ORDER BY issue_date, id`
+      )
+      .all(accountPartyId) as IssuedInvoiceRow[]
   }
 
   /**

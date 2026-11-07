@@ -149,11 +149,11 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ## Sprint 4 — Tahsilat, ekstre ve vize hazırlığı
 
 ### S4-A1 Fatura detayı ve tahsilat
-- [ ] 1.1 Migration: `Payment`
-- [ ] 1.2 Tahsilat servisi: kısmi/tam, kalan bakiye, durum geçişi (tek transaction)
-- [ ] 1.3 Ödeme (tedarikçiye) servisi
-- [ ] 1.4 Fatura detay sayfası ve tahsilat formu
-- [ ] 1.5 Testler (kısmi tahsilat zinciri)
+- [x] 1.1 Migration: `Payment` (010_payments.sql)
+- [x] 1.2 Tahsilat servisi: kısmi/tam, kalan bakiye, durum geçişi (tek transaction) — `invoice-payment:create`; fatura durumu değişmez, "ödendi" kalan tutar 0 olmasından türetilir
+- [x] 1.3 Ödeme (tedarikçiye) servisi — aynı `payInvoice`, alış faturasında PAYMENT yazar
+- [x] 1.4 Fatura detay sayfası ve tahsilat formu — fatura detay penceresinde kalan bakiye, ödeme durumu rozeti, bağlı ödemeler tablosu ve Tahsilat al / Ödeme yap formu
+- [x] 1.5 Testler (kısmi tahsilat zinciri) — servis zinciri testleri ve form/rozet model testleri
 
 ### S4-A2 Kasa/banka hareketleri ve virman
 - [x] 2.1 Tahsilatın hesap hareketi yazması (yön ve kaynak belge değişmez) — tahsilat IN, ödeme OUT hareketi aynı transaction'da yazılır; virman da iki hareket olarak (migration 009, transfer_ref) kaydedilir
@@ -163,7 +163,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S4-A3 Cari detay ve ekstre
 - [x] 3.1 Ekstre sorgusu (tarih ve işlem türü filtresi, yürüyen bakiye)
-- [ ] 3.2 Cari detay sayfası (kart bilgisi, bakiye, hareketler)
+- [x] 3.2 Cari detay sayfası (kart bilgisi, bakiye, hareketler) — Cariler sayfasında Detay eylemi; açık faturalar ve son 20 hareket (`account-party:get-detail`)
 - [x] 3.3 Kredi limiti aşımı uyarısı
 - [x] 3.4 Ekstre toplamı = cari bakiye testi
 

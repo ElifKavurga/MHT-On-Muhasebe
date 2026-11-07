@@ -85,5 +85,5 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-S4-A2 Kasa/banka virman ve hesap hareketleri tamamlandı. Sıradaki: S4-A3 (Cari detay ve ekstre).
+S4-A3 Cari detay ekranı tamamlandı. Sıradaki: S4-A4 (Vize Demo Senaryosu ve Örnek Veri Betiği).
 (Her adım bitince bu satırı güncelle.)

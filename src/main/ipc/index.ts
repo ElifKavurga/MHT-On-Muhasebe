@@ -11,6 +11,7 @@ import { CompanyService } from '../services/company-service'
 import { CashAccountService } from '../services/cash-account-service'
 import { ReportService } from '../services/report-service'
 import { DashboardService } from '../services/dashboard-service'
+import { InvoicePaymentService } from '../services/invoice-payment-service'
 import { InvoiceService } from '../services/invoice-service'
 import { ProductService } from '../services/product-service'
 import { AccountMovementService } from '../services/account-movement-service'
@@ -43,6 +44,7 @@ export function registerIpcHandlers(db: Database.Database): void {
   const accountMovements = new AccountMovementService(db, session)
   const cashMovements = new CashMovementService(db, session)
   const dashboard = new DashboardService(db, session)
+  const invoicePayments = new InvoicePaymentService(db, session)
   const reports = new ReportService(db, session)
 
   handleIpc('app:get-info', () => APP_INFO)
@@ -86,8 +88,13 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('invoice:cancel', (request) => invoices.cancel(request))
   handleIpc('stock-movement:list', (request) => stockMovements.list(request))
   handleIpc('account-movement:list', (request) => accountMovements.list(request))
+  handleIpc('account-party:get-detail', (request) =>
+    accountMovements.getAccountPartyDetailWithSummary(request)
+  )
   handleIpc('cash-movement:create-collection', (request) => cashMovements.createCollection(request))
   handleIpc('cash-movement:create-payment', (request) => cashMovements.createPayment(request))
+  handleIpc('invoice-payment:create', (request) => invoicePayments.payInvoice(request))
+  handleIpc('invoice-payment:list-by-invoice', (request) => invoicePayments.listByInvoice(request))
   handleIpc('cash-movement:transfer', (request) => cashMovements.transferBetweenAccounts(request))
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
   handleIpc('report:get-profit-loss', (request) => reports.getProfitLossReport(request))

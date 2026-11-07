@@ -386,6 +386,7 @@ export function InvoicesPage(): React.JSX.Element {
         onClose={() => {
           setDetail(null)
         }}
+        onChanged={reload}
       />
       <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
         <Typography.Title level={4} style={{ margin: 0 }}>

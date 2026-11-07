@@ -45,6 +45,14 @@ import {
   stockMovementListResponseSchema
 } from '../schemas/stock-movement'
 import {
+  invoicePaymentInputSchema,
+  invoicePaymentListRequestSchema,
+  invoicePaymentListResponseSchema,
+  invoicePaymentResultSchema
+} from '../schemas/invoice-payment'
+import {
+  accountPartyDetailRequestSchema,
+  accountPartyDetailSchema,
   accountMovementListRequestSchema,
   accountMovementListResponseSchema
 } from '../schemas/account-movement'
@@ -181,6 +189,14 @@ export const ipcContract = {
     request: cashMovementInputSchema,
     response: cashMovementRecordSchema
   },
+  'invoice-payment:create': {
+    request: invoicePaymentInputSchema,
+    response: invoicePaymentResultSchema
+  },
+  'invoice-payment:list-by-invoice': {
+    request: invoicePaymentListRequestSchema,
+    response: invoicePaymentListResponseSchema
+  },
   'cash-movement:transfer': {
     request: cashTransferInputSchema,
     response: cashTransferResultSchema
@@ -188,6 +204,10 @@ export const ipcContract = {
   'cash-movement:list': {
     request: cashMovementListRequestSchema,
     response: cashMovementListResponseSchema
+  },
+  'account-party:get-detail': {
+    request: accountPartyDetailRequestSchema,
+    response: accountPartyDetailSchema
   },
   'account-movement:list': {
     request: accountMovementListRequestSchema,
