@@ -1,5 +1,25 @@
 import { z } from 'zod'
 import {
+  categoryInputSchema,
+  categoryUpdateRequestSchema,
+  categoryRecordSchema,
+  categoryListRequestSchema,
+  categoryListResponseSchema,
+  categoryIdRequestSchema,
+  unitInputSchema,
+  unitUpdateRequestSchema,
+  unitRecordSchema,
+  unitListRequestSchema,
+  unitListResponseSchema,
+  unitIdRequestSchema,
+  warehouseInputSchema,
+  warehouseUpdateRequestSchema,
+  warehouseRecordSchema,
+  warehouseListRequestSchema,
+  warehouseListResponseSchema,
+  warehouseIdRequestSchema
+} from '../schemas/catalog'
+import {
   changePasswordRequestSchema,
   initialUserResultSchema,
   initialUserSchema,
@@ -26,7 +46,7 @@ import {
 } from '../schemas/product'
 import {
   cashAccountIdRequestSchema,
-  cashAccountInputSchema,
+  cashAccountCreateSchema,
   cashAccountListRequestSchema,
   cashAccountListResponseSchema,
   cashAccountRecordSchema,
@@ -166,7 +186,7 @@ export const ipcContract = {
     request: cashAccountIdRequestSchema,
     response: cashAccountRecordSchema
   },
-  'cash-account:create': { request: cashAccountInputSchema, response: cashAccountRecordSchema },
+  'cash-account:create': { request: cashAccountCreateSchema, response: cashAccountRecordSchema },
   'cash-account:update': {
     request: cashAccountUpdateRequestSchema,
     response: cashAccountRecordSchema
@@ -175,6 +195,18 @@ export const ipcContract = {
     request: cashAccountIdRequestSchema,
     response: cashAccountRecordSchema
   },
+  'category:list': { request: categoryListRequestSchema, response: categoryListResponseSchema },
+  'category:create': { request: categoryInputSchema, response: categoryRecordSchema },
+  'category:update': { request: categoryUpdateRequestSchema, response: categoryRecordSchema },
+  'category:archive': { request: categoryIdRequestSchema, response: categoryRecordSchema },
+  'unit:list': { request: unitListRequestSchema, response: unitListResponseSchema },
+  'unit:create': { request: unitInputSchema, response: unitRecordSchema },
+  'unit:update': { request: unitUpdateRequestSchema, response: unitRecordSchema },
+  'unit:archive': { request: unitIdRequestSchema, response: unitRecordSchema },
+  'warehouse:list': { request: warehouseListRequestSchema, response: warehouseListResponseSchema },
+  'warehouse:create': { request: warehouseInputSchema, response: warehouseRecordSchema },
+  'warehouse:update': { request: warehouseUpdateRequestSchema, response: warehouseRecordSchema },
+  'warehouse:archive': { request: warehouseIdRequestSchema, response: warehouseRecordSchema },
   'invoice:list': { request: invoiceListRequestSchema, response: invoiceListResponseSchema },
   'invoice:get-by-id': { request: invoiceIdRequestSchema, response: invoiceDetailSchema },
   'invoice:create': { request: invoiceInputSchema, response: invoiceDetailSchema },
@@ -218,6 +250,17 @@ export const ipcContract = {
     response: profitLossReportSchema
   },
   'demo:seed-data': {
+    request: z.undefined(),
+    response: z.object({
+      accountParties: z.number().int(),
+      products: z.number().int(),
+      cashAccounts: z.number().int(),
+      issuedInvoices: z.number().int(),
+      draftInvoices: z.number().int(),
+      cashMovements: z.number().int()
+    })
+  },
+  'demo:reset-and-seed': {
     request: z.undefined(),
     response: z.object({
       accountParties: z.number().int(),

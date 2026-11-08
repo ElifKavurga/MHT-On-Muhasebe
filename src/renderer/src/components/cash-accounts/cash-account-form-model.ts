@@ -1,8 +1,13 @@
 import { cashAccountInputSchema, type CashAccountInput } from '@shared/schemas/cash-account'
 import type { CashAccountRecord, CashAccountType } from '@shared/types/cash-account'
 import type { FieldErrors } from '@shared/types/ipc'
+import { MAX_OPENING_BALANCE } from '@shared/schemas/cash-account'
+import { tryParseTLToCents } from '@shared/utils/currency'
 
-/** Formdaki ham değerler. Bakiye alanı yoktur; bakiye elle girilemez. */
+/**
+ * Formdaki ham değerler. Bakiye elle girilemez; yeni hesapta yalnızca açılış bakiyesi (TL metni,
+ * boş = 0, negatif olabilir) girilir ve hareket olarak yazılır.
+ */
 export interface CashAccountFormValues {
   code: string
   name: string
@@ -10,6 +15,7 @@ export interface CashAccountFormValues {
   bankName: string
   iban: string
   accountNumber: string
+  openingBalance: string
 }
 
 export type CashAccountFormField = keyof CashAccountFormValues
@@ -20,7 +26,8 @@ export const EMPTY_CASH_ACCOUNT_FORM_VALUES: CashAccountFormValues = {
   type: 'CASH',
   bankName: '',
   iban: '',
-  accountNumber: ''
+  accountNumber: '',
+  openingBalance: ''
 }
 
 export type CashAccountFormMode = { mode: 'create' } | { mode: 'edit'; record: CashAccountRecord }
@@ -41,7 +48,9 @@ export function toFormValues(target: CashAccountFormMode): CashAccountFormValues
     type: r.type,
     bankName: r.bankName ?? '',
     iban: r.iban ?? '',
-    accountNumber: r.accountNumber ?? ''
+    accountNumber: r.accountNumber ?? '',
+    // Açılış bakiyesi yalnızca yeni hesapta girilir.
+    openingBalance: ''
   }
 }
 
@@ -72,8 +81,10 @@ export function withTypeRules(values: CashAccountFormValues): CashAccountFormVal
   return { ...values, bankName: '', iban: '', accountNumber: '' }
 }
 
+export const OPENING_BALANCE_HINT = 'Boş bırakırsanız 0 olur. Eksi bakiye için başına - koyun'
+
 export type ConvertResult =
-  | { ok: true; input: CashAccountInput }
+  | { ok: true; input: CashAccountInput & { openingBalance: number } }
   | { ok: false; fieldErrors: Partial<Record<CashAccountFormField, string>> }
 
 /**
@@ -81,14 +92,23 @@ export type ConvertResult =
  * boşaltılır; şema hataları (ör. geçersiz IBAN) alan bazında Türkçe mesaj döner.
  */
 export function convertFormValues(values: CashAccountFormValues): ConvertResult {
-  const parsed = cashAccountInputSchema.safeParse(withTypeRules(values))
-  if (parsed.success) return { ok: true, input: parsed.data }
+  const { openingBalance, ...fields } = withTypeRules(values)
+  const parsed = cashAccountInputSchema.safeParse(fields)
   const errors: Partial<Record<CashAccountFormField, string>> = {}
-  for (const issue of parsed.error.issues) {
-    const key = String(issue.path[0])
-    if (isCashAccountFormField(key) && !errors[key]) errors[key] = issue.message
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path[0])
+      if (isCashAccountFormField(key) && !errors[key]) errors[key] = issue.message
+    }
   }
-  return { ok: false, fieldErrors: errors }
+  const cents = openingBalance.trim() === '' ? 0 : tryParseTLToCents(openingBalance.trim())
+  if (cents === null || Math.abs(cents) > MAX_OPENING_BALANCE) {
+    errors.openingBalance = 'Açılış bakiyesi geçerli bir tutar olmalı (örn. 1.500,00)'
+  }
+  if (!parsed.success || cents === null || Object.keys(errors).length > 0) {
+    return { ok: false, fieldErrors: errors }
+  }
+  return { ok: true, input: { ...parsed.data, openingBalance: cents } }
 }
 
 /** Sunucudan dönen alan hatalarından forma bağlanabilenleri ayıklar (ilk mesaj). */

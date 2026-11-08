@@ -37,14 +37,14 @@ describe('örnek veri yükleme', () => {
       accountParties: 3,
       products: 3,
       cashAccounts: 2,
-      issuedInvoices: 3,
+      issuedInvoices: 2,
       draftInvoices: 1,
       cashMovements: 3
     })
     expect(count('AccountParty')).toBe(3)
     expect(count('Product')).toBe(3)
     expect(count('CashAccount')).toBe(2)
-    expect(count('Invoice')).toBe(4)
+    expect(count('Invoice')).toBe(3)
   })
 
   it('adlar ve türler beklenen gibidir', () => {
@@ -56,9 +56,9 @@ describe('örnek veri yükleme', () => {
       }[]
     ).map((r) => `${r.name}|${r.type}`)
     expect(names).toEqual([
-      'Ahmet Yılmaz - Teknoloji A.Ş.|CUSTOMER',
-      'Mehmet Kaya - Lojistik Ltd.|CUSTOMER',
-      'Toptan Elektronik Sanayi A.Ş.|SUPPLIER'
+      'Yılmaz Teknoloji A.Ş.|CUSTOMER',
+      'Kaya Lojistik ve Ticaret Ltd. Şti.|CUSTOMER',
+      'Anadolu Elektronik Sanayi A.Ş.|SUPPLIER'
     ])
     const accounts = (
       db.prepare('SELECT name FROM CashAccount ORDER BY id').all() as { name: string }[]
@@ -66,7 +66,7 @@ describe('örnek veri yükleme', () => {
     expect(accounts).toEqual(['Merkez TL Kasası', 'İş Bankası Ticari Hesap'])
   })
 
-  it('stok hareketlerle tutarlıdır ve klavye kritik seviyenin altında kalır', () => {
+  it('stok hareketlerle tutarlıdır', () => {
     demo.seedData()
     const stock = Object.fromEntries(
       (
@@ -79,10 +79,10 @@ describe('örnek veri yükleme', () => {
         }[]
       ).map((r) => [r.name, r])
     )
-    expect(stock['Dizüstü Bilgisayar']?.q).toBe(7)
-    expect(stock['Kablosuz Fare']?.q).toBe(40)
-    expect(stock['Mekanik Klavye']?.q).toBe(5)
-    expect(stock['Mekanik Klavye']?.q).toBeLessThan(stock['Mekanik Klavye']?.c ?? 0)
+    expect(stock['Dizüstü Bilgisayar (Pro 15 inc)']?.q).toBe(8)
+    expect(stock['Mekanik Klavye (RGB)']?.q).toBe(15)
+    expect(stock['Kablosuz Optik Fare']?.q).toBe(30)
+    expect(stock['Kablosuz Optik Fare']?.c).toBe(15)
     // Her ürünün stoğu giriş - çıkış hareketlerine eşittir.
     const mismatches = db
       .prepare(
@@ -104,7 +104,7 @@ describe('örnek veri yükleme', () => {
         }[]
       ).map((r) => [r.status, r.n])
     )
-    expect(byStatus).toEqual({ ISSUED: 3, DRAFT: 1 })
+    expect(byStatus).toEqual({ ISSUED: 2, DRAFT: 1 })
   })
 
   it('kasa bakiyeleri, cari bakiyeler ve özetler hareketlerle tutarlıdır', () => {
@@ -133,14 +133,14 @@ describe('örnek veri yükleme', () => {
     expect(summary.totalPayable).toBeGreaterThan(0)
   })
 
-  it('tahsilat ve ödeme hareketleri raporda görünür, Ahmet faturası kısmi ödenmiştir', () => {
+  it('tahsilat raporda görünür, Yılmaz faturası kısmi ödenmiştir', () => {
     demo.seedData()
     const report = new ReportService(db, session).getProfitLossReport({
       startDate: '2000-01-01',
       endDate: '2099-12-31'
     })
-    expect(report.totalCollections).toBe(6_000_000)
-    expect(report.totalPayments).toBe(500_000)
+    expect(report.totalCollections).toBe(2_000_000)
+    expect(report.totalPayments).toBe(0)
     const detail = new AccountMovementService(db, session).getAccountPartyDetailWithSummary({
       accountPartyId: 1
     })
@@ -148,6 +148,102 @@ describe('örnek veri yükleme', () => {
     expect(detail.openInvoices[0]?.paymentStatus).toBe('PARTIAL')
     const invoice = new InvoiceService(db, session).getById({ id: detail.openInvoices[0]?.id ?? 0 })
     expect(invoice.remainingAmount).toBe(detail.openInvoices[0]?.remainingAmount)
+  })
+})
+
+describe('kasa hesapları ve virman', () => {
+  it('açılış bakiyesi ve virman sonrası bakiyeler beklenen gibidir', () => {
+    demo.seedData()
+    const balances = Object.fromEntries(
+      (
+        db.prepare('SELECT name, balance FROM CashAccount').all() as {
+          name: string
+          balance: number
+        }[]
+      ).map((r) => [r.name, r.balance])
+    )
+    // Kasa: 25.000 - 5.000 virman. Banka: 120.000 + 20.000 tahsilat + 5.000 virman.
+    expect(balances['Merkez TL Kasası']).toBe(2_000_000)
+    expect(balances['İş Bankası Ticari Hesap']).toBe(14_500_000)
+  })
+
+  it('ürün kodları ve kritik stok seviyeleri istenen gibidir', () => {
+    demo.seedData()
+    const rows = db
+      .prepare('SELECT code, critical_stock_level AS c FROM Product ORDER BY id')
+      .all() as { code: string; c: number }[]
+    expect(rows).toEqual([
+      { code: 'PRD-001', c: 5 },
+      { code: 'PRD-002', c: 10 },
+      { code: 'PRD-003', c: 15 }
+    ])
+  })
+})
+
+describe('sıfırla ve yükle', () => {
+  it('dolu veritabanını temizleyip örnek veriyi yükler, kullanıcı ve ayarlar korunur', () => {
+    db.prepare("INSERT INTO User (username, password_hash) VALUES ('elif', 'x')").run()
+    db.prepare("INSERT INTO Setting (key, value) VALUES ('k', 'v')").run()
+    db.prepare("INSERT INTO AccountParty (name, type) VALUES ('Gerçek Müşteri', 'CUSTOMER')").run()
+    expect(demo.resetAndSeed()).toEqual({
+      accountParties: 3,
+      products: 3,
+      cashAccounts: 2,
+      issuedInvoices: 2,
+      draftInvoices: 1,
+      cashMovements: 3
+    })
+    expect(count('AccountParty')).toBe(3)
+    expect(count('User')).toBe(1)
+    expect(count('Setting')).toBe(1)
+    const names = db.prepare('SELECT name FROM AccountParty').all() as { name: string }[]
+    expect(names.map((n) => n.name)).not.toContain('Gerçek Müşteri')
+  })
+
+  it('art arda çalıştırılınca aynı sonucu verir ve numaralar yeniden başlar', () => {
+    const first = demo.resetAndSeed()
+    const second = demo.resetAndSeed()
+    expect(second).toEqual(first)
+    for (const t of ['AccountParty', 'Product', 'CashAccount', 'Invoice']) {
+      expect(count(t)).toBe(t === 'CashAccount' ? 2 : t === 'Invoice' ? 3 : 3)
+    }
+    const ids = db.prepare('SELECT MIN(id) AS m FROM Invoice').get() as { m: number }
+    expect(ids.m).toBe(1)
+    const numbers = db
+      .prepare("SELECT invoice_number AS n FROM Invoice WHERE status = 'ISSUED' ORDER BY id")
+      .all() as { n: string }[]
+    expect(numbers.map((x) => x.n.slice(-4))).toEqual(['0001', '0001'])
+  })
+
+  it('mevcut kayıt olsa da ikinci yükleme tabloları çoğaltmaz', () => {
+    demo.resetAndSeed()
+    demo.resetAndSeed()
+    expect(count('Invoice')).toBe(3)
+    expect(count('AccountParty')).toBe(3)
+  })
+
+  it('hata olursa eski veri geri gelir (tek transaction)', () => {
+    db.prepare("INSERT INTO AccountParty (name, type) VALUES ('Gerçek Müşteri', 'CUSTOMER')").run()
+    db.exec(
+      "CREATE TRIGGER fail_cash BEFORE INSERT ON CashMovement BEGIN SELECT RAISE(ABORT, 'zorlanmış'); END"
+    )
+    expect(() => demo.resetAndSeed()).toThrow()
+    expect(count('AccountParty')).toBe(1)
+    expect(count('Product')).toBe(0)
+  })
+
+  it('kapalıyken ve oturumsuz reddedilir, veri silinmez', () => {
+    db.prepare("INSERT INTO AccountParty (name, type) VALUES ('Gerçek Müşteri', 'CUSTOMER')").run()
+    expect(() => new DemoService(db, session, () => false).resetAndSeed()).toThrow(AppError)
+    session.end()
+    expect(() => demo.resetAndSeed()).toThrow(AppError)
+    expect(count('AccountParty')).toBe(1)
+  })
+
+  it('demo:reset-and-seed kanalı sayıları döner ve istekte yük kabul etmez', async () => {
+    const run = createIpcHandler('demo:reset-and-seed', () => demo.resetAndSeed())
+    expect(await run({ x: 1 })).toMatchObject({ ok: false, code: AppErrorCode.VALIDATION_ERROR })
+    expect(await run(undefined)).toMatchObject({ ok: true, data: { products: 3 } })
   })
 })
 

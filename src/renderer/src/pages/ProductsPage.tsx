@@ -14,6 +14,7 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
+import { CatalogManagerModal } from '@renderer/components/products/CatalogManagerModal'
 import { ProductFormModal } from '@renderer/components/products/ProductFormModal'
 import type { ProductFormMode } from '@renderer/components/products/product-form-model'
 import { StockMovementsModal } from '@renderer/components/products/StockMovementsModal'
@@ -50,6 +51,7 @@ export function ProductsPage(): React.JSX.Element {
   const [actionError, setActionError] = useState<string | null>(null)
   const [formTarget, setFormTarget] = useState<ProductFormMode | null>(null)
   const [movementsOf, setMovementsOf] = useState<ProductRecord | null>(null)
+  const [catalogOpen, setCatalogOpen] = useState(false)
   const [messageApi, messageHolder] = message.useMessage()
 
   // Arama kutusu yazıldıkça her tuşta değil, kısa bir beklemeden sonra süzgece işlenir.
@@ -221,6 +223,13 @@ export function ProductsPage(): React.JSX.Element {
       />
       <div style={{ flex: 1 }} />
       <Button
+        onClick={() => {
+          setCatalogOpen(true)
+        }}
+      >
+        Depo, kategori, birim
+      </Button>
+      <Button
         type="primary"
         icon={<PlusOutlined />}
         onClick={() => {
@@ -316,6 +325,12 @@ export function ProductsPage(): React.JSX.Element {
           setFormTarget(null)
           void messageApi.success(notice)
           reload()
+        }}
+      />
+      <CatalogManagerModal
+        open={catalogOpen}
+        onClose={() => {
+          setCatalogOpen(false)
         }}
       />
       <Space orientation="vertical" size="middle" style={{ width: '100%' }}>

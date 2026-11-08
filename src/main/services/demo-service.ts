@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3'
 import type { IpcResponse } from '@shared/ipc/contract'
 import { accountPartyInputSchema } from '@shared/schemas/account-party'
-import { cashAccountInputSchema } from '@shared/schemas/cash-account'
+import { cashAccountCreateSchema } from '@shared/schemas/cash-account'
 import { productInputSchema } from '@shared/schemas/product'
 import { dateToDateOnly } from '@shared/utils/date'
 import type { SessionStore } from '../auth/session-store'
@@ -16,9 +16,23 @@ import { ProductService } from './product-service'
 /** Demo verisi yalnızca bu ortam değişkeni '1' ise yüklenir; normal kurulumda kapalıdır. */
 export const DEMO_ENV_FLAG = 'MHT_ENABLE_DEMO_SEED'
 
+/** Çocuk tablolardan ana tablolara doğru silme sırası. Kullanıcı, ayar, denetim günlüğü ve depo/kategori/birim kartlarına dokunulmaz. */
+const WIPE_ORDER = [
+  'Payment',
+  'StockMovement',
+  'AccountMovement',
+  'CashMovement',
+  'InvoiceItem',
+  'Invoice',
+  'Product',
+  'CashAccount',
+  'AccountParty'
+] as const
+
 const TABLES = ['AccountParty', 'Product', 'CashAccount', 'Invoice', 'CashMovement'] as const
 
 interface ProductSeed {
+  code: string
   name: string
   purchasePrice: number
   salePrice: number
@@ -53,6 +67,7 @@ function daysAgo(days: number): string {
  */
 export class DemoService {
   private readonly seedTx: () => IpcResponse<'demo:seed-data'>
+  private readonly resetTx: () => IpcResponse<'demo:reset-and-seed'>
 
   constructor(
     private readonly db: Database.Database,
@@ -60,13 +75,38 @@ export class DemoService {
     private readonly enabled: () => boolean = () => process.env[DEMO_ENV_FLAG] === '1'
   ) {
     this.seedTx = db.transaction(() => this.write())
+    this.resetTx = db.transaction(() => {
+      this.wipe()
+      return this.write()
+    })
+  }
+
+  /**
+   * Mevcut cari, ürün, hesap, fatura ve hareket kayıtlarını siler, örnek veriyi yeniden yükler;
+   * hepsi tek transaction'dır. Yıkıcı olduğundan yalnızca ortam değişkeni açıkken çalışır.
+   */
+  resetAndSeed(): IpcResponse<'demo:reset-and-seed'> {
+    this.session.require()
+    this.assertEnabled()
+    return this.resetTx()
+  }
+
+  private assertEnabled(): void {
+    if (!this.enabled()) {
+      throw AppError.businessRule('Örnek veri yükleme bu kurulumda kapalı.')
+    }
+  }
+
+  private wipe(): void {
+    for (const table of WIPE_ORDER) this.db.exec(`DELETE FROM ${table}`)
+    // Kimlikler yeniden 1'den başlasın.
+    const names = WIPE_ORDER.map((t) => `'${t}'`).join(', ')
+    this.db.exec(`DELETE FROM sqlite_sequence WHERE name IN (${names})`)
   }
 
   seedData(): IpcResponse<'demo:seed-data'> {
     this.session.require()
-    if (!this.enabled()) {
-      throw AppError.businessRule('Örnek veri yükleme bu kurulumda kapalı.')
-    }
+    this.assertEnabled()
     for (const table of TABLES) {
       const row = this.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }
       if (row.n > 0) {
@@ -102,28 +142,28 @@ export class DemoService {
       )
     const product = (p: ProductSeed) => products.create(productInputSchema.parse(p))
 
-    const ahmet = party({
-      name: 'Ahmet Yılmaz - Teknoloji A.Ş.',
+    const yilmaz = party({
+      name: 'Yılmaz Teknoloji A.Ş.',
       type: 'CUSTOMER',
       taxOffice: 'Kadıköy',
       taxNumber: '1234567890',
       phone: '0532 111 22 33',
-      email: 'ahmet@teknoloji.example',
+      email: 'info@yilmazteknoloji.example',
       address: 'Kadıköy, İstanbul',
       paymentTermDays: 30,
-      creditLimit: 5_000_000
+      creditLimit: 15_000_000
     })
-    const mehmet = party({
-      name: 'Mehmet Kaya - Lojistik Ltd.',
+    const kaya = party({
+      name: 'Kaya Lojistik ve Ticaret Ltd. Şti.',
       type: 'CUSTOMER',
       taxOffice: 'Ümraniye',
       taxNumber: '9876543210',
       phone: '0533 444 55 66',
       paymentTermDays: 15,
-      creditLimit: 2_000_000
+      creditLimit: 7_500_000
     })
     const supplier = party({
-      name: 'Toptan Elektronik Sanayi A.Ş.',
+      name: 'Anadolu Elektronik Sanayi A.Ş.',
       type: 'SUPPLIER',
       taxOffice: 'Bayrampaşa',
       taxNumber: '5555555555',
@@ -132,105 +172,103 @@ export class DemoService {
     })
 
     const laptop = product({
-      name: 'Dizüstü Bilgisayar',
-      purchasePrice: 2_500_000,
+      code: 'PRD-001',
+      name: 'Dizüstü Bilgisayar (Pro 15 inc)',
+      purchasePrice: 2_200_000,
       salePrice: 3_200_000,
       vatRate: 20,
-      criticalStockLevel: 3
+      criticalStockLevel: 5
     })
-    const mouse = product({
-      name: 'Kablosuz Fare',
-      purchasePrice: 40_000,
-      salePrice: 65_000,
+    const keyboard = product({
+      code: 'PRD-002',
+      name: 'Mekanik Klavye (RGB)',
+      purchasePrice: 120_000,
+      salePrice: 210_000,
       vatRate: 20,
       criticalStockLevel: 10
     })
-    const keyboard = product({
-      name: 'Mekanik Klavye',
-      purchasePrice: 90_000,
-      salePrice: 150_000,
+    const mouse = product({
+      code: 'PRD-003',
+      name: 'Kablosuz Optik Fare',
+      purchasePrice: 35_000,
+      salePrice: 65_000,
       vatRate: 20,
-      criticalStockLevel: 8
+      criticalStockLevel: 15
     })
 
+    // Açılış bakiyeleri hesabı oluşturan servis çağrısında hareket olarak yazılır.
     const till = cashAccounts.create(
-      cashAccountInputSchema.parse({ name: 'Merkez TL Kasası', type: 'CASH' })
+      cashAccountCreateSchema.parse({
+        name: 'Merkez TL Kasası',
+        type: 'CASH',
+        openingBalance: 2_500_000
+      })
     )
     const bank = cashAccounts.create(
-      cashAccountInputSchema.parse({
+      cashAccountCreateSchema.parse({
         name: 'İş Bankası Ticari Hesap',
         type: 'BANK',
-        bankName: 'İş Bankası'
+        bankName: 'İş Bankası',
+        openingBalance: 12_000_000
       })
     )
 
-    // Alış: stok girişi. Klavye 20 gelir, satıştan sonra 5 kalır (kritik seviye 8'in altında).
+    // Alış (onaylı): stok girişi.
     invoices.create({
       type: 'PURCHASE',
       accountPartyId: supplier.id,
       issueDate: daysAgo(30),
       items: [
         { productId: laptop.id, quantity: 10, unitPrice: laptop.purchasePrice, vatRate: 20 },
-        { productId: mouse.id, quantity: 50, unitPrice: mouse.purchasePrice, vatRate: 20 },
-        { productId: keyboard.id, quantity: 20, unitPrice: keyboard.purchasePrice, vatRate: 20 }
+        { productId: keyboard.id, quantity: 20, unitPrice: keyboard.purchasePrice, vatRate: 20 },
+        { productId: mouse.id, quantity: 30, unitPrice: mouse.purchasePrice, vatRate: 20 }
       ]
     })
 
-    // Satış: stok çıkışı.
-    const saleAhmet = invoices.create({
+    // Satış (onaylı, kısmi ödenmiş): stok çıkışı ve İş Bankası'na 20.000 TL tahsilat.
+    const sale = invoices.create({
       type: 'SALES',
-      accountPartyId: ahmet.id,
-      issueDate: daysAgo(20),
-      dueDate: daysAgo(-10),
+      accountPartyId: yilmaz.id,
+      issueDate: daysAgo(10),
+      dueDate: daysAgo(-20),
       items: [
-        { productId: laptop.id, quantity: 3, unitPrice: laptop.salePrice, vatRate: 20 },
-        { productId: mouse.id, quantity: 10, unitPrice: mouse.salePrice, vatRate: 20 }
+        { productId: laptop.id, quantity: 2, unitPrice: laptop.salePrice, vatRate: 20 },
+        { productId: keyboard.id, quantity: 5, unitPrice: keyboard.salePrice, vatRate: 20 }
       ]
     })
-    invoices.create({
-      type: 'SALES',
-      accountPartyId: mehmet.id,
-      issueDate: daysAgo(12),
-      dueDate: daysAgo(-3),
-      items: [{ productId: keyboard.id, quantity: 15, unitPrice: keyboard.salePrice, vatRate: 20 }]
+    invoicePayments.payInvoice({
+      invoiceId: sale.id,
+      cashAccountId: bank.id,
+      amount: 2_000_000,
+      date: daysAgo(5),
+      description: 'Kısmi tahsilat'
     })
+
+    // Satış (taslak): stok ve cari etkilenmez.
     invoices.createDraft({
       type: 'SALES',
-      accountPartyId: ahmet.id,
+      accountPartyId: kaya.id,
       issueDate: daysAgo(1),
-      items: [{ productId: mouse.id, quantity: 5, unitPrice: mouse.salePrice, vatRate: 20 }]
+      items: [{ productId: mouse.id, quantity: 3, unitPrice: mouse.salePrice, vatRate: 20 }]
     })
 
-    // Tahsilat ve ödeme: faturaya bağlı kısmi tahsilat, genel tahsilat, tedarikçiye ödeme.
-    invoicePayments.payInvoice({
-      invoiceId: saleAhmet.id,
-      cashAccountId: till.id,
-      amount: 5_000_000,
-      date: daysAgo(10),
-      description: 'Peşinat'
-    })
-    cash.createCollection({
-      accountPartyId: mehmet.id,
-      cashAccountId: bank.id,
-      amount: 1_000_000,
-      date: daysAgo(5),
-      description: 'Havale'
-    })
-    cash.createPayment({
-      accountPartyId: supplier.id,
-      cashAccountId: bank.id,
+    // Virman: Merkez TL Kasası -> İş Bankası, 5.000 TL nakit yatırma.
+    cash.transferBetweenAccounts({
+      fromAccountId: till.id,
+      toAccountId: bank.id,
       amount: 500_000,
-      date: daysAgo(3),
-      description: 'Kısmi ödeme'
+      date: daysAgo(2),
+      description: 'Nakit yatırma'
     })
 
+    const n = (sql: string): number => (this.db.prepare(sql).get() as { n: number }).n
     return {
-      accountParties: 3,
-      products: 3,
-      cashAccounts: 2,
-      issuedInvoices: 3,
-      draftInvoices: 1,
-      cashMovements: 3
+      accountParties: n('SELECT COUNT(*) AS n FROM AccountParty'),
+      products: n('SELECT COUNT(*) AS n FROM Product'),
+      cashAccounts: n('SELECT COUNT(*) AS n FROM CashAccount'),
+      issuedInvoices: n("SELECT COUNT(*) AS n FROM Invoice WHERE status = 'ISSUED'"),
+      draftInvoices: n("SELECT COUNT(*) AS n FROM Invoice WHERE status = 'DRAFT'"),
+      cashMovements: n('SELECT COUNT(*) AS n FROM CashMovement WHERE is_opening = 0')
     }
   }
 }

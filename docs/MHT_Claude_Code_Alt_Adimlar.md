@@ -65,11 +65,11 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 1.1 Girişten sonra ana sayfaya yönlendirme
 - [x] 1.2 Panel stili yerleşim: KPI kartları (boş/örnek değerli), grafik alanları, listeler
 - [x] 1.3 Hızlı işlem düğmeleri (Yeni fatura, Yeni cari, Yeni ürün) — şimdilik ilgili sayfaya gider
-- [ ] 1.4 Boş durumlar ve yerleşimin onaylı taslakla karşılaştırılması
+- [ ] 1.4 Boş durumlar ve yerleşimin onaylı taslakla karşılaştırılması — yükleniyor/boş/hata durumları kodda var ve testle korunuyor; karşılaştırılacak onaylı taslak yok
 *(Gerçek veriler Sprint 6'da bağlanır.)*
 
 ### S2-A2 Ortak liste bileşeni ve kısayollar
-- [ ] 2.1 Genel liste bileşeni: arama, sıralama, sayfalama
+- [ ] 2.1 Genel liste bileşeni: arama, sıralama, sayfalama — arama ve sunucu tarafı sayfalama var; sütun sıralaması yok, ortak bileşen de yok (her sayfa kendi tablosunu kurar)
 - [x] 2.2 Filtre çubuğu ve filtre durumunun korunması
 - [x] 2.3 Merkezi klavye kısayol kaydı (Ctrl+K, Ctrl+N, Ctrl+S, Esc, Ctrl+1..9)
 - [x] 2.4 Ctrl+K komut paleti / genel arama iskeleti
@@ -83,18 +83,18 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 3.5 Testler
 
 ### S2-A4 Ürünler sayfası
-- [ ] 4.1 Migration: `Category`, `Unit`, `Product`, `Warehouse`
+- [x] 4.1 Migration: `Category`, `Unit`, `Product`, `Warehouse` — `Product` 003'te, `Warehouse`/`Category`/`Unit` 011'de (varsayılan "Ana Depo")
 - [x] 4.2 Kategori ve birim yönetimi
-- [ ] 4.3 Depo kartı
+- [x] 4.3 Depo kartı — `warehouse:*` kanalları, Ürün/stok sayfasında "Depo, kategori, birim" penceresi; ürün ve stok hareketleri henüz depoya bağlı değil
 - [x] 4.4 Ürün servis ve repository (stok kodu/barkod benzersiz, pasife alma)
 - [x] 4.5 Ürün liste ve form ekranları (kritik eşik, KDV, alış/satış fiyatı)
 - [x] 4.6 Testler
 
 ### S2-A5 Kasa/banka sayfası
-- [ ] 5.1 Migration: `CashAccount`, `CashMovement` (açılış bakiyesi hareketi)
+- [x] 5.1 Migration: `CashAccount`, `CashMovement` (açılış bakiyesi hareketi) — 004 ve 008; açılış bakiyesi 011'deki `is_opening` ile işaretlenir
 - [x] 5.2 Hesap servis ve repository
-- [ ] 5.3 Hesap listesi, formu ve hareket listesi
-- [ ] 5.4 Testler
+- [x] 5.3 Hesap listesi, formu ve hareket listesi — forma açılış bakiyesi alanı eklendi
+- [x] 5.4 Testler — `catalog-services.test.ts`, `cash-account-form-model.test.ts`, E2E kasa adımı
 
 ### S2-A6 Ayarlar ve hesabım
 - [x] 6.1 Ayarlar sayfası: firma bilgisi, KDV oranları, fatura serisi
@@ -142,7 +142,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 6.1 Fatura liste sayfası: filtre, durum rozeti, kalan bakiye — kalan tutar, cari tahsilat/ödeme toplamının en eski onaylı faturadan başlayarak dağıtımıyla türetilir (faturaya doğrudan bağlı tahsilat Sprint 4)
 - [x] 6.2 Fatura durumları ve geçiş kuralları — taslak: düzenle/iptal; onaylı: detay/iptal; iptal: yalnızca detay
 - [x] 6.3 İptal servisi: ters stok ve ters cari kayıt, numara yeniden kullanılmaz
-- [ ] 6.4 Testler
+- [x] 6.4 Testler — `invoice-cancel.test.ts` (ters stok/cari kaydı, numara yeniden kullanılmaz, geçersiz iptaller, oturum)
 
 ---
 

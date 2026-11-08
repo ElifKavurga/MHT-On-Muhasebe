@@ -85,5 +85,5 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 4 ve vize paketi tamamlandı; vize dönemi kapandı (sunum notları: `docs/VIZE_SUNUM_NOTLARI.md`). Senaryo gerçek kullanıcıyla elle oynanmadı, kod ve otomatik testlerle doğrulandı. Sonraki: Sprint 5 (Yedekleme, dışa aktar ve sistem ayarları).
+Sprint 4, vize paketi ve migration 011 (depo, kategori, birim kartları; kasa açılış bakiyesi) tamamlandı. Tüm birim ve E2E testleri yeşil. Senaryo gerçek kullanıcıyla elle oynanmadı. Açık kalan: S2-A1.4 (onaylı taslak yok), S2-A2.1 (sütun sıralaması ve ortak liste bileşeni yok). Ürün ve stok hareketleri henüz depo, kategori, birim kartlarına bağlı değil. Sonraki: Sprint 5 (Yedekleme ve dışa aktar).
 (Her adım bitince bu satırı güncelle.)

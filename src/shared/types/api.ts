@@ -54,6 +54,24 @@ export interface Api {
   readonly auditLog: {
     readonly list: Call<'audit-log:list'>
   }
+  readonly category: {
+    readonly list: Call<'category:list'>
+    readonly create: Call<'category:create'>
+    readonly update: Call<'category:update'>
+    readonly archive: Call<'category:archive'>
+  }
+  readonly unit: {
+    readonly list: Call<'unit:list'>
+    readonly create: Call<'unit:create'>
+    readonly update: Call<'unit:update'>
+    readonly archive: Call<'unit:archive'>
+  }
+  readonly warehouse: {
+    readonly list: Call<'warehouse:list'>
+    readonly create: Call<'warehouse:create'>
+    readonly update: Call<'warehouse:update'>
+    readonly archive: Call<'warehouse:archive'>
+  }
   readonly cashAccount: {
     readonly list: Call<'cash-account:list'>
     readonly getById: Call<'cash-account:get-by-id'>
@@ -74,6 +92,7 @@ export interface Api {
   }
   readonly demo: {
     readonly seedData: Call<'demo:seed-data'>
+    readonly resetAndSeed: Call<'demo:reset-and-seed'>
   }
   readonly dashboard: {
     readonly getSummary: Call<'dashboard:get-summary'>

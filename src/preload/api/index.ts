@@ -65,6 +65,24 @@ export const api: Api = Object.freeze({
   auditLog: Object.freeze({
     list: (request: IpcRequest<'audit-log:list'>) => invoke('audit-log:list', request)
   }),
+  category: Object.freeze({
+    list: (request: IpcRequest<'category:list'>) => invoke('category:list', request),
+    create: (request: IpcRequest<'category:create'>) => invoke('category:create', request),
+    update: (request: IpcRequest<'category:update'>) => invoke('category:update', request),
+    archive: (request: IpcRequest<'category:archive'>) => invoke('category:archive', request)
+  }),
+  unit: Object.freeze({
+    list: (request: IpcRequest<'unit:list'>) => invoke('unit:list', request),
+    create: (request: IpcRequest<'unit:create'>) => invoke('unit:create', request),
+    update: (request: IpcRequest<'unit:update'>) => invoke('unit:update', request),
+    archive: (request: IpcRequest<'unit:archive'>) => invoke('unit:archive', request)
+  }),
+  warehouse: Object.freeze({
+    list: (request: IpcRequest<'warehouse:list'>) => invoke('warehouse:list', request),
+    create: (request: IpcRequest<'warehouse:create'>) => invoke('warehouse:create', request),
+    update: (request: IpcRequest<'warehouse:update'>) => invoke('warehouse:update', request),
+    archive: (request: IpcRequest<'warehouse:archive'>) => invoke('warehouse:archive', request)
+  }),
   cashAccount: Object.freeze({
     list: (request: IpcRequest<'cash-account:list'>) => invoke('cash-account:list', request),
     getById: (request: IpcRequest<'cash-account:get-by-id'>) =>
@@ -107,7 +125,8 @@ export const api: Api = Object.freeze({
       invoke('report:get-profit-loss', request)
   }),
   demo: Object.freeze({
-    seedData: () => invoke('demo:seed-data')
+    seedData: () => invoke('demo:seed-data'),
+    resetAndSeed: () => invoke('demo:reset-and-seed')
   }),
   dashboard: Object.freeze({
     getSummary: () => invoke('dashboard:get-summary'),

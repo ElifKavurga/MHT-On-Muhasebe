@@ -11,6 +11,7 @@ import {
   codeHint,
   convertFormValues,
   formTitle,
+  OPENING_BALANCE_HINT,
   serverFieldErrors,
   showsBankFields,
   successMessage,
@@ -92,10 +93,11 @@ function CashAccountForm({ target, onClose, onSaved }: CashAccountFormProps): Re
     const converted = convertFormValues(values)
     if (!converted.ok) return
     try {
+      const { openingBalance, ...fields } = converted.input
       const result =
         target.mode === 'create'
-          ? await window.api.cashAccount.create(converted.input)
-          : await window.api.cashAccount.update({ ...converted.input, id: target.record.id })
+          ? await window.api.cashAccount.create({ ...fields, openingBalance })
+          : await window.api.cashAccount.update({ ...fields, id: target.record.id })
       if (result.ok) {
         onSaved(result.data, successMessage(target))
         return
@@ -187,6 +189,28 @@ function CashAccountForm({ target, onClose, onSaved }: CashAccountFormProps): Re
             {text('accountNumber', 'Hesap no', { maxLength: 34 })}
           </div>
         </>
+      ) : null}
+      {target.mode === 'create' ? (
+        <Controller
+          name="openingBalance"
+          control={control}
+          render={({ field }) => (
+            <Form.Item
+              htmlFor={`cash-account-${field.name}`}
+              label="Açılış bakiyesi"
+              validateStatus={errors.openingBalance ? 'error' : undefined}
+              help={errors.openingBalance?.message ?? OPENING_BALANCE_HINT}
+            >
+              <Input
+                {...field}
+                id={`cash-account-${field.name}`}
+                suffix="₺"
+                inputMode="decimal"
+                className="mht-money-input"
+              />
+            </Form.Item>
+          )}
+        />
       ) : null}
       <Space style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={onClose}>Vazgeç ({SHORTCUTS.close})</Button>

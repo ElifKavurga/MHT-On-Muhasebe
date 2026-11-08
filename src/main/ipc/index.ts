@@ -9,6 +9,9 @@ import { AuditLogService } from '../services/audit-log-service'
 import { AuthService } from '../services/auth-service'
 import { CompanyService } from '../services/company-service'
 import { CashAccountService } from '../services/cash-account-service'
+import { CategoryService } from '../services/category-service'
+import { UnitService } from '../services/unit-service'
+import { WarehouseService } from '../services/warehouse-service'
 import { ReportService } from '../services/report-service'
 import { DemoService } from '../services/demo-service'
 import { DashboardService } from '../services/dashboard-service'
@@ -39,6 +42,9 @@ export function registerIpcHandlers(db: Database.Database): void {
   const auditLogs = new AuditLogService(db, session)
   const products = new ProductService(db, session)
   const cashAccounts = new CashAccountService(db, session)
+  const categories = new CategoryService(db, session)
+  const units = new UnitService(db, session)
+  const warehouses = new WarehouseService(db, session)
   const company = new CompanyService(db, session)
   const invoices = new InvoiceService(db, session)
   const stockMovements = new StockMovementService(db, session)
@@ -77,6 +83,27 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('product:create', (request) => products.create(request))
   handleIpc('product:update', (request) => products.update(request))
   handleIpc('product:archive', (request) => products.archive(request))
+  handleIpc('category:list', (request) => categories.list(request))
+  handleIpc('category:create', (request) => categories.create(request))
+  handleIpc('category:update', (request) => {
+    const { id, ...input } = request
+    return categories.update(id, input)
+  })
+  handleIpc('category:archive', (request) => categories.archive(request.id))
+  handleIpc('unit:list', (request) => units.list(request))
+  handleIpc('unit:create', (request) => units.create(request))
+  handleIpc('unit:update', (request) => {
+    const { id, ...input } = request
+    return units.update(id, input)
+  })
+  handleIpc('unit:archive', (request) => units.archive(request.id))
+  handleIpc('warehouse:list', (request) => warehouses.list(request))
+  handleIpc('warehouse:create', (request) => warehouses.create(request))
+  handleIpc('warehouse:update', (request) => {
+    const { id, ...input } = request
+    return warehouses.update(id, input)
+  })
+  handleIpc('warehouse:archive', (request) => warehouses.archive(request.id))
   handleIpc('cash-account:list', (request) => cashAccounts.list(request))
   handleIpc('cash-account:get-by-id', (request) => cashAccounts.getById(request))
   handleIpc('cash-account:create', (request) => cashAccounts.create(request))
@@ -101,6 +128,7 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
   handleIpc('report:get-profit-loss', (request) => reports.getProfitLossReport(request))
   handleIpc('demo:seed-data', () => demo.seedData())
+  handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
   handleIpc('dashboard:get-summary', () => dashboard.getSummaryStats())
   handleIpc('dashboard:get-recent-activities', () => dashboard.getRecentActivities())
 }

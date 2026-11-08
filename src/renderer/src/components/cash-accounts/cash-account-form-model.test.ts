@@ -43,7 +43,8 @@ describe('toFormValues', () => {
       type: 'BANK',
       bankName: 'Örnek Bankası',
       iban: IBAN,
-      accountNumber: '12345-678'
+      accountNumber: '12345-678',
+      openingBalance: ''
     })
     expect(
       toFormValues({
@@ -171,5 +172,32 @@ describe('serverFieldErrors', () => {
       })
     ).toEqual({ code: 'Bu hesap kodu kullanılıyor', iban: 'IBAN geçerli değil' })
     expect(serverFieldErrors(undefined)).toEqual({})
+  })
+})
+
+describe('açılış bakiyesi', () => {
+  const open = (openingBalance: string) => convertFormValues({ ...valid, openingBalance })
+
+  it('boş bırakılırsa 0 kuruş olur', () => {
+    const r = open('')
+    expect(r.ok && r.input.openingBalance).toBe(0)
+  })
+
+  it('TL metnini kuruşa çevirir, eksi bakiyeye izin verir', () => {
+    const plus = open('1.500,50')
+    const minus = open('-250,00')
+    expect(plus.ok && plus.input.openingBalance).toBe(150_050)
+    expect(minus.ok && minus.input.openingBalance).toBe(-25_000)
+  })
+
+  it('geçersiz tutarda alan hatası döner', () => {
+    expect(open('abc')).toEqual({
+      ok: false,
+      fieldErrors: { openingBalance: 'Açılış bakiyesi geçerli bir tutar olmalı (örn. 1.500,00)' }
+    })
+  })
+
+  it('düzenleme formunda açılış bakiyesi boş gelir', () => {
+    expect(toFormValues({ mode: 'edit', record }).openingBalance).toBe('')
   })
 })

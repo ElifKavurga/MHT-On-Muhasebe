@@ -11,6 +11,8 @@ export interface CashMovementWrite {
   description: string | null
   /** Virmanda iki satırı eşleyen ortak değer; tahsilat ve ödemede boş. */
   transferRef?: string | null
+  /** Hesap açılış bakiyesi satırı; rapor ve son işlemlerde tahsilat/ödeme sayılmaz. */
+  isOpening?: boolean
 }
 
 export interface LookupRow {
@@ -58,10 +60,15 @@ export class CashMovementRepository {
     const result = this.db
       .prepare(
         `INSERT INTO CashMovement
-          (cash_account_id, account_party_id, type, amount, date, description, transfer_ref, created_at)
-         VALUES (@cashAccountId, @accountPartyId, @type, @amount, @date, @description, @transferRef, @now)`
+          (cash_account_id, account_party_id, type, amount, date, description, transfer_ref, is_opening, created_at)
+         VALUES (@cashAccountId, @accountPartyId, @type, @amount, @date, @description, @transferRef, @isOpening, @now)`
       )
-      .run({ ...data, transferRef: data.transferRef ?? null, now: new Date().toISOString() })
+      .run({
+        ...data,
+        transferRef: data.transferRef ?? null,
+        isOpening: data.isOpening ? 1 : 0,
+        now: new Date().toISOString()
+      })
     return Number(result.lastInsertRowid)
   }
 

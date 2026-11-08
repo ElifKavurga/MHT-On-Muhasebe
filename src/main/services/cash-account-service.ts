@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import type { CashAccountInput } from '@shared/schemas/cash-account'
+import { dateToDateOnly } from '@shared/utils/date'
 import type { SessionStore } from '../auth/session-store'
 import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
 import { AppError } from '../errors/app-error'
@@ -8,18 +9,24 @@ import {
   CashAccountRepository,
   type CashAccountWrite
 } from '../repositories/cash-account-repository'
+import { CashMovementRepository } from '../repositories/cash-movement-repository'
 import { AuditRecorder } from './audit-recorder'
 
 const CODE_PREFIX = 'KSA-'
 const CODE_DIGITS = 4
 const NOT_FOUND_MESSAGE = 'Hesap bulunamadı. Listeyi yenileyip tekrar deneyin.'
 
+export const OPENING_BALANCE_DESCRIPTION = 'Açılış bakiyesi'
+
+/** Açılış bakiyesi opsiyoneldir; verilmezse 0 sayılır. */
+export type CashAccountCreate = CashAccountInput & { openingBalance?: number }
+
 const orNull = (value: string): string | null => (value === '' ? null : value)
 
 /** Kasa/banka/POS hesap işlemleri: oturum denetimi, kod üretimi, benzersizlik ve pasife alma. */
 export class CashAccountService {
   private readonly repo: CashAccountRepository
-  private readonly createTx: (input: CashAccountInput) => IpcResponse<'cash-account:create'>
+  private readonly createTx: (input: CashAccountCreate) => IpcResponse<'cash-account:create'>
   private readonly updateTx: (
     id: number,
     input: CashAccountInput
@@ -34,11 +41,26 @@ export class CashAccountService {
     private readonly audit = new AuditRecorder(db)
   ) {
     this.repo = repo
-    this.createTx = db.transaction((input: CashAccountInput) => {
+    const movements = new CashMovementRepository(db)
+    this.createTx = db.transaction((input: CashAccountCreate) => {
       const code = input.code === '' ? this.nextCode() : this.checkedCode(input.code, null)
       const created = this.repo.create(this.toWrite(input, code))
+      // Açılış bakiyesi hesabı oluşturan transaction'da hareket olarak yazılır; bakiye elle atanmaz.
+      const opening = input.openingBalance ?? 0
+      if (opening !== 0) {
+        movements.create({
+          cashAccountId: created.id,
+          accountPartyId: null,
+          type: opening > 0 ? 'IN' : 'OUT',
+          amount: Math.abs(opening),
+          date: dateToDateOnly(new Date()),
+          description: OPENING_BALANCE_DESCRIPTION,
+          isOpening: true
+        })
+        movements.adjustCashBalance(created.id, opening)
+      }
       this.record(AUDIT_ACTIONS.CASH_ACCOUNT_CREATE, created)
-      return created
+      return this.mustFind(created.id)
     })
     this.updateTx = db.transaction((id: number, input: CashAccountInput) => {
       const existing = this.repo.findById(id)
@@ -79,12 +101,13 @@ export class CashAccountService {
   }
 
   /**
-   * Yeni hesap. Bakiye girdiden okunmaz; her zaman 0 başlar. Kod boşsa `KSA-0001` biçiminde
+   * Yeni hesap. Bakiye doğrudan yazılmaz; açılış bakiyesi sıfırdan farklıysa aynı transaction'da
+   * bir açılış hareketi (pozitif: giriş, negatif: çıkış) yazılır ve bakiye ondan oluşur. Kod boşsa `KSA-0001` biçiminde
    * bir sonraki numara verilir.
    */
   create(request: IpcRequest<'cash-account:create'>): IpcResponse<'cash-account:create'> {
     this.session.require()
-    return this.createTx(request as CashAccountInput)
+    return this.createTx(request as CashAccountCreate)
   }
 
   update(request: IpcRequest<'cash-account:update'>): IpcResponse<'cash-account:update'> {

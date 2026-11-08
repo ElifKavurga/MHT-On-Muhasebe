@@ -61,7 +61,7 @@ export class DashboardRepository {
              FROM CashMovement m
              JOIN CashAccount a ON a.id = m.cash_account_id
              LEFT JOIN AccountParty p ON p.id = m.account_party_id
-            WHERE m.transfer_ref IS NULL
+            WHERE m.transfer_ref IS NULL AND m.is_opening = 0
          )
          ORDER BY date DESC, created_at DESC, src DESC, id DESC
          LIMIT ?`

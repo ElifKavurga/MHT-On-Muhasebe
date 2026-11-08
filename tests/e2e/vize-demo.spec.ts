@@ -117,8 +117,10 @@ test('vize demo senaryosu', async () => {
     await goTo('Kasa/banka')
     await page.getByRole('button', { name: /Yeni kasa\/banka/ }).click()
     await fillField('Hesap adı', 'Merkez TL Kasası')
+    await fillField('Açılış bakiyesi', '5.000,00')
     await page.getByRole('button', { name: /^Kaydet/ }).click()
     await expect(page.getByText('Merkez TL Kasası')).toBeVisible()
+    await expect(page.getByText('5.000,00 ₺').first()).toBeVisible()
   })
 
   await test.step('müşteri ve tedarikçi ekleme', async () => {

@@ -84,6 +84,25 @@ export function refineBankFields(value: BankFields, ctx: z.RefinementCtx): void 
  */
 export const cashAccountInputSchema = cashAccountBaseSchema.superRefine(refineBankFields)
 
+/** En büyük açılış bakiyesi (kuruş): 1 trilyon TL. */
+export const MAX_OPENING_BALANCE = 100_000_000_000_000
+
+/**
+ * Yeni hesap girdisi. Açılış bakiyesi kuruş cinsinden tam sayıdır: pozitif ise hesaba giriş,
+ * negatif ise çıkış hareketi olarak yazılır; sonraki bakiye yine hareketlerden oluşur.
+ */
+export const cashAccountCreateSchema = cashAccountBaseSchema
+  .extend({
+    openingBalance: z
+      .number('Açılış bakiyesi geçerli bir tutar olmalı')
+      .int('Açılış bakiyesi kuruş cinsinden tam sayı olmalı')
+      .min(-MAX_OPENING_BALANCE, 'Açılış bakiyesi çok büyük')
+      .max(MAX_OPENING_BALANCE, 'Açılış bakiyesi çok büyük')
+      .default(0)
+  })
+  .superRefine(refineBankFields)
+
+export type CashAccountCreateInput = z.output<typeof cashAccountCreateSchema>
 export type CashAccountInput = z.output<typeof cashAccountInputSchema>
 export type CashAccountFormInput = z.input<typeof cashAccountInputSchema>
 

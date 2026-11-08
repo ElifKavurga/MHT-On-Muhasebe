@@ -43,7 +43,7 @@ export class ReportRepository {
            COALESCE(SUM(CASE WHEN type = 'OUT' THEN amount END), 0) AS payments,
            COUNT(*) AS n
          FROM CashMovement
-         WHERE transfer_ref IS NULL AND date BETWEEN ? AND ?`
+         WHERE transfer_ref IS NULL AND is_opening = 0 AND date BETWEEN ? AND ?`
       )
       .get(startDate, endDate) as { collections: number; payments: number; n: number }
     return {

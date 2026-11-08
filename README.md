@@ -66,7 +66,7 @@ Bir değişikliği bitirmeden önce `npm run lint` ve `npm run typecheck` temiz 
 ## Vize gösterimi ve demo
 
 1. Geliştirme modunda açmak için `npm run dev`.
-2. Örnek veriyle açmak için `MHT_ENABLE_DEMO_SEED=1 npm run dev` (PowerShell: `$env:MHT_ENABLE_DEMO_SEED = '1'; npm run dev`). İlk kurulumu ve girişi yaptıktan sonra geliştirici konsolunda (Ctrl+Shift+I) `await window.api.demo.seedData()` çağrılır. Örnek veri yalnızca boş veritabanına yüklenir; dolu veritabanında reddedilir.
+2. Örnek veriyle açmak için `MHT_ENABLE_DEMO_SEED=1 npm run dev` (PowerShell: `$env:MHT_ENABLE_DEMO_SEED = '1'; npm run dev`). İlk kurulumu ve girişi yaptıktan sonra geliştirici konsolunda (Ctrl+Shift+I) `await window.api.demo.seedData()` çağrılır. Örnek veri `seedData()` ile yalnızca boş veritabanına yüklenir; dolu veritabanında reddedilir. Veritabanını sıfırlayıp yeniden yüklemek için `await window.api.demo.resetAndSeed()` çağrılır: cari, ürün, hesap, fatura ve hareket kayıtlarını tek transaction içinde siler (kullanıcı, ayarlar ve denetim günlüğü korunur), aynı bayrak gerekir.
 3. Uçtan uca vize senaryosu için `npm run test:e2e`. Test önce derler, sonra geçici bir veri klasörüyle uygulamayı açıp kurulumdan rapora kadar senaryoyu oynatır. Gerçek veriye dokunmaz.
 4. Derleme için `npm run build`; Windows kurulum dosyası için `npm run dist` (`release/` altında).
 
