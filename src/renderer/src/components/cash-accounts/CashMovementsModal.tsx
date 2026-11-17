@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import type { CashMovementItem } from '@shared/schemas/cash-movement'
 import type { CashAccountRecord } from '@shared/types/cash-account'
 import { formatTL } from '@shared/utils/currency'
@@ -27,12 +27,14 @@ const COLUMNS: ColumnsType<CashMovementItem> = [
   {
     title: 'Cari',
     dataIndex: 'accountPartyName',
+    width: 180,
     ellipsis: true,
     render: (v: string | null) => v ?? '—'
   },
   {
     title: 'Açıklama',
     dataIndex: 'description',
+    width: 180,
     ellipsis: true,
     render: (v: string | null) => v ?? '—'
   },
@@ -133,6 +135,7 @@ function MovementList({ accountId }: { accountId: number }): React.JSX.Element {
         <Table<CashMovementItem>
           size="small"
           rowKey="id"
+          scroll={tableScroll(COLUMNS)}
           columns={COLUMNS}
           dataSource={state.items}
           pagination={{

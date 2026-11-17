@@ -13,6 +13,9 @@ function createWindow(): void {
   const win = new BrowserWindow({
     width: 1280,
     height: 800,
+    // Bu boyutun altında tablo ve kart düzeni sıkışır; ekranlar 1024 x 640 için tasarlandı.
+    minWidth: 1024,
+    minHeight: 640,
     title: APP_INFO.name,
     show: false,
     webPreferences: {

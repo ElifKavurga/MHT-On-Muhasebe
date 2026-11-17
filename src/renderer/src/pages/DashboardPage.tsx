@@ -7,7 +7,7 @@ import { PanelSurface } from '@renderer/components/PanelSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
 import type { DashboardSummary, RecentActivity } from '@shared/schemas/dashboard'
 import { formatTL } from '@shared/utils/currency'
 import { formatDate } from '@shared/utils/date'
@@ -48,11 +48,10 @@ const ACTIVITY_COLUMNS: ColumnsType<RecentActivity> = [
     )
   },
   { title: 'Tarih', dataIndex: 'date', width: 110, render: (v: string) => formatDate(v) },
-  { title: 'Cari / hesap', dataIndex: 'partyName' },
+  { title: 'Cari / hesap', dataIndex: 'partyName', width: TEXT_COLUMN_WIDTH, ellipsis: true },
   {
     title: 'Tutar',
     dataIndex: 'amount',
-    width: 150,
     ...MONEY_COLUMN,
     render: (v: number) => formatTL(v)
   }
@@ -60,10 +59,16 @@ const ACTIVITY_COLUMNS: ColumnsType<RecentActivity> = [
 
 const LOADING: { status: 'loading' } = { status: 'loading' }
 
+interface KpiLine {
+  /** Tutarın önündeki kısa etiket (ör. "Alacak"); dar kartta tutarın üstüne geçer. */
+  prefix?: string
+  value: string
+}
+
 interface KpiCardProps {
   label: string
   hint: string
-  lines: readonly string[]
+  lines: readonly KpiLine[]
 }
 
 function KpiCard({ label, hint, lines }: KpiCardProps): React.JSX.Element {
@@ -71,8 +76,12 @@ function KpiCard({ label, hint, lines }: KpiCardProps): React.JSX.Element {
     <AppPanelCard size="small">
       <Typography.Text type="secondary">{label}</Typography.Text>
       {lines.map((line) => (
-        <div key={line} className="mht-kpi-value">
-          {line}
+        <div key={`${line.prefix ?? ''}${line.value}`} className="mht-kpi-value">
+          {line.prefix ? <span>{line.prefix}</span> : null}
+          {/* Kart çok daralırsa tutar kısalır; tam değer üzerine gelince görünür. */}
+          <span className="mht-kpi-amount" title={line.value}>
+            {line.value}
+          </span>
         </div>
       ))}
       <Typography.Text type="secondary" className="mht-kpi-hint">
@@ -151,24 +160,24 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
               <KpiCard
                 label="Toplam satış"
                 hint="Onaylı satış faturaları"
-                lines={[kpiValueText(summary.data.totalSales)]}
+                lines={[{ value: kpiValueText(summary.data.totalSales) }]}
               />
               <KpiCard
                 label="Toplam alış"
                 hint="Onaylı alış faturaları"
-                lines={[kpiValueText(summary.data.totalPurchases)]}
+                lines={[{ value: kpiValueText(summary.data.totalPurchases) }]}
               />
               <KpiCard
                 label="Kasa/banka varlıkları"
                 hint="Tüm hesapların toplamı"
-                lines={[kpiValueText(summary.data.cashAssets)]}
+                lines={[{ value: kpiValueText(summary.data.cashAssets) }]}
               />
               <KpiCard
                 label="Alacak / borç durumu"
                 hint="Carilerin net bakiyeleri"
                 lines={[
-                  `Alacak ${kpiValueText(summary.data.totalReceivable)}`,
-                  `Borç ${kpiValueText(summary.data.totalPayable)}`
+                  { prefix: 'Alacak', value: kpiValueText(summary.data.totalReceivable) },
+                  { prefix: 'Borç', value: kpiValueText(summary.data.totalPayable) }
                 ]}
               />
             </>
@@ -200,6 +209,7 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
                 size="small"
                 rowKey="key"
                 pagination={false}
+                scroll={tableScroll(ACTIVITY_COLUMNS)}
                 columns={ACTIVITY_COLUMNS}
                 dataSource={activities.data}
               />

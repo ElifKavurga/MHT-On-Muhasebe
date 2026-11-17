@@ -22,7 +22,7 @@ import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
 import type { ProductRecord } from '@shared/types/product'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -102,13 +102,13 @@ export function ProductsPage(): React.JSX.Element {
   const columns: ColumnsType<ProductRecord> = [
     { title: 'Stok kodu', dataIndex: 'code', width: 110, render: (v: string | null) => orDash(v) },
     { title: 'Barkod', dataIndex: 'barcode', width: 140, render: (v: string | null) => orDash(v) },
-    { title: 'Ürün adı', dataIndex: 'name', ellipsis: true },
+    { title: 'Ürün adı', dataIndex: 'name', width: TEXT_COLUMN_WIDTH, ellipsis: true },
     { title: 'Birim', dataIndex: 'unit', width: 80 },
     {
       title: 'KDV',
       dataIndex: 'vatRate',
-      width: 70,
       ...MONEY_COLUMN,
+      width: 70,
       render: (v: number) => vatText(v)
     },
     {
@@ -285,6 +285,7 @@ export function ProductsPage(): React.JSX.Element {
         <Table<ProductRecord>
           size="small"
           rowKey="id"
+          scroll={tableScroll(columns)}
           columns={columns}
           dataSource={state.items}
           pagination={{

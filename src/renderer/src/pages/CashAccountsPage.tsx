@@ -10,7 +10,7 @@ import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
 import type { CashAccountRecord } from '@shared/types/cash-account'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -88,7 +88,7 @@ export function CashAccountsPage(): React.JSX.Element {
 
   const columns: ColumnsType<CashAccountRecord> = [
     { title: 'Hesap kodu', dataIndex: 'code', width: 110, render: (v: string | null) => orDash(v) },
-    { title: 'Hesap adı', dataIndex: 'name', ellipsis: true },
+    { title: 'Hesap adı', dataIndex: 'name', width: TEXT_COLUMN_WIDTH, ellipsis: true },
     {
       title: 'Tür',
       dataIndex: 'type',
@@ -100,6 +100,7 @@ export function CashAccountsPage(): React.JSX.Element {
     {
       title: 'Banka/IBAN',
       key: 'bank',
+      width: 200,
       ellipsis: true,
       render: (_: unknown, record) => bankText(record)
     },
@@ -247,6 +248,7 @@ export function CashAccountsPage(): React.JSX.Element {
         <Table<CashAccountRecord>
           size="small"
           rowKey="id"
+          scroll={tableScroll(columns)}
           columns={columns}
           dataSource={state.items}
           pagination={{

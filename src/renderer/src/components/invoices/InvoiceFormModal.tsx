@@ -9,6 +9,7 @@ import type { AccountPartyRecord } from '@shared/types/account-party'
 import { INVOICE_TYPE_LABELS, INVOICE_TYPES } from '@shared/types/invoice'
 import type { ProductRecord } from '@shared/types/product'
 import { VAT_RATES } from '@shared/types/product'
+import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import { formatTL } from '@shared/utils/currency'
 import {
   type FormErrors,
@@ -228,6 +229,7 @@ function InvoiceForm({
     {
       title: 'Ürün',
       key: 'product',
+      width: 220,
       render: (_: unknown, __, index) => (
         <Controller
           name={`items.${String(index)}.productId` as `items.${number}.productId`}
@@ -258,7 +260,7 @@ function InvoiceForm({
                     setValue(`items.${index}.vatRate`, defaults.vatRate)
                   }
                 }}
-                style={{ width: '100%', minWidth: 220 }}
+                style={{ width: '100%', minWidth: 200 }}
               />
             </Form.Item>
           )}
@@ -268,7 +270,7 @@ function InvoiceForm({
     {
       title: 'Miktar',
       key: 'quantity',
-      width: 150,
+      width: 100,
       render: (_: unknown, __, index) => (
         <Controller
           name={`items.${String(index)}.quantity` as `items.${number}.quantity`}
@@ -298,7 +300,7 @@ function InvoiceForm({
     {
       title: 'Birim fiyat',
       key: 'unitPrice',
-      width: 130,
+      width: 180,
       render: (_: unknown, __, index) => (
         <Controller
           name={`items.${String(index)}.unitPrice` as `items.${number}.unitPrice`}
@@ -329,7 +331,7 @@ function InvoiceForm({
     {
       title: 'İskonto',
       key: 'discountAmount',
-      width: 120,
+      width: 140,
       render: (_: unknown, __, index) => (
         <Controller
           name={`items.${String(index)}.discountAmount` as `items.${number}.discountAmount`}
@@ -380,9 +382,7 @@ function InvoiceForm({
     {
       title: 'Satır toplamı',
       key: 'lineTotal',
-      width: 130,
-      align: 'right',
-      className: 'mht-money',
+      ...MONEY_COLUMN,
       render: (_: unknown, __, index) => formatTL(totals.lines[index] ?? 0)
     },
     {
@@ -514,6 +514,7 @@ function InvoiceForm({
         size="small"
         rowKey="id"
         pagination={false}
+        scroll={tableScroll(columns)}
         columns={columns}
         dataSource={fields}
         style={{ marginBottom: 8 }}

@@ -12,24 +12,55 @@
   gap: 8px;
 }
 
+/* Dört gösterge kartı: geniş pencerede tek satır, dar pencerede 2 x 2 (tek kart açıkta kalmaz). */
 .mht-dash-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
+@media (min-width: 1360px) {
+  .mht-dash-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Grafik ve liste kartları: yan yana sığmazsa alt satıra geçer. */
 .mht-dash-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
   gap: 16px;
 }
 
+/* Izgara öğeleri içeriklerinden dar olabilsin; kart içeriği kartın dışına taşmasın. */
+.mht-dash-kpis > *,
+.mht-dash-row > * {
+  min-width: 0;
+}
+
+/* Büyük tutar: yazı boyu pencereyle küçülür; ön etiket (Alacak/Borç) gerekirse üst satıra geçer,
+   tutar ise bölünmez, sığmazsa üç noktayla kısalır (tam değer title ile görünür). */
 .mht-kpi-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  min-width: 0;
   margin: 4px 0;
-  font-size: 22px;
+  font-size: clamp(16px, 1.6vw, 22px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 1.35;
   color: var(--mht-navy);
+  overflow-wrap: anywhere;
+}
+
+.mht-kpi-amount {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mht-kpi-hint {
@@ -77,15 +108,20 @@
   background: #c8473d;
 }
 
+/* Ay etiketi sütundan genişse komşusuna binmez, kısalır. */
 .mht-chart-label {
   margin-top: 4px;
+  overflow: hidden;
   font-size: 12px;
   text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #5b6677;
 }
 
 .mht-chart-legend {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
   margin-top: 8px;
   font-size: 12px;
@@ -107,9 +143,10 @@
 
 .mht-dash-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   padding: 8px 0;
   border-bottom: 1px solid rgb(17 29 46 / 0.06);
 }

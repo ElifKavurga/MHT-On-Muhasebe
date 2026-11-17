@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import type { AccountMovementItem } from '@shared/schemas/account-movement'
 import type { AccountPartyRecord } from '@shared/types/account-party'
 import { ACCOUNT_MOVEMENT_TYPE_LABELS } from '@shared/types/account-movement'
@@ -136,6 +136,7 @@ function StatementList({ partyId }: { partyId: number }): React.JSX.Element {
         <Table<AccountMovementItem>
           size="small"
           rowKey="id"
+          scroll={tableScroll(COLUMNS)}
           columns={COLUMNS}
           dataSource={state.items}
           pagination={{

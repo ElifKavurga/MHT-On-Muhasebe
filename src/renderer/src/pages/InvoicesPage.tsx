@@ -22,7 +22,7 @@ import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
 import type { InvoiceDetail, InvoiceListItem } from '@shared/schemas/invoice'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -151,7 +151,7 @@ export function InvoicesPage(): React.JSX.Element {
         <Tag color={TYPE_TAG[type].color}>{TYPE_TAG[type].text}</Tag>
       )
     },
-    { title: 'Cari', dataIndex: 'accountPartyName', ellipsis: true },
+    { title: 'Cari', dataIndex: 'accountPartyName', width: TEXT_COLUMN_WIDTH, ellipsis: true },
     {
       title: 'Fatura tarihi',
       dataIndex: 'issueDate',
@@ -344,6 +344,7 @@ export function InvoicesPage(): React.JSX.Element {
         <Table<InvoiceListItem>
           size="small"
           rowKey="id"
+          scroll={tableScroll(columns)}
           columns={columns}
           dataSource={state.items}
           pagination={{

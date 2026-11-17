@@ -129,17 +129,25 @@ body {
   text-align: right;
 }
 
-/* Fatura toplam özeti (form ve ayrıntı penceresi): sağa dayalı, düz. */
+/* Fatura toplam özeti (form ve ayrıntı penceresi): sağa dayalı, düz. Pencere daralınca toplamlar
+   yanındaki bloğun (KDV dökümü, genel iskonto) altına iner; birbirine girmez. */
 .mht-invoice-summary {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: flex-start;
-  gap: 24px;
+  gap: 16px 24px;
   margin-top: 16px;
 }
 
+.mht-invoice-summary > .ant-table-wrapper {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
 .mht-invoice-summary dl {
-  margin: 0;
+  flex: 0 0 auto;
+  margin: 0 0 0 auto;
   min-width: 280px;
 }
 
@@ -153,4 +161,5 @@ body {
 .mht-invoice-summary dt,
 .mht-invoice-summary dd {
   margin: 0;
+  white-space: nowrap;
 }

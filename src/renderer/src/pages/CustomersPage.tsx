@@ -15,7 +15,7 @@ import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
 import { ACCOUNT_PARTY_TYPE_LABELS, type AccountPartyRecord } from '@shared/types/account-party'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -93,7 +93,7 @@ export function CustomersPage(): React.JSX.Element {
 
   const columns: ColumnsType<AccountPartyRecord> = [
     { title: 'Cari kodu', dataIndex: 'code', width: 110, render: (v: string | null) => v ?? '—' },
-    { title: 'Ad', dataIndex: 'name', ellipsis: true },
+    { title: 'Ad', dataIndex: 'name', width: TEXT_COLUMN_WIDTH, ellipsis: true },
     {
       title: 'Tür',
       dataIndex: 'type',
@@ -105,6 +105,7 @@ export function CustomersPage(): React.JSX.Element {
     {
       title: 'Telefon/e-posta',
       key: 'contact',
+      width: 180,
       ellipsis: true,
       render: (_: unknown, record) => contactText(record)
     },
@@ -289,6 +290,7 @@ export function CustomersPage(): React.JSX.Element {
         <Table<AccountPartyRecord>
           size="small"
           rowKey="id"
+          scroll={tableScroll(columns)}
           columns={columns}
           dataSource={state.items}
           pagination={{

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import type { StockMovementItem } from '@shared/schemas/stock-movement'
 import type { ProductRecord } from '@shared/types/product'
 import { formatTL } from '@shared/utils/currency'
@@ -37,8 +37,8 @@ const COLUMNS: ColumnsType<StockMovementItem> = [
   {
     title: 'Miktar',
     key: 'quantity',
-    width: 90,
     ...MONEY_COLUMN,
+    width: 90,
     render: (_: unknown, record) => signedQuantity(record)
   },
   {
@@ -56,6 +56,7 @@ const COLUMNS: ColumnsType<StockMovementItem> = [
   {
     title: 'Açıklama',
     dataIndex: 'description',
+    width: 180,
     ellipsis: true,
     render: (v: string | null) => v ?? '—'
   }
@@ -124,6 +125,7 @@ function MovementList({ productId }: { productId: number }): React.JSX.Element {
         <Table<StockMovementItem>
           size="small"
           rowKey="id"
+          scroll={tableScroll(COLUMNS)}
           columns={COLUMNS}
           dataSource={state.items}
           pagination={{

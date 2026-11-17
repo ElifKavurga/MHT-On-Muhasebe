@@ -18,6 +18,7 @@ import {
   userText,
   withAuditFilterChange
 } from '@renderer/pages/settings/audit-log-model'
+import { tableScroll } from '@renderer/utils/table'
 import type { AuditLogRecord } from '@shared/schemas/audit-log'
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -38,6 +39,7 @@ const COLUMNS: ColumnsType<AuditLogRecord> = [
   {
     title: 'Açıklama',
     key: 'detail',
+    width: 260,
     ellipsis: true,
     render: (_: unknown, record) => detailText(record)
   },
@@ -160,6 +162,7 @@ export function AuditLogTab(): React.JSX.Element {
         <Table<AuditLogRecord>
           size="small"
           rowKey="id"
+          scroll={tableScroll(COLUMNS)}
           columns={COLUMNS}
           dataSource={state.items}
           pagination={{

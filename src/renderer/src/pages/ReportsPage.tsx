@@ -1,11 +1,12 @@
 import { Button, DatePicker, Segmented, Space, Table, Tag, Typography } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useState } from 'react'
 import { AppPanelCard } from '@renderer/components/AppPanelCard'
 import { PanelSurface } from '@renderer/components/PanelSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import type { ProfitLossReport, ProfitLossRequest } from '@shared/schemas/report'
 import { formatTL } from '@shared/utils/currency'
 import { formatDate } from '@shared/utils/date'
@@ -32,12 +33,11 @@ interface BalanceRow {
   amount: number
 }
 
-const BALANCE_COLUMNS = [
+const BALANCE_COLUMNS: ColumnsType<BalanceRow> = [
   { title: 'Kalem', dataIndex: 'label' },
   {
     title: 'Tutar',
     dataIndex: 'amount',
-    width: 160,
     ...MONEY_COLUMN,
     render: (v: number) => formatTL(v)
   }
@@ -51,11 +51,22 @@ function balanceRows(r: ProfitLossReport): BalanceRow[] {
   ]
 }
 
+/** Büyük tutar: kart daralırsa kısalır, tam değer üzerine gelince görünür. */
+function KpiValue({ value }: { value: string }): React.JSX.Element {
+  return (
+    <div className="mht-kpi-value">
+      <span className="mht-kpi-amount" title={value}>
+        {value}
+      </span>
+    </div>
+  )
+}
+
 function KpiCard(props: { label: string; value: string; hint: string }): React.JSX.Element {
   return (
     <AppPanelCard size="small">
       <Typography.Text type="secondary">{props.label}</Typography.Text>
-      <div className="mht-kpi-value">{props.value}</div>
+      <KpiValue value={props.value} />
       <Typography.Text type="secondary" className="mht-kpi-hint">
         {props.hint}
       </Typography.Text>
@@ -65,8 +76,9 @@ function KpiCard(props: { label: string; value: string; hint: string }): React.J
 
 function ReportBody({ report }: { report: ProfitLossReport }): React.JSX.Element {
   const tone = profitTone(report.grossProfit)
+  // Üst sayfanın Space'i bu bileşeni tek öğe sayar; bölümler arası boşluk burada verilir.
   return (
-    <>
+    <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <Typography.Text type="secondary">
         {formatDate(report.startDate)} - {formatDate(report.endDate)} arası onaylı faturalar ve
         nakit hareketleri
@@ -84,7 +96,7 @@ function ReportBody({ report }: { report: ProfitLossReport }): React.JSX.Element
         />
         <AppPanelCard size="small">
           <Typography.Text type="secondary">Brüt kar/zarar</Typography.Text>
-          <div className="mht-kpi-value">{formatTL(report.grossProfit)}</div>
+          <KpiValue value={formatTL(report.grossProfit)} />
           <Tag color={PROFIT_TAG_COLOR[tone]}>{PROFIT_LABELS[tone]}</Tag>
         </AppPanelCard>
         <KpiCard
@@ -99,10 +111,11 @@ function ReportBody({ report }: { report: ProfitLossReport }): React.JSX.Element
           rowKey="key"
           pagination={false}
           columns={BALANCE_COLUMNS}
+          scroll={tableScroll(BALANCE_COLUMNS)}
           dataSource={balanceRows(report)}
         />
       </AppPanelCard>
-    </>
+    </Space>
   )
 }
 

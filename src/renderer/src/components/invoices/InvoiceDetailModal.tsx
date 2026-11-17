@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import { STATUS_TAG, TYPE_TAG, formatIsoDate } from '@renderer/pages/invoices/invoices-list-model'
 import type { InvoiceDetail } from '@shared/schemas/invoice'
 import type { InvoicePaymentRecord } from '@shared/schemas/invoice-payment'
@@ -38,8 +38,8 @@ interface InvoiceDetailModalProps {
 type Item = InvoiceDetail['items'][number]
 
 const ITEM_COLUMNS: ColumnsType<Item> = [
-  { title: 'Ürün', dataIndex: 'productName', ellipsis: true },
-  { title: 'Miktar', dataIndex: 'quantity', width: 80, ...MONEY_COLUMN },
+  { title: 'Ürün', dataIndex: 'productName', width: 160, ellipsis: true },
+  { title: 'Miktar', dataIndex: 'quantity', ...MONEY_COLUMN, width: 80 },
   {
     title: 'Birim fiyat',
     dataIndex: 'unitPrice',
@@ -50,13 +50,14 @@ const ITEM_COLUMNS: ColumnsType<Item> = [
     title: 'İskonto',
     dataIndex: 'discountAmount',
     ...MONEY_COLUMN,
+    width: 140,
     render: (v: number) => (v === 0 ? '—' : formatTL(v))
   },
   {
     title: 'KDV',
     dataIndex: 'vatRate',
-    width: 70,
     ...MONEY_COLUMN,
+    width: 70,
     render: (v: number) => `%${String(v)}`
   },
   {
@@ -74,7 +75,7 @@ const ITEM_COLUMNS: ColumnsType<Item> = [
 ]
 
 const VAT_COLUMNS: ColumnsType<VatBreakdownRow> = [
-  { title: 'KDV oranı', dataIndex: 'rate', render: (v: number) => `%${String(v)}` },
+  { title: 'KDV oranı', dataIndex: 'rate', width: 100, render: (v: number) => `%${String(v)}` },
   {
     title: 'Matrah',
     dataIndex: 'base',
@@ -86,17 +87,17 @@ const VAT_COLUMNS: ColumnsType<VatBreakdownRow> = [
 
 const PAYMENT_COLUMNS: ColumnsType<InvoicePaymentRecord> = [
   { title: 'Tarih', dataIndex: 'date', width: 110, render: (v: string) => formatIsoDate(v) },
-  { title: 'Kasa/banka hesabı', dataIndex: 'cashAccountName', ellipsis: true },
+  { title: 'Kasa/banka hesabı', dataIndex: 'cashAccountName', width: 200, ellipsis: true },
   {
     title: 'Tutar',
     dataIndex: 'amount',
-    width: 150,
     ...MONEY_COLUMN,
     render: (v: number) => formatTL(v)
   },
   {
     title: 'Açıklama',
     dataIndex: 'description',
+    width: 200,
     ellipsis: true,
     render: (v: string | null) => orDash(v)
   }
@@ -115,7 +116,7 @@ export function InvoiceDetailModal({
       footer={null}
       onCancel={onClose}
       destroyOnHidden
-      width={860}
+      width={1000}
     >
       {invoice ? <DetailBody key={invoice.id} initial={invoice} onChanged={onChanged} /> : null}
     </Modal>
@@ -197,6 +198,7 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
         size="small"
         rowKey="id"
         pagination={false}
+        scroll={tableScroll(ITEM_COLUMNS)}
         columns={ITEM_COLUMNS}
         dataSource={invoice.items}
       />
@@ -206,9 +208,9 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
           size="small"
           rowKey="rate"
           pagination={false}
+          scroll={tableScroll(VAT_COLUMNS)}
           columns={VAT_COLUMNS}
           dataSource={vatBreakdown(invoice.items)}
-          style={{ flex: 1 }}
         />
         <dl aria-label="Fatura toplamları">
           <div>
@@ -313,6 +315,7 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
                 size="small"
                 rowKey="id"
                 pagination={false}
+                scroll={tableScroll(PAYMENT_COLUMNS)}
                 columns={PAYMENT_COLUMNS}
                 dataSource={payments.items}
               />

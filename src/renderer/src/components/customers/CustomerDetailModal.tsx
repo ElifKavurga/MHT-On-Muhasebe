@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import type { AccountMovementItem, OpenInvoice } from '@shared/schemas/account-movement'
 import { ACCOUNT_MOVEMENT_TYPE_LABELS } from '@shared/types/account-movement'
 import { ACCOUNT_PARTY_TYPE_LABELS, type AccountPartyRecord } from '@shared/types/account-party'
@@ -172,6 +172,7 @@ function DetailBody({ partyId }: { partyId: number }): React.JSX.Element {
   const net = balanceTag(summary.netBalance)
   const totals = openTotals(openInvoices)
   const today = dateToDateOnly(new Date())
+  const openInvoiceColumns = invoiceColumns(today)
 
   return (
     <>
@@ -221,11 +222,23 @@ function DetailBody({ partyId }: { partyId: number }): React.JSX.Element {
                     size="small"
                     rowKey="id"
                     pagination={false}
-                    columns={invoiceColumns(today)}
+                    scroll={tableScroll(openInvoiceColumns)}
+                    columns={openInvoiceColumns}
                     dataSource={openInvoices}
                   />
-                  <p style={{ margin: '8px 0 0' }} className="mht-money">
-                    Satış kalanı {formatTL(totals.sales)} · Alış kalanı {formatTL(totals.purchase)}
+                  {/* İki toplam dar pencerede alt alta geçer; tutarlar bölünmez. */}
+                  <p
+                    style={{
+                      margin: '8px 0 0',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      justifyContent: 'flex-end',
+                      columnGap: 8
+                    }}
+                  >
+                    <span className="mht-money">Satış kalanı {formatTL(totals.sales)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="mht-money">Alış kalanı {formatTL(totals.purchase)}</span>
                   </p>
                 </>
               )
@@ -244,6 +257,7 @@ function DetailBody({ partyId }: { partyId: number }): React.JSX.Element {
                   size="small"
                   rowKey="id"
                   pagination={false}
+                  scroll={tableScroll(MOVEMENT_COLUMNS)}
                   columns={MOVEMENT_COLUMNS}
                   dataSource={recentMovements}
                 />
