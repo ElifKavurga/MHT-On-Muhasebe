@@ -213,7 +213,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 4.5 OAuth ekranını Production moda alma ve test — Branding'e ana sayfa (public GitHub deposu) ve gizlilik politikası (`docs/GIZLILIK_POLITIKASI.md`) bağlantıları, yetkili alan adı `github.com`; yayın durumu **In production**, doğrulama gerekmiyor (yalnızca hassas olmayan kapsam), logo yok. Yayından hemen sonra Google "Devam Et"te 500 verdi (yayılım); ~40 dk sonra gerçek hesapla bağlan → kapat/aç (giriş istenmedi) → bağlantıyı kes geçti. Rehber: `docs/GOOGLE_CLOUD_KURULUM.md` 7. adım ve test listesi
 
 ### S5-A5 Drive yükleme
-- [ ] 5.1 "MHT Yedekleri" klasörü oluşturma/bulma
+- [x] 5.1 "MHT Yedekleri" klasörü oluşturma/bulma — `google/drive-client.ts` (Drive v3 REST, `fetch`; 401'de bir kez yenileyip tekrar, hata nedenleri: ağ/yetki/hız sınırı/Drive dolu/sunucu), `DriveFolderService.ensureFolder` (kayıtlı kimlik → ad ile arama, birden fazlaysa en eskisi → oluştur; kimlik `google.drive_folder_id` ayarında; aynı anda tek işlem). Gerçek Drive'da klasör oluşturuldu ve ikinci çağrıda yeniden kullanıldı. Henüz bir ekrana/kuyruğa bağlı değil (S5-A5.2)
 - [ ] 5.2 Yükleme ve kuyruk (yeniden deneme, üstel geri çekilme)
 - [ ] 5.3 Drive'daki eski yedekleri temizleme
 - [ ] 5.4 İnternet kesintisi testi

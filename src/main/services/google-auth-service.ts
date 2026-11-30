@@ -293,6 +293,11 @@ export class GoogleAuthService {
     return this.refreshing
   }
 
+  /** Drive erişim belirtecini reddettiyse (401) önbellekteki belirteci bırakır; sonraki çağrı yeniler. */
+  invalidateAccessToken(): void {
+    this.access = null
+  }
+
   private async refresh(credentials: StoredGoogleCredentials): Promise<string> {
     if (!this.config.enabled) throw AppError.businessRule(GOOGLE_DISABLED_MESSAGE)
     try {
