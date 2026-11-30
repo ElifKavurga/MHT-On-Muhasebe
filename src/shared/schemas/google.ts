@@ -25,3 +25,9 @@ export const googleStatusResponseSchema = z.object({
   /** Bağlantının kurulduğu an (UTC ISO); bağlı değilse null. */
   connectedAt: z.string().nullable()
 })
+
+export const googleDisconnectResponseSchema = z.object({
+  state: z.literal('disconnected'),
+  /** İzin Google'da da iptal edildi mi (internet yoksa false; yerel kayıt yine silinir). */
+  revokedAtGoogle: z.boolean()
+})

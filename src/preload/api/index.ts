@@ -131,7 +131,8 @@ export const api: Api = Object.freeze({
   google: Object.freeze({
     getStatus: () => invoke('google:get-status'),
     connect: () => invoke('google:connect'),
-    cancelConnect: () => invoke('google:cancel-connect')
+    cancelConnect: () => invoke('google:cancel-connect'),
+    disconnect: () => invoke('google:disconnect')
   }),
   backup: Object.freeze({
     list: (request: IpcRequest<'backup:list'>) => invoke('backup:list', request),

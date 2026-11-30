@@ -9,6 +9,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
 import { RestoreConfirmModal } from '@renderer/components/backups/RestoreConfirmModal'
+import { GoogleDriveSection } from '@renderer/components/backups/GoogleDriveSection'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
@@ -426,6 +427,11 @@ export function BackupsPage(): React.JSX.Element {
           Yedekleme
         </Typography.Title>
         {statusBlock}
+        <GoogleDriveSection
+          onNotice={(notice) => {
+            void messageApi.info(notice)
+          }}
+        />
         <AppTableCard>
           {toolbar}
           {actionError ? (

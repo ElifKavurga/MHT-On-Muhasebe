@@ -98,6 +98,7 @@ export interface Api {
     readonly getStatus: Call<'google:get-status'>
     readonly connect: Call<'google:connect'>
     readonly cancelConnect: Call<'google:cancel-connect'>
+    readonly disconnect: Call<'google:disconnect'>
   }
   readonly backup: {
     readonly list: Call<'backup:list'>

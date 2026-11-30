@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 
 export const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth'
 export const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
+export const GOOGLE_REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke'
 const CALLBACK_PATH = '/oauth2callback'
 
 /** Giriş akışının bilinen hata nedenleri; günlüğe yalnızca bu kod yazılır. */
@@ -306,4 +307,27 @@ export async function refreshAccessToken(
     throw new OAuthFlowError(OAuthFailure.NETWORK)
   }
   return parseTokenResponse(res, now(), true)
+}
+
+/**
+ * Belirteci Google'da iptal eder (uygulamanın erişimi kullanıcının hesabından kaldırılır).
+ * Ağ yoksa veya Google reddederse false döner; hata fırlatmaz (yerel kayıt yine silinir).
+ */
+export async function revokeToken(
+  token: string,
+  fetchImpl: FetchLike = fetch,
+  timeoutMs = 5000
+): Promise<boolean> {
+  try {
+    const res = await fetchImpl(GOOGLE_REVOKE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token }).toString(),
+      signal: AbortSignal.timeout(timeoutMs)
+    })
+    // 400 invalid_token: belirteç zaten geçersiz; kaldırılacak erişim kalmamıştır.
+    return res.ok || res.status === 400
+  } catch {
+    return false
+  }
 }

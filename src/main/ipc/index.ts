@@ -192,6 +192,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('google:get-status', () => googleAuth.getStatus())
   handleIpc('google:connect', () => googleAuth.connect())
   handleIpc('google:cancel-connect', () => googleAuth.cancel())
+  handleIpc('google:disconnect', () => googleAuth.disconnect())
   handleIpc('backup:list', (request) => backupQueries.list(request))
   handleIpc('backup:get-status', () => backupQueries.getStatus())
   handleIpc('backup:create-now', () => manualBackup.createNow())

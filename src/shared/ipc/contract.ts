@@ -31,6 +31,7 @@ import { auditLogListRequestSchema, auditLogListResponseSchema } from '../schema
 import {
   googleCancelConnectResponseSchema,
   googleConnectResponseSchema,
+  googleDisconnectResponseSchema,
   googleStatusResponseSchema
 } from '../schemas/google'
 import {
@@ -304,6 +305,8 @@ export const ipcContract = {
   'google:connect': { request: z.undefined(), response: googleConnectResponseSchema },
   /** Google bağlantısının durumu (bağlı, kapalı, yeniden bağlanmak gerekiyor…). */
   'google:get-status': { request: z.undefined(), response: googleStatusResponseSchema },
+  /** Google bağlantısını keser; Drive'daki yedeklere dokunmaz. */
+  'google:disconnect': { request: z.undefined(), response: googleDisconnectResponseSchema },
   /** Süren Google girişinden vazgeçer. */
   'google:cancel-connect': { request: z.undefined(), response: googleCancelConnectResponseSchema },
   /** Yedeği kullanıcının seçtiği klasöre/USB'ye kopyalar ve doğrular. */

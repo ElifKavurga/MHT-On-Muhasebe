@@ -14,6 +14,7 @@ import {
   createState,
   exchangeCode,
   refreshAccessToken,
+  revokeToken,
   startLoopbackReceiver
 } from '../google/oauth-flow'
 import type { GoogleTokenStore, StoredGoogleCredentials } from '../google/token-store'
@@ -235,6 +236,39 @@ export class GoogleAuthService {
     if (!pending) return { cancelled: false }
     pending.abort()
     return { cancelled: true }
+  }
+
+  /**
+   * Bağlantıyı keser: izin Google'da iptal edilmeye çalışılır (internet yoksa atlanır), yerel kayıt
+   * her durumda silinir. Drive'daki yedeklere dokunulmaz.
+   */
+  async disconnect(): Promise<IpcResponse<'google:disconnect'>> {
+    const user = this.session.require()
+    await this.ready
+    if (this.pending) throw AppError.businessRule(GOOGLE_BUSY_MESSAGE)
+    const credentials = this.credentials
+    const hadConnection = credentials !== null || this.reconnectRequired
+    const revokedAtGoogle = credentials
+      ? await revokeToken(credentials.refreshToken, this.deps.fetchImpl)
+      : false
+    this.deps.store.clear()
+    this.credentials = null
+    this.access = null
+    this.reconnectRequired = false
+    if (hadConnection) {
+      this.audit.recordAction({
+        action: AUDIT_ACTIONS.GOOGLE_DISCONNECT,
+        userId: user.userId,
+        entityType: 'Google',
+        details: { googleda_iptal: revokedAtGoogle }
+      })
+      this.log.info(
+        revokedAtGoogle
+          ? 'Google bağlantısı kesildi'
+          : 'Google bağlantısı bu bilgisayardan kaldırıldı; Google tarafında iptal edilemedi'
+      )
+    }
+    return { state: 'disconnected', revokedAtGoogle }
   }
 
   /**

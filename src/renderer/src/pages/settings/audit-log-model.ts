@@ -60,7 +60,8 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   [AUDIT_ACTIONS.BACKUP_MANUAL_CREATE]: 'Elle yedek alındı',
   [AUDIT_ACTIONS.BACKUP_FOLDER_SAVE]: 'Yedek klasöre kaydedildi',
   [AUDIT_ACTIONS.BACKUP_RESTORE]: 'Yedekten geri yüklendi',
-  [AUDIT_ACTIONS.GOOGLE_CONNECT]: 'Google hesabı bağlandı'
+  [AUDIT_ACTIONS.GOOGLE_CONNECT]: 'Google hesabı bağlandı',
+  [AUDIT_ACTIONS.GOOGLE_DISCONNECT]: 'Google bağlantısı kesildi'
 }
 
 export function actionLabel(action: string): string {
