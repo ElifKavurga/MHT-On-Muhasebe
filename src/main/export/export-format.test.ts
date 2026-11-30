@@ -113,7 +113,9 @@ describe('.xlsx', () => {
 
     const r3 = sheet.getRow(3)
     expect(r3.getCell(1).type).toBe(ExcelJS.ValueType.String)
-    expect(r3.getCell(1).value).toBe(`'=HYPERLINK("http://x")`)
+    // Metin hücresi: formül değil, olduğu gibi (başına tırnak eklenmez).
+    expect(r3.getCell(1).value).toBe('=HYPERLINK("http://x")')
+    expect(r3.getCell(1).formula).toBeUndefined()
     expect(r3.getCell(2).value).toBe(-0.05)
     expect(r3.getCell(4).value).toBeNull()
 

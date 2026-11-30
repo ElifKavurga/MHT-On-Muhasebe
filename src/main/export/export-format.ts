@@ -109,7 +109,7 @@ function defaultWidth(column: ExportColumn<unknown>): number {
 
 /**
  * .xlsx: para sayı olarak (TL, ₺ biçimi), tarih gerçek Excel tarihi (gg.aa.yyyy), metin düz metin
- * (formül olarak yazılmaz). Başlık kalın ve dondurulmuş, süzgeç açık.
+ * hücresi (formül olarak yazılmaz; gerçek Excel'de denendi). Başlık kalın ve dondurulmuş, süzgeç açık.
  */
 export async function toXlsx<Row>(
   columns: readonly ExportColumn<Row>[],
@@ -149,9 +149,9 @@ export async function toXlsx<Row>(
             return date ? toExcelDate(date) : null
           }
           case 'text':
-            // Düz metin; exceljs dizeyi formül olarak yazmaz. Yine de başta = varsa kaçırılır
-            // (dosya başka programda CSV'ye çevrilirse diye).
-            return escapeFormula(String(value))
+            // Metin hücresi olarak yazılır (exceljs dizeyi formüle çevirmez); Excel "=" ile başlasa
+            // da çalıştırmaz. Kaçırma yapılmaz, yoksa başa eklenen tırnak hücrede görünürdü.
+            return String(value)
         }
       })
     )
