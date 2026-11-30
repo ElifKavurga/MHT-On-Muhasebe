@@ -24,7 +24,9 @@ export class DriveFolderService {
   constructor(
     db: Database.Database,
     private readonly drive: DriveClient,
-    private readonly log: Logger = noopLogger
+    private readonly log: Logger = noopLogger,
+    /** Kimlik yazması veri değişikliği sayılmasın (bkz. `BackupScheduler.excludeFromChanges`). */
+    private readonly bookkeeping: <T>(fn: () => T) => T = (fn) => fn()
   ) {
     this.settings = new SettingRepository(db)
   }
@@ -38,7 +40,9 @@ export class DriveFolderService {
 
   /** Bağlantı kesilince veya başka hesap bağlanınca kayıtlı kimlik unutulur. */
   forget(): void {
-    this.settings.set(DRIVE_FOLDER_ID_KEY, '')
+    this.bookkeeping(() => {
+      this.settings.set(DRIVE_FOLDER_ID_KEY, '')
+    })
   }
 
   private async resolve(): Promise<string> {
@@ -57,12 +61,16 @@ export class DriveFolderService {
           `Drive'da aynı adlı ${String(found.length)} yedek klasörü var; en eskisi kullanılıyor`
         )
       }
-      this.settings.set(DRIVE_FOLDER_ID_KEY, oldest.id)
+      this.bookkeeping(() => {
+        this.settings.set(DRIVE_FOLDER_ID_KEY, oldest.id)
+      })
       return oldest.id
     }
 
     const created = await this.drive.createFolder(DRIVE_FOLDER_NAME)
-    this.settings.set(DRIVE_FOLDER_ID_KEY, created.id)
+    this.bookkeeping(() => {
+      this.settings.set(DRIVE_FOLDER_ID_KEY, created.id)
+    })
     this.log.info('Drive yedek klasörü oluşturuldu')
     return created.id
   }

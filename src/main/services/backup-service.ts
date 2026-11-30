@@ -58,6 +58,10 @@ export class BackupService {
     return this.options.backupDir
   }
 
+  get appVersion(): string {
+    return this.options.appVersion
+  }
+
   /** Yedek alır; başarılıysa OK kaydını döndürür, başarısızsa FAILED kaydı yazıp hatayı yeniden fırlatır. */
   async createLocalBackup(kind: BackupKind): Promise<BackupLogRecord> {
     try {

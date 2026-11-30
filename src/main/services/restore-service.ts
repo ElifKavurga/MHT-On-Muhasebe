@@ -21,6 +21,7 @@ import {
 import { AppError } from '../errors/app-error'
 import { type Logger, noopLogger } from '../logging/file-logger'
 import { BackupLogRepository } from '../repositories/backup-log-repository'
+import { DriveUploadQueueRepository } from '../repositories/drive-upload-queue-repository'
 import type { BackupService } from './backup-service'
 import { BACKUP_UNAVAILABLE_MESSAGE } from './manual-backup-service'
 
@@ -80,6 +81,7 @@ interface PickedFile {
  */
 export class RestoreService {
   private readonly repo: BackupLogRepository
+  private readonly driveQueue: DriveUploadQueueRepository
   /** Tek kullanıcılı uygulamada aynı anda tek seçili dosya yeterlidir; yeni seçim eskisini geçersiz kılar. */
   private picked: PickedFile | null = null
   private readonly log: Logger
@@ -94,6 +96,7 @@ export class RestoreService {
     repo = new BackupLogRepository(db)
   ) {
     this.repo = repo
+    this.driveQueue = new DriveUploadQueueRepository(db)
     this.log = options.log ?? noopLogger
   }
 
@@ -222,7 +225,8 @@ export class RestoreService {
             kind: sourceRecord?.kind ?? null,
             checksumKnown: sourceRecord !== null
           },
-          backupLog: this.repo.listAll()
+          backupLog: this.repo.listAll(),
+          driveQueue: this.driveQueue.listAll()
         })
         this.log.info(`Geri yükleme başlıyor; önceki veri yedeklendi: ${pre.fileName ?? ''}`)
         swapping = true

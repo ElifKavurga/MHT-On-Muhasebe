@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { BackupLogRecord } from '@shared/constants/backup'
+import type { BackupLogRecord, DriveUploadRecord } from '@shared/constants/backup'
 
 const SIDE_FILES = ['-wal', '-shm', '-journal'] as const
 const ASIDE_SUFFIX = '.before-restore'
@@ -53,6 +53,8 @@ export interface RestoreMarker {
   source: { sha256: string; kind: string | null; checksumKnown: boolean }
   /** Bu bilgisayardaki yedek dosyalarının güncel kaydı; yeni veritabanına aktarılır. */
   backupLog: BackupLogRecord[]
+  /** Drive yükleme kuyruğu (S5-A5.2); eski işaret dosyalarında yoktur. */
+  driveQueue?: DriveUploadRecord[]
 }
 
 export function markerPath(dbPath: string): string {
@@ -74,6 +76,7 @@ export function readRestoreMarker(dbPath: string): RestoreMarker | 'invalid' | n
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8')) as Partial<RestoreMarker>
     if (parsed.version !== 1 || !Array.isArray(parsed.backupLog) || !parsed.source) return 'invalid'
+    if (parsed.driveQueue !== undefined && !Array.isArray(parsed.driveQueue)) return 'invalid'
     return parsed as RestoreMarker
   } catch {
     return 'invalid'

@@ -53,3 +53,27 @@ export interface BackupLogRecord {
   /** Saklama politikasıyla dosyası silindiyse zamanı; yoksa null. */
   prunedAt: string | null
 }
+
+/** Drive yükleme kuyruğundaki bir yedeğin durumu (DriveUploadQueue, migration 014). */
+export const DriveUploadStatus = {
+  /** Gönderilmeyi bekliyor (ilk deneme veya yeniden deneme zamanı gelmedi). */
+  PENDING: 'PENDING',
+  UPLOADED: 'UPLOADED',
+  /** Yeniden denemeyle düzelmeyen hata; BackupLog'a DRIVE/FAILED satırı yazılır. */
+  FAILED: 'FAILED',
+  /** Yerel dosya saklama kuralıyla silindiği için gönderilmeden kuyruktan çıkarıldı. */
+  DROPPED: 'DROPPED'
+} as const
+export type DriveUploadStatus = (typeof DriveUploadStatus)[keyof typeof DriveUploadStatus]
+
+export interface DriveUploadRecord {
+  id: number
+  backupLogId: number
+  status: DriveUploadStatus
+  attempts: number
+  nextAttemptAt: string
+  lastErrorCode: string | null
+  driveFileId: string | null
+  createdAt: string
+  updatedAt: string
+}

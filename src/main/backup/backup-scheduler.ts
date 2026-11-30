@@ -45,10 +45,14 @@ export class BackupScheduler {
   private timer: ReturnType<typeof setInterval> | null = null
   private running: Promise<BackupRunResult> | null = null
   private baseline = 0
+  /** İç içe hariç tutma pencerelerinde yalnızca en dıştaki sayar (aynı yazma iki kez düşülmesin). */
+  private excludeDepth = 0
   private pendingFromPreviousSession = false
   private shutdownTask: Promise<ShutdownResult> | null = null
   /** Kapanış yedeğinden sonra yeni yedek başlatılmaz (bağlantı kapanmak üzere). */
   private closed = false
+  /** Her başarılı yedekten sonra senkron çağrılır (ör. Drive kuyruğu); yazmaları değişiklik sayılmaz. */
+  private readonly createdListeners: ((record: BackupLogRecord) => void)[] = []
 
   constructor(
     private readonly db: Database.Database,
@@ -139,11 +143,19 @@ export class BackupScheduler {
    * Yedeğin kendi kaydı gibi (ör. klasöre kopya satırı) senkron yazmaları çalıştırır; bu yazmalar
    * veri değişikliği sayılmaz. Daha önce bekleyen değişiklikler bekliyor olarak kalır.
    */
+  /** Başarılı her yedekten sonra (saatlik, kapanış, elle) çağrılacak dinleyici ekler. */
+  addCreatedListener(listener: (record: BackupLogRecord) => void): void {
+    this.createdListeners.push(listener)
+  }
+
   excludeFromChanges<T>(fn: () => T): T {
+    if (this.excludeDepth > 0) return fn()
     const before = this.totalChanges()
+    this.excludeDepth++
     try {
       return fn()
     } finally {
+      this.excludeDepth--
       this.baseline += this.totalChanges() - before
     }
   }
@@ -183,13 +195,18 @@ export class BackupScheduler {
     this.pendingFromPreviousSession = false
     // Saklama temizliği ve çağıranın kayıt işi (ör. denetim kaydı) senkrondur, araya başka yazma
     // giremez; yaptıkları yazmalar yedeğin kendi kaydı sayılır, veri değişikliği sayılmaz.
-    const beforeBookkeeping = this.totalChanges()
-    try {
+    this.excludeFromChanges(() => {
       this.backups.applyRetention()
       onCreated?.(record)
-    } finally {
-      this.baseline += this.totalChanges() - beforeBookkeeping
-    }
+      for (const listener of this.createdListeners) {
+        try {
+          listener(record)
+        } catch (err) {
+          // Dinleyici hatası (ör. Drive kuyruğu) yedeği başarısız saymaz.
+          this.log.error('Yedek sonrası işlem başarısız', { error: err })
+        }
+      }
+    })
     return { status: 'created', record }
   }
 

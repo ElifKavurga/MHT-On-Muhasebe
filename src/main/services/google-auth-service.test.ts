@@ -73,6 +73,22 @@ function service(
 const audit = () => db.prepare('SELECT action, details FROM AuditLog').all()
 
 describe('GoogleAuthService.connect', () => {
+  it('bağlanınca onConnected çağrılır (Drive kuyruğu); hata bağlantıyı bozmaz', async () => {
+    session.start(1, 'elif')
+    const onConnected = vi.fn(() => {
+      throw new Error('kuyruk hatası')
+    })
+    const s = new GoogleAuthService(db, session, ENABLED, {
+      openExternal: browserThatApproves(),
+      fetchImpl: tokenEndpoint(),
+      timeoutMs: 5000,
+      store,
+      onConnected
+    })
+    expect(await s.connect()).toEqual({ status: 'connected', hasRefreshToken: true })
+    expect(onConnected).toHaveBeenCalledTimes(1)
+  })
+
   it('oturum yoksa reddedilir, tarayıcı açılmaz', async () => {
     const open = browserThatApproves()
     await expect(service(ENABLED, open).connect()).rejects.toMatchObject({

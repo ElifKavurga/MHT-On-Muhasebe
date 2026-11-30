@@ -166,6 +166,43 @@ describe('BackupScheduler değişiklik kontrolü', () => {
   })
 })
 
+describe('BackupScheduler yedek sonrası dinleyiciler', () => {
+  it('dinleyici her yedekten sonra çağrılır; yazmaları (iç içe hariç tutma dahil) değişiklik sayılmaz', async () => {
+    markCleanShutdown()
+    const scheduler = startScheduler()
+    try {
+      const seen: string[] = []
+      scheduler.addCreatedListener((record) => {
+        seen.push(record.kind)
+        scheduler.excludeFromChanges(() => {
+          new SettingRepository(db).set('test.listener', record.fileName ?? '')
+        })
+      })
+      writeSomething()
+      expect((await scheduler.run('HOURLY')).status).toBe('created')
+      expect(seen).toEqual(['HOURLY'])
+      expect(scheduler.hasUnsavedChanges()).toBe(false)
+      // Hariç tutulmayan gerçek yazma hâlâ değişiklik sayılır (taban fazla düşülmedi).
+      writeSomething('y')
+      expect(scheduler.hasUnsavedChanges()).toBe(true)
+    } finally {
+      scheduler.stop()
+    }
+  })
+
+  it('dinleyici hatası yedeği başarısız saymaz', async () => {
+    const scheduler = startScheduler()
+    try {
+      scheduler.addCreatedListener(() => {
+        throw new Error('kuyruk hatası')
+      })
+      expect((await scheduler.run('HOURLY', { force: true })).status).toBe('created')
+    } finally {
+      scheduler.stop()
+    }
+  })
+})
+
 describe('BackupScheduler zamanlayıcı', () => {
   it('her aralıkta HOURLY yedeği dener, değişiklik yoksa yedek almaz', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })

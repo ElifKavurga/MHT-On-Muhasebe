@@ -64,6 +64,8 @@ export interface GoogleAuthDeps {
   timeoutMs?: number
   now?: () => number
   log?: Logger
+  /** Bağlantı başarıyla kurulunca çağrılır (ör. Drive kuyruğunu başlatmak için). */
+  onConnected?: () => void
 }
 
 /**
@@ -221,6 +223,11 @@ export class GoogleAuthService {
         details: { kapsam: 'drive.file' }
       })
       this.log.info('Google hesabı bağlandı')
+      try {
+        this.deps.onConnected?.()
+      } catch (err) {
+        this.log.error('Bağlantı sonrası işlem başarısız', { error: err })
+      }
       return { status: 'connected', hasRefreshToken: true }
     } catch (err) {
       throw this.toAppError(err, 'Google girişi tamamlanamadı')

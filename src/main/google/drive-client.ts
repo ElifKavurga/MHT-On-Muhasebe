@@ -1,6 +1,7 @@
 import type { FetchLike } from './oauth-flow'
 
 export const DRIVE_API = 'https://www.googleapis.com/drive/v3'
+export const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3'
 export const FOLDER_MIME = 'application/vnd.google-apps.folder'
 
 /** Drive çağrısının genel hata nedeni; günlüğe yalnızca bu yazılır. */
@@ -52,6 +53,26 @@ export interface DriveFile {
 }
 
 const FILE_FIELDS = 'id,name,mimeType,trashed,createdTime'
+const UPLOAD_FIELDS = 'id,name,size,md5Checksum,appProperties'
+
+/** Yüklenen (veya önceden yüklenmiş) yedek dosyasının Drive'daki bilgisi. */
+export interface DriveUploadedFile {
+  id: string
+  name: string
+  /** Drive bayt sayısını metin olarak döndürür. */
+  size?: string
+  md5Checksum?: string
+  appProperties?: Record<string, string>
+}
+
+export interface DriveUploadInput {
+  folderId: string
+  name: string
+  mimeType: string
+  content: Uint8Array
+  /** Dosyaya eklenen uygulama özellikleri (ör. sha256); yalnızca bu uygulama görür. */
+  appProperties: Record<string, string>
+}
 
 /** Drive arama sorgusunda tek tırnak ve ters bölü kaçırılır. */
 export function quoteQuery(value: string): string {
@@ -138,5 +159,69 @@ export class DriveClient {
       body: JSON.stringify({ name, mimeType: FOLDER_MIME })
     })
     return (await res.json()) as DriveFile
+  }
+
+  /**
+   * Klasörde, verilen uygulama özelliğine sahip (çöpte olmayan) dosyalar. Yükleme yarıda kesilip
+   * kayıt yazılamadıysa aynı yedeğin ikinci kez gönderilmemesi için kullanılır.
+   */
+  async findByAppProperty(
+    folderId: string,
+    key: string,
+    value: string
+  ): Promise<DriveUploadedFile[]> {
+    const q =
+      `${quoteQuery(folderId)} in parents and trashed=false and ` +
+      `appProperties has { key=${quoteQuery(key)} and value=${quoteQuery(value)} }`
+    const params = new URLSearchParams({
+      q,
+      spaces: 'drive',
+      fields: `files(${UPLOAD_FIELDS})`,
+      pageSize: '10'
+    })
+    const res = await this.request(`${DRIVE_API}/files?${params.toString()}`)
+    const body = (await res.json()) as { files?: DriveUploadedFile[] }
+    return body.files ?? []
+  }
+
+  /**
+   * Dosyayı devam ettirilebilir (resumable) oturumla yükler: önce üst veri ile oturum açılır, sonra
+   * içerik tek parçada gönderilir. Boyut ve md5 doğrulaması çağırandadır.
+   */
+  async uploadFile(input: DriveUploadInput): Promise<DriveUploadedFile> {
+    const start = await this.request(
+      `${DRIVE_UPLOAD_API}/files?uploadType=resumable&fields=${UPLOAD_FIELDS}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Type': input.mimeType,
+          'X-Upload-Content-Length': String(input.content.byteLength)
+        },
+        body: JSON.stringify({
+          name: input.name,
+          mimeType: input.mimeType,
+          parents: [input.folderId],
+          appProperties: input.appProperties
+        })
+      }
+    )
+    const sessionUrl = start.headers.get('Location')
+    if (!sessionUrl?.startsWith(DRIVE_UPLOAD_API)) throw new DriveError(DriveFailure.OTHER)
+    const res = await this.request(sessionUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': input.mimeType },
+      body: input.content
+    })
+    return (await res.json()) as DriveUploadedFile
+  }
+
+  /** Dosyayı Drive çöp kutusuna taşır (kalıcı silmez). */
+  async trashFile(id: string): Promise<void> {
+    await this.request(`${DRIVE_API}/files/${encodeURIComponent(id)}?fields=id`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ trashed: true })
+    })
   }
 }

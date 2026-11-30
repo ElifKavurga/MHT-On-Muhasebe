@@ -27,6 +27,9 @@ import { SetupService } from '../services/setup-service'
 import { ManualBackupService } from '../services/manual-backup-service'
 import { BackupQueryService } from '../services/backup-query-service'
 import { GoogleAuthService } from '../services/google-auth-service'
+import { DriveClient } from '../google/drive-client'
+import { DriveFolderService } from '../services/drive-folder-service'
+import { DriveUploadService } from '../services/drive-upload-service'
 import type { GoogleConfig } from '../google/google-config'
 import type { GoogleTokenStore } from '../google/token-store'
 import { type ChooseFile, type DatabaseHandle, RestoreService } from '../services/restore-service'
@@ -87,11 +90,35 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     deps.backupScheduler,
     getLogger('backup')
   )
+  // Drive kuyruğu Google bağlantısı kurulunca uyandırılır; servis aşağıda oluşturulur.
+  let driveUploads: DriveUploadService | null = null
   const googleAuth = new GoogleAuthService(db, session, deps.google, {
     openExternal: deps.openExternal,
     store: deps.googleTokens,
-    log: getLogger('google')
+    log: getLogger('google'),
+    onConnected: () => driveUploads?.onConnected()
   })
+  if (deps.google.enabled && deps.backupScheduler && deps.backupService) {
+    const scheduler = deps.backupScheduler
+    const driveLog = getLogger('drive')
+    const client = new DriveClient(googleAuth)
+    const bookkeeping = <T>(fn: () => T): T => scheduler.excludeFromChanges(fn)
+    const uploads = new DriveUploadService(db, {
+      client,
+      folders: new DriveFolderService(db, client, driveLog, bookkeeping),
+      backupDir: deps.backupService.backupDir,
+      appVersion: deps.backupService.appVersion,
+      isConnected: () => googleAuth.getState() === 'connected',
+      whenReady: () => googleAuth.whenReady(),
+      bookkeeping,
+      log: driveLog
+    })
+    scheduler.addCreatedListener((record) => {
+      uploads.enqueue(record)
+    })
+    driveUploads = uploads
+    void uploads.start()
+  }
   const backupQueries = new BackupQueryService(db, session, deps.backupScheduler !== null)
   const restore = new RestoreService(db, session, deps.backupService, deps.chooseRestoreFile, {
     appSchemaVersion: Math.max(0, ...loadMigrations().map((m) => m.version)),

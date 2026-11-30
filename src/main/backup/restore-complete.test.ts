@@ -8,6 +8,7 @@ import type { BackupLogRecord } from '@shared/constants/backup'
 import { loadMigrations } from '../db/migrations-loader'
 import { openDatabase } from '../db/open-database'
 import { BackupLogRepository } from '../repositories/backup-log-repository'
+import { DriveUploadQueueRepository } from '../repositories/drive-upload-queue-repository'
 import { completePendingRestore } from './restore-complete'
 import { markerPath, writeRestoreMarker } from './restore-swap'
 
@@ -44,6 +45,49 @@ function row(id: number, over: Partial<BackupLogRecord> = {}): BackupLogRecord {
 }
 
 describe('completePendingRestore', () => {
+  it('Drive kuyruğunu da aktarır; geri yüklenen yedekteki eski kuyruk silinir', () => {
+    const repo = new BackupLogRepository(db)
+    const queue = new DriveUploadQueueRepository(db)
+    repo.insertWithId(row(1))
+    queue.enqueue(1, '2026-11-30T00:00:00.000Z')
+    const item = {
+      id: 7,
+      backupLogId: 2,
+      status: 'UPLOADED' as const,
+      attempts: 1,
+      nextAttemptAt: '2026-11-30T02:00:00.000Z',
+      lastErrorCode: null,
+      driveFileId: 'drive-2',
+      createdAt: '2026-11-30T02:00:00.000Z',
+      updatedAt: '2026-11-30T02:00:00.000Z'
+    }
+    writeRestoreMarker(dbPath, {
+      version: 1,
+      restoredAt: '2026-11-30T10:00:00.000Z',
+      userId: 1,
+      source: { sha256: 'b'.repeat(64), kind: null, checksumKnown: false },
+      backupLog: [row(1), row(2)],
+      driveQueue: [item]
+    })
+    expect(completePendingRestore(db, dbPath)).toBe('completed')
+    expect(queue.listAll()).toEqual([item])
+  })
+
+  it('eski işaret dosyasında (kuyruk alanı yok) kuyruk boşalır', () => {
+    const repo = new BackupLogRepository(db)
+    repo.insertWithId(row(1))
+    new DriveUploadQueueRepository(db).enqueue(1, '2026-11-30T00:00:00.000Z')
+    writeRestoreMarker(dbPath, {
+      version: 1,
+      restoredAt: '2026-11-30T10:00:00.000Z',
+      userId: 1,
+      source: { sha256: 'b'.repeat(64), kind: null, checksumKnown: false },
+      backupLog: [row(1)]
+    })
+    expect(completePendingRestore(db, dbPath)).toBe('completed')
+    expect(new DriveUploadQueueRepository(db).listAll()).toEqual([])
+  })
+
   it('işaret yoksa hiçbir şey yapmaz', () => {
     expect(completePendingRestore(db, dbPath)).toBe('none')
   })
