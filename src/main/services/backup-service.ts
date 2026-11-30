@@ -53,6 +53,11 @@ export class BackupService {
     this.log = options.log ?? noopLogger
   }
 
+  /** Yerel yedeklerin klasörü (veri klasörüyle aynı diskte). */
+  get backupDir(): string {
+    return this.options.backupDir
+  }
+
   /** Yedek alır; başarılıysa OK kaydını döndürür, başarısızsa FAILED kaydı yazıp hatayı yeniden fırlatır. */
   async createLocalBackup(kind: BackupKind): Promise<BackupLogRecord> {
     try {

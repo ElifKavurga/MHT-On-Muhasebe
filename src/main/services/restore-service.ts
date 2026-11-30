@@ -6,7 +6,13 @@ import type { BackupLogRecord } from '@shared/constants/backup'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import type { SessionStore } from '../auth/session-store'
 import { sha256File } from '../backup/backup-engine'
+import {
+  RestoreRejectedError,
+  type VerifiedBackup,
+  verifyBackupFile
+} from '../backup/backup-verify'
 import { AppError } from '../errors/app-error'
+import { type Logger, noopLogger } from '../logging/file-logger'
 import { BackupLogRepository } from '../repositories/backup-log-repository'
 import type { BackupService } from './backup-service'
 import { BACKUP_UNAVAILABLE_MESSAGE } from './manual-backup-service'
@@ -18,7 +24,13 @@ export type ChooseFile = () => Promise<string | null>
 const RESTORE_FILE_PATTERN = /\.db\.gz$/i
 
 export const RESTORE_NOT_READY_MESSAGE =
-  'Geri yükleme henüz etkin değil: bütünlük kontrolü ve veri değiştirme adımları tamamlanınca açılacak.'
+  'Yedek bütünlük kontrolünden geçti. Verinin değiştirilmesi henüz etkin değil; bir sonraki adımda açılacak.'
+
+export interface RestoreServiceOptions {
+  /** Uygulamanın bildiği en yüksek migration sürümü. */
+  appSchemaVersion: number
+  log?: Logger
+}
 
 /** Geri yüklemeye hazırlanmış kaynak: dosya yolu yalnızca main süreçte tutulur. */
 export interface RestoreSource {
@@ -49,15 +61,18 @@ export class RestoreService {
   private readonly repo: BackupLogRepository
   /** Tek kullanıcılı uygulamada aynı anda tek seçili dosya yeterlidir; yeni seçim eskisini geçersiz kılar. */
   private picked: PickedFile | null = null
+  private readonly log: Logger
 
   constructor(
     db: Database.Database,
     private readonly session: SessionStore,
     private readonly backups: BackupService | null,
     private readonly chooseFile: ChooseFile,
+    private readonly options: RestoreServiceOptions,
     repo = new BackupLogRepository(db)
   ) {
     this.repo = repo
+    this.log = options.log ?? noopLogger
   }
 
   async pickFile(): Promise<IpcResponse<'backup:pick-restore-file'>> {
@@ -127,9 +142,35 @@ export class RestoreService {
   }
 
   /** Geri yükleme isteği. Bu adımda yalnızca kaynak doğrulanır; asıl işlem S5-A3.2–A3.3'te gelir. */
-  restore(request: IpcRequest<'backup:restore'>): IpcResponse<'backup:restore'> {
+  /**
+   * Kaynağı bütünlük kontrolünden geçirir (S5-A3.2). Geçmezse ne olduğunu söyleyen
+   * `BACKUP_INVALID` hatası döner ve geri yükleme yapılmaz (BR-13). Geçici dosya her durumda silinir.
+   * Kayıtlı yedekte beklenen sağlama toplamı kayıttan, seçilen dosyada seçildiği anki değerden gelir;
+   * kayıtsız dosya uyarıyla kabul edilir (S5-A3.1 kararı), ama seçildikten sonra değişmişse reddedilir.
+   */
+  async verify(request: IpcRequest<'backup:restore'>): Promise<VerifiedBackup> {
+    if (!this.backups) throw AppError.businessRule(BACKUP_UNAVAILABLE_MESSAGE)
+    const source = this.resolveSource(request)
+    try {
+      return await verifyBackupFile({
+        path: source.path,
+        expectedSha256: source.sha256,
+        appSchemaVersion: this.options.appSchemaVersion,
+        workDir: this.backups.backupDir
+      })
+    } catch (err) {
+      if (err instanceof RestoreRejectedError) {
+        this.log.warn('Geri yüklenecek yedek reddedildi', { code: err.reason })
+      }
+      throw err
+    }
+  }
+
+  /** Geri yükleme isteği. Bu adımda yedek doğrulanır; verinin değiştirilmesi S5-A3.3'te gelir. */
+  async restore(request: IpcRequest<'backup:restore'>): Promise<IpcResponse<'backup:restore'>> {
     this.session.require()
-    this.resolveSource(request)
+    const verified = await this.verify(request)
+    verified.discard()
     throw AppError.businessRule(RESTORE_NOT_READY_MESSAGE)
   }
 }

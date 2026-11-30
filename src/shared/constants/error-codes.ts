@@ -12,6 +12,8 @@ export const AppErrorCode = {
   BUSINESS_RULE: 'BUSINESS_RULE',
   /** Yedek dosyası oluşturulamadı (ör. disk dolu, klasöre yazılamıyor). */
   BACKUP_FAILED: 'BACKUP_FAILED',
+  /** Geri yüklenecek yedek doğrulamadan geçmedi (bozuk, değiştirilmiş, yeni sürüm); geri yüklenmez. */
+  BACKUP_INVALID: 'BACKUP_INVALID',
   /** Beklenmeyen hata; ayrıntı arayüze verilmez. */
   INTERNAL_ERROR: 'INTERNAL_ERROR'
 } as const

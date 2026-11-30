@@ -4,6 +4,7 @@ import { APP_INFO } from '@shared/constants/app'
 import type { IpcChannel } from '@shared/ipc/contract'
 import { SessionStore } from '../auth/session-store'
 import { getLogger } from '../logging'
+import { loadMigrations } from '../db/migrations-loader'
 import { AccountPartyService } from '../services/account-party-service'
 import { AuditLogService } from '../services/audit-log-service'
 import { AuthService } from '../services/auth-service'
@@ -77,7 +78,10 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     getLogger('backup')
   )
   const backupQueries = new BackupQueryService(db, session, deps.backupScheduler !== null)
-  const restore = new RestoreService(db, session, deps.backupService, deps.chooseRestoreFile)
+  const restore = new RestoreService(db, session, deps.backupService, deps.chooseRestoreFile, {
+    appSchemaVersion: Math.max(0, ...loadMigrations().map((m) => m.version)),
+    log: getLogger('backup')
+  })
   const folderBackup = new FolderBackupService(
     db,
     session,

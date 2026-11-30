@@ -1,5 +1,12 @@
 import type Database from 'better-sqlite3'
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,6 +22,7 @@ let dir: string
 let db: Database.Database
 let session: SessionStore
 let backups: BackupService
+const SCHEMA_VERSION = Math.max(...loadMigrations().map((m) => m.version))
 let chooseFile: ReturnType<typeof vi.fn<() => Promise<string | null>>>
 
 beforeEach(() => {
@@ -35,7 +43,7 @@ afterEach(() => {
 })
 
 const service = (b: BackupService | null = backups): RestoreService =>
-  new RestoreService(db, session, b, chooseFile)
+  new RestoreService(db, session, b, chooseFile, { appSchemaVersion: SCHEMA_VERSION })
 
 describe('RestoreService.pickFile', () => {
   it('oturum yoksa reddedilir, pencere açılmaz', async () => {
@@ -137,23 +145,75 @@ describe('RestoreService.resolveSource ve restore', () => {
     )
   })
 
-  it('bu adımda geri yükleme yapılmaz: kaynak doğrulanır, "henüz etkin değil" döner, veri değişmez', async () => {
+  it('sağlam yedek doğrulamadan geçer; bu adımda veri değişmez, geçici dosya kalmaz', async () => {
     session.start(1, 'elif')
     const record = await backups.createLocalBackup('HOURLY')
     const before = db.prepare('SELECT COUNT(*) FROM BackupLog').pluck().get()
-    expect(() => service().restore({ source: 'backup', backupId: record.id })).toThrow(
-      expect.objectContaining({
-        code: AppErrorCode.BUSINESS_RULE,
-        message: RESTORE_NOT_READY_MESSAGE
-      })
-    )
+    await expect(
+      service().restore({ source: 'backup', backupId: record.id })
+    ).rejects.toMatchObject({
+      code: AppErrorCode.BUSINESS_RULE,
+      message: RESTORE_NOT_READY_MESSAGE
+    })
     expect(db.prepare('SELECT COUNT(*) FROM BackupLog').pluck().get()).toBe(before)
+    expect(readdirSync(join(dir, 'Yedekler'))).toEqual([record.fileName])
   })
 
-  it('oturum yoksa geri yükleme reddedilir', () => {
-    expect(() => service().restore({ source: 'backup', backupId: 1 })).toThrow(
-      expect.objectContaining({ code: AppErrorCode.UNAUTHORIZED })
-    )
+  it('kayıtlı yedeğin dosyası sonradan bozulduysa reddedilir', async () => {
+    session.start(1, 'elif')
+    const record = await backups.createLocalBackup('HOURLY')
+    const path = join(dir, 'Yedekler', record.fileName as string)
+    const bytes = readFileSync(path)
+    bytes[bytes.length - 5] = (bytes[bytes.length - 5] ?? 0) ^ 0xff
+    writeFileSync(path, bytes)
+    await expect(
+      service().restore({ source: 'backup', backupId: record.id })
+    ).rejects.toMatchObject({
+      code: AppErrorCode.BACKUP_INVALID,
+      message: expect.stringMatching(/sağlama toplamı tutmuyor/) as unknown
+    })
+  })
+
+  it('kayıtsız ama sağlam dosya kabul edilir; seçildikten sonra değişirse reddedilir', async () => {
+    session.start(1, 'elif')
+    const record = await backups.createLocalBackup('HOURLY')
+    // Başka bilgisayardan gelmiş gibi: kayıt yok.
+    db.prepare('DELETE FROM BackupLog').run()
+    const foreign = join(dir, 'baska.db.gz')
+    copyFileSync(join(dir, 'Yedekler', record.fileName as string), foreign)
+    chooseFile.mockResolvedValue(foreign)
+    const s = service()
+
+    const picked = await s.pickFile()
+    if (picked.status !== 'picked') throw new Error('seçilmedi')
+    expect(picked.checksumKnown).toBe(false)
+    await expect(s.restore({ source: 'file', token: picked.token })).rejects.toMatchObject({
+      message: RESTORE_NOT_READY_MESSAGE
+    })
+
+    writeFileSync(foreign, Buffer.concat([readFileSync(foreign), Buffer.from('ek')]))
+    await expect(s.restore({ source: 'file', token: picked.token })).rejects.toMatchObject({
+      code: AppErrorCode.BACKUP_INVALID
+    })
+  })
+
+  it('MHT yedeği olmayan dosya reddedilir', async () => {
+    session.start(1, 'elif')
+    const fake = join(dir, 'sahte.db.gz')
+    writeFileSync(fake, 'gzip değil')
+    chooseFile.mockResolvedValueOnce(fake)
+    const s = service()
+    const picked = await s.pickFile()
+    if (picked.status !== 'picked') throw new Error('seçilmedi')
+    await expect(s.restore({ source: 'file', token: picked.token })).rejects.toMatchObject({
+      code: AppErrorCode.BACKUP_INVALID
+    })
+  })
+
+  it('oturum yoksa geri yükleme reddedilir', async () => {
+    await expect(service().restore({ source: 'backup', backupId: 1 })).rejects.toMatchObject({
+      code: AppErrorCode.UNAUTHORIZED
+    })
   })
 
   it('yedekleme kurulamadıysa listeden geri yükleme anlaşılır hata verir', () => {
