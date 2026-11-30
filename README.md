@@ -116,6 +116,10 @@ Bu bağımlılıkları yükseltmeden önce ilgili eklentilerin desteğini kontro
 - Testlerdeki ad, telefon, IBAN ve e-posta değerleri örnek veridir.
 - Uygulama verisi kullanıcının bilgisayarında (`%APPDATA%\MHT Ön Muhasebe`) ve isteğe bağlı olarak kullanıcının kendi Google Drive'ında durur.
 
+## Gizlilik
+
+Uygulamanın verileri nerede tuttuğu ve Google Drive iznini nasıl kullandığı: [docs/GIZLILIK_POLITIKASI.md](docs/GIZLILIK_POLITIKASI.md).
+
 ## Lisans
 
 Lisans verilmemiştir; tüm hakları saklıdır. Kod incelenebilir, ancak sahibinin yazılı izni olmadan kopyalanamaz, değiştirilemez veya dağıtılamaz.
