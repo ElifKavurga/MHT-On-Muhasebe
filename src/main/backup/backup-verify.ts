@@ -67,6 +67,17 @@ export interface VerifiedBackup {
   discard: () => void
 }
 
+/** Geçici dosya yazılamadı: yedek bozuk değil, bu bilgisayarda yer veya izin sorunu var. */
+function workDirError(err: unknown): AppError {
+  const code = (err as { code?: unknown }).code
+  return new AppError(
+    AppErrorCode.BACKUP_FAILED,
+    code === 'ENOSPC'
+      ? 'Geri yükleme yapılmadı: diskte yer yok. Yer açıp tekrar deneyin.'
+      : 'Geri yükleme yapılmadı: veri klasörüne yazılamıyor. Klasör izinlerini kontrol edip tekrar deneyin.'
+  )
+}
+
 function check(db: Database.Database): number {
   let integrity: unknown
   try {
@@ -107,7 +118,6 @@ export async function verifyBackupFile(options: VerifyBackupOptions): Promise<Ve
     throw new RestoreRejectedError(RestoreRejectReason.CHECKSUM_MISMATCH)
   }
 
-  mkdirSync(options.workDir, { recursive: true })
   const dbPath = join(options.workDir, `.restore-${randomBytes(6).toString('hex')}.db`)
   const discard = (): void => {
     for (const suffix of ['', '-wal', '-shm', '-journal'])
@@ -116,9 +126,18 @@ export async function verifyBackupFile(options: VerifyBackupOptions): Promise<Ve
 
   try {
     try {
+      mkdirSync(options.workDir, { recursive: true })
+    } catch (err) {
+      throw workDirError(err)
+    }
+    try {
       await pipeline(createReadStream(options.path), createGunzip(), createWriteStream(dbPath))
     } catch (err) {
       const code = (err as { code?: unknown }).code
+      // Yazma tarafındaki hata (disk dolu, izin) yedeğin bozuk olduğunu göstermez.
+      if (code === 'ENOSPC' || code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
+        throw workDirError(err)
+      }
       throw new RestoreRejectedError(
         code === 'ENOENT' || code === 'EIO'
           ? RestoreRejectReason.SOURCE_MISSING

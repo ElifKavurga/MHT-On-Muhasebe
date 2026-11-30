@@ -26,7 +26,7 @@ import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
 import { ManualBackupService } from '../services/manual-backup-service'
 import { BackupQueryService } from '../services/backup-query-service'
-import { type ChooseFile, RestoreService } from '../services/restore-service'
+import { type ChooseFile, type DatabaseHandle, RestoreService } from '../services/restore-service'
 import { type ChooseFolder, FolderBackupService } from '../services/folder-backup-service'
 import type { BackupService } from '../services/backup-service'
 import type { BackupScheduler } from '../backup/backup-scheduler'
@@ -46,6 +46,8 @@ export interface IpcDependencies {
   chooseBackupFolder: ChooseFolder
   /** Main süreçte geri yüklenecek .db.gz dosyasını seçtiren pencere. */
   chooseRestoreFile: ChooseFile
+  /** Geri yüklemede bağlantıyı kapatma ve yeniden başlatma. */
+  database: DatabaseHandle | null
 }
 
 /** IPC -> servis -> repository zincirini kurar; servisler bağlantıyı parametre olarak alır. */
@@ -80,6 +82,8 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   const backupQueries = new BackupQueryService(db, session, deps.backupScheduler !== null)
   const restore = new RestoreService(db, session, deps.backupService, deps.chooseRestoreFile, {
     appSchemaVersion: Math.max(0, ...loadMigrations().map((m) => m.version)),
+    scheduler: deps.backupScheduler,
+    database: deps.database,
     log: getLogger('backup')
   })
   const folderBackup = new FolderBackupService(

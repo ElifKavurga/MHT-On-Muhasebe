@@ -108,6 +108,28 @@ export class BackupLogRepository {
     return row ? toRecord(row) : null
   }
 
+  /** Tüm kayıtlar, eskiden yeniye (geri yüklemede yeni veritabanına aktarılmak için). */
+  listAll(): BackupLogRecord[] {
+    const rows = this.db.prepare(`SELECT ${COLUMNS} FROM BackupLog ORDER BY id`).all() as Row[]
+    return rows.map(toRecord)
+  }
+
+  /** Kaydı kimliğiyle birlikte ekler (geri yüklemeden sonra aktarım). */
+  insertWithId(record: BackupLogRecord): void {
+    this.db
+      .prepare(
+        `INSERT INTO BackupLog (id, kind, target, status, file_name, size_bytes, sha256, error_code,
+           app_version, created_at, pruned_at)
+         VALUES (@id, @kind, @target, @status, @fileName, @sizeBytes, @sha256, @errorCode,
+           @appVersion, @createdAt, @prunedAt)`
+      )
+      .run(record)
+  }
+
+  deleteAll(): void {
+    this.db.prepare('DELETE FROM BackupLog').run()
+  }
+
   /** Bu sağlama toplamına sahip en yeni başarılı kayıt (yerel yedek veya klasör kopyası). */
   findOkBySha256(sha256: string): BackupLogRecord | null {
     const row = this.db

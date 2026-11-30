@@ -87,6 +87,16 @@ export class BackupScheduler {
     return this.shutdownTask
   }
 
+  /**
+   * Geri yüklemeden hemen önce: zamanlayıcı durur, yeni yedek başlatılmaz ve kapanış yedeği atlanır
+   * (bağlantı kapanıp veritabanı dosyası değiştirilecek). Süren yedek yoksa çağrılmalıdır.
+   */
+  suspendForRestore(): void {
+    this.stop()
+    this.closed = true
+    this.shutdownTask ??= Promise.resolve<ShutdownResult>('skipped')
+  }
+
   private async runShutdown(timeoutMs: number): Promise<ShutdownResult> {
     this.stop()
     let timeout: ReturnType<typeof setTimeout> | undefined

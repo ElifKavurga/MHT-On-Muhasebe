@@ -1,11 +1,18 @@
 import type Database from 'better-sqlite3'
 import { randomBytes } from 'node:crypto'
 import { stat } from 'node:fs/promises'
-import { basename } from 'node:path'
-import type { BackupLogRecord } from '@shared/constants/backup'
+import { basename, dirname } from 'node:path'
+import { BackupKind, type BackupLogRecord } from '@shared/constants/backup'
+import { AppErrorCode } from '@shared/constants/error-codes'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import type { SessionStore } from '../auth/session-store'
 import { sha256File } from '../backup/backup-engine'
+import type { BackupScheduler } from '../backup/backup-scheduler'
+import {
+  removeRestoreMarker,
+  replaceDatabaseFile,
+  writeRestoreMarker
+} from '../backup/restore-swap'
 import {
   RestoreRejectedError,
   type VerifiedBackup,
@@ -23,12 +30,26 @@ export type ChooseFile = () => Promise<string | null>
 /** Uygulamanın ürettiği adlar değişmiş olabilir (kullanıcı yeniden adlandırmış); yalnızca uzantı aranır. */
 const RESTORE_FILE_PATTERN = /\.db\.gz$/i
 
-export const RESTORE_NOT_READY_MESSAGE =
-  'Yedek bütünlük kontrolünden geçti. Verinin değiştirilmesi henüz etkin değil; bir sonraki adımda açılacak.'
+export const RESTORE_BUSY_MESSAGE =
+  'Şu anda başka bir yedek veya geri yükleme sürüyor. Birkaç saniye sonra tekrar deneyin.'
+export const RESTORE_SWAP_FAILED_MESSAGE =
+  'Geri yükleme tamamlanamadı; mevcut veri korunuyor. Uygulama yeniden başlatılıyor.'
+
+/** Açık veritabanı bağlantısının geri yükleme için gereken kısmı (testte sahtesi verilir). */
+export interface DatabaseHandle {
+  /** Veritabanı dosyasının yolu. */
+  readonly dbPath: string
+  /** Bağlantıyı kapatır (WAL içeriği ana dosyaya yazılır). */
+  close(): void
+  /** Uygulamayı kısa bir süre sonra yeniden başlatır (yanıt arayüze ulaşsın diye). */
+  relaunch(): void
+}
 
 export interface RestoreServiceOptions {
   /** Uygulamanın bildiği en yüksek migration sürümü. */
   appSchemaVersion: number
+  scheduler: BackupScheduler | null
+  database: DatabaseHandle | null
   log?: Logger
 }
 
@@ -53,15 +74,16 @@ interface PickedFile {
 }
 
 /**
- * Geri yükleme kaynağının seçimi ve doğrulanması (S5-A3.1). Diskten seçilen dosyanın yolu
+ * Yedekten geri yükleme: kaynak seçimi (S5-A3.1), bütünlük kontrolü (S5-A3.2), mevcut verinin
+ * yedeklenmesi, dosyanın değiştirilmesi ve yeniden başlatma (S5-A3.3). Diskten seçilen dosyanın yolu
  * arayüze gönderilmez; arayüz yalnızca rastgele bir kimlik (token) alır ve onayda onu geri yollar.
- * Bütünlük kontrolü (S5-A3.2) ve veri değiştirme (S5-A3.3) sonraki adımlarda eklenecek.
  */
 export class RestoreService {
   private readonly repo: BackupLogRepository
   /** Tek kullanıcılı uygulamada aynı anda tek seçili dosya yeterlidir; yeni seçim eskisini geçersiz kılar. */
   private picked: PickedFile | null = null
   private readonly log: Logger
+  private restoring = false
 
   constructor(
     db: Database.Database,
@@ -141,7 +163,6 @@ export class RestoreService {
     }
   }
 
-  /** Geri yükleme isteği. Bu adımda yalnızca kaynak doğrulanır; asıl işlem S5-A3.2–A3.3'te gelir. */
   /**
    * Kaynağı bütünlük kontrolünden geçirir (S5-A3.2). Geçmezse ne olduğunu söyleyen
    * `BACKUP_INVALID` hatası döner ve geri yükleme yapılmaz (BR-13). Geçici dosya her durumda silinir.
@@ -156,7 +177,10 @@ export class RestoreService {
         path: source.path,
         expectedSha256: source.sha256,
         appSchemaVersion: this.options.appSchemaVersion,
-        workDir: this.backups.backupDir
+        // Veritabanıyla aynı klasör: doğrulanan dosya sonra tek adımda (aynı diskte) yerine taşınır.
+        workDir: this.options.database
+          ? dirname(this.options.database.dbPath)
+          : this.backups.backupDir
       })
     } catch (err) {
       if (err instanceof RestoreRejectedError) {
@@ -166,11 +190,90 @@ export class RestoreService {
     }
   }
 
-  /** Geri yükleme isteği. Bu adımda yedek doğrulanır; verinin değiştirilmesi S5-A3.3'te gelir. */
+  /**
+   * Geri yükleme (FR-60, BR-13). Sıra:
+   * 1) yedek doğrulanır; geçmezse hiçbir şey değişmez,
+   * 2) mevcut veriden PRE_RESTORE yedeği alınır; alınamazsa geri yükleme yapılmaz,
+   * 3) yedek dosyalarının kaydı ve geri yükleme bilgisi işaret dosyasına yazılır
+   *    (yeniden açılışta yeni veritabanına aktarılır, denetim kaydı orada yazılır),
+   * 4) zamanlayıcı durur, bağlantı kapanır, dosya değiştirilir (hata olursa eski dosya geri konur),
+   * 5) uygulama yeniden başlar.
+   */
   async restore(request: IpcRequest<'backup:restore'>): Promise<IpcResponse<'backup:restore'>> {
-    this.session.require()
-    const verified = await this.verify(request)
-    verified.discard()
-    throw AppError.businessRule(RESTORE_NOT_READY_MESSAGE)
+    const user = this.session.require()
+    const { scheduler, database } = this.options
+    if (!this.backups || !scheduler || !database) {
+      throw AppError.businessRule(BACKUP_UNAVAILABLE_MESSAGE)
+    }
+    if (this.restoring) throw AppError.businessRule(RESTORE_BUSY_MESSAGE)
+    this.restoring = true
+    let swapping = false
+    try {
+      const sourceRecord = this.resolveSource(request).record
+      const verified = await this.verify(request)
+      try {
+        const pre = await this.backupCurrentData(scheduler)
+        this.writeMarker(database.dbPath, {
+          version: 1,
+          restoredAt: new Date().toISOString(),
+          userId: user.userId,
+          source: {
+            sha256: verified.sha256,
+            kind: sourceRecord?.kind ?? null,
+            checksumKnown: sourceRecord !== null
+          },
+          backupLog: this.repo.listAll()
+        })
+        this.log.info(`Geri yükleme başlıyor; önceki veri yedeklendi: ${pre.fileName ?? ''}`)
+        swapping = true
+        scheduler.suspendForRestore()
+        try {
+          database.close()
+          replaceDatabaseFile(database.dbPath, verified.dbPath)
+        } catch (err) {
+          removeRestoreMarker(database.dbPath)
+          this.log.error('Veritabanı dosyası değiştirilemedi; eski veri korundu', { error: err })
+          database.relaunch()
+          throw AppError.businessRule(RESTORE_SWAP_FAILED_MESSAGE)
+        }
+        this.log.info('Yedek geri yüklendi; uygulama yeniden başlatılıyor')
+        database.relaunch()
+        return { status: 'restarting' }
+      } finally {
+        verified.discard()
+      }
+    } finally {
+      // Dosya değiştirmeye geçildiyse uygulama yeniden başlayacağı için kilit bırakılmaz.
+      if (!swapping) this.restoring = false
+    }
+  }
+
+  /** İşaret dosyası yazılamazsa bağlantı kapanmadan vazgeçilir; mevcut veri değişmez. */
+  private writeMarker(dbPath: string, marker: Parameters<typeof writeRestoreMarker>[1]): void {
+    try {
+      writeRestoreMarker(dbPath, marker)
+    } catch (err) {
+      this.log.error('Geri yükleme işaret dosyası yazılamadı', { error: err })
+      throw new AppError(
+        AppErrorCode.BACKUP_FAILED,
+        'Geri yükleme yapılmadı: veri klasörüne yazılamıyor. Diskte yer ve klasör izinlerini kontrol edip tekrar deneyin.'
+      )
+    }
+  }
+
+  /** Geri yüklemeden önce mevcut verinin yedeği (BR-13); alınamazsa geri yükleme yapılmaz. */
+  private async backupCurrentData(scheduler: BackupScheduler): Promise<BackupLogRecord> {
+    let result
+    try {
+      result = await scheduler.run(BackupKind.PRE_RESTORE, { force: true })
+    } catch (err) {
+      const detail = err instanceof AppError ? ` ${err.message}` : ''
+      throw new AppError(
+        AppErrorCode.BACKUP_FAILED,
+        `Geri yükleme yapılmadı, çünkü mevcut veri yedeklenemedi.${detail}`
+      )
+    }
+    if (result.status !== 'created') throw AppError.businessRule(RESTORE_BUSY_MESSAGE)
+    return result.record
   }
 }

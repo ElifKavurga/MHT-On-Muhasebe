@@ -10,6 +10,9 @@ export const RESTORE_EXPLANATION =
 export const UNKNOWN_CHECKSUM_WARNING =
   'Bu dosyanın sağlama toplamı bu bilgisayarın yedek geçmişinde kayıtlı değil. Geri yüklemeden önce SQLite bütünlük kontrolü yapılır; yine de dosyanın güvendiğiniz bir MHT yedeği olduğundan emin olun.'
 
+export const RESTART_NOTICE =
+  'Yedek geri yüklendi; uygulama yeniden başlatılıyor. Ardından yeniden giriş yapın.'
+
 export const PICK_FILE_ERROR = 'Dosya seçilemedi. Tekrar deneyin.'
 export const RESTORE_ERROR = 'Geri yükleme başlatılamadı. Tekrar deneyin.'
 

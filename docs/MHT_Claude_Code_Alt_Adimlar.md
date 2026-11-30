@@ -202,7 +202,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ### S5-A3 Geri yükleme
 - [x] 3.1 Yedek listesi ve seçim — Yedekleme sayfasında satırdan "Geri yükle" ve "Dosyadan geri yükle" (`backup:pick-restore-file`, dosya yolu main'de kalır, arayüze kimlik gider), onay penceresi (tarih/tür/boyut, açıklama, kayıtsız dosyada uyarı, Esc kapatır). `backup:restore` tanımlı; şimdilik yalnızca kaynağı doğrular ve "henüz etkin değil" döner. Karar: sağlama toplamı kayıtlı olmayan dosya uyarıyla kabul edilir (S5-A3.2'de bütünlük kontrolüyle)
 - [x] 3.2 Bütünlük kontrolü (sağlama toplamı + SQLite integrity_check) — `backup/backup-verify.ts`: SHA-256 (kayıttan veya dosyanın seçildiği andan), gzip açılıyor, `integrity_check` = ok, `SchemaMigration` var ve sürümü uygulamanınkinden yeni değil; geçmezse `BACKUP_INVALID` ve nedeni söyleyen mesaj, geçici dosya her durumda silinir. Kayıtsız dosya uyarıyla kabul edilir. Geri yükleme henüz veriyi değiştirmez (S5-A3.3)
-- [ ] 3.3 Mevcut veriyi otomatik yedekleme, değiştirme, yeniden başlatma
+- [x] 3.3 Mevcut veriyi otomatik yedekleme, değiştirme, yeniden başlatma — doğrulama → PRE_RESTORE yedeği (alınamazsa vazgeçilir) → `restore-pending.json` işareti → zamanlayıcı durur, bağlantı kapanır, dosya değişir (eski dosya ve WAL/SHM kenara alınır, hata olursa geri konur) → `app.relaunch`. Açılışta `completePendingRestore`: BackupLog aktarılır, `BACKUP_RESTORE` denetim kaydı yazılır. Gerçek uygulamada (normal başlatma + CDP) yeniden açılış ve giriş ekranı doğrulandı
 - [ ] 3.4 Geri yükleme testleri (bozuk yedek reddedilir)
 
 ### S5-A4 Google bağlantısı

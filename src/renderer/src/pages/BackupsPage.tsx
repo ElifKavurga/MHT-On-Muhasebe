@@ -46,6 +46,7 @@ import {
   canRestore,
   candidateFromRecord,
   runPickRestoreFile,
+  RESTART_NOTICE,
   runRestore
 } from './backups/restore-model'
 
@@ -161,14 +162,21 @@ export function BackupsPage(): React.JSX.Element {
     else if (result.candidate) openRestore(result.candidate)
   }, [openRestore])
 
-  const confirmRestore = useCallback(async (candidate: RestoreCandidate): Promise<void> => {
-    setRestoring(true)
-    setRestoreError(null)
-    const result = await runRestore(window.api.backup, candidate.request)
-    setRestoring(false)
-    // Başarılı geri yüklemede uygulama yeniden başlar; buraya yalnızca hata durumunda gelinir.
-    if (!result.ok) setRestoreError(result.message)
-  }, [])
+  const confirmRestore = useCallback(
+    async (candidate: RestoreCandidate): Promise<void> => {
+      setRestoring(true)
+      setRestoreError(null)
+      const result = await runRestore(window.api.backup, candidate.request)
+      if (result.ok) {
+        // Uygulama birkaç yüz milisaniye içinde yeniden başlar; pencere kilitli kalır.
+        void messageApi.loading(RESTART_NOTICE, 0)
+        return
+      }
+      setRestoring(false)
+      setRestoreError(result.message)
+    },
+    [messageApi]
+  )
 
   const busy = running !== null || restoring
   const savingNewToFolder = running?.kind === 'folder' && running.backupId === undefined

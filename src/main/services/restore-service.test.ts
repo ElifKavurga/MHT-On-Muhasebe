@@ -1,12 +1,5 @@
 import type Database from 'better-sqlite3'
-import {
-  copyFileSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,7 +9,7 @@ import { loadMigrations } from '../db/migrations-loader'
 import { openDatabase } from '../db/open-database'
 import { createIpcHandler } from '../ipc/handler'
 import { BackupService } from './backup-service'
-import { RESTORE_NOT_READY_MESSAGE, RestoreService } from './restore-service'
+import { RestoreService } from './restore-service'
 
 let dir: string
 let db: Database.Database
@@ -43,7 +36,11 @@ afterEach(() => {
 })
 
 const service = (b: BackupService | null = backups): RestoreService =>
-  new RestoreService(db, session, b, chooseFile, { appSchemaVersion: SCHEMA_VERSION })
+  new RestoreService(db, session, b, chooseFile, {
+    appSchemaVersion: SCHEMA_VERSION,
+    scheduler: null,
+    database: null
+  })
 
 describe('RestoreService.pickFile', () => {
   it('oturum yoksa reddedilir, pencere açılmaz', async () => {
@@ -145,20 +142,6 @@ describe('RestoreService.resolveSource ve restore', () => {
     )
   })
 
-  it('sağlam yedek doğrulamadan geçer; bu adımda veri değişmez, geçici dosya kalmaz', async () => {
-    session.start(1, 'elif')
-    const record = await backups.createLocalBackup('HOURLY')
-    const before = db.prepare('SELECT COUNT(*) FROM BackupLog').pluck().get()
-    await expect(
-      service().restore({ source: 'backup', backupId: record.id })
-    ).rejects.toMatchObject({
-      code: AppErrorCode.BUSINESS_RULE,
-      message: RESTORE_NOT_READY_MESSAGE
-    })
-    expect(db.prepare('SELECT COUNT(*) FROM BackupLog').pluck().get()).toBe(before)
-    expect(readdirSync(join(dir, 'Yedekler'))).toEqual([record.fileName])
-  })
-
   it('kayıtlı yedeğin dosyası sonradan bozulduysa reddedilir', async () => {
     session.start(1, 'elif')
     const record = await backups.createLocalBackup('HOURLY')
@@ -166,12 +149,12 @@ describe('RestoreService.resolveSource ve restore', () => {
     const bytes = readFileSync(path)
     bytes[bytes.length - 5] = (bytes[bytes.length - 5] ?? 0) ^ 0xff
     writeFileSync(path, bytes)
-    await expect(
-      service().restore({ source: 'backup', backupId: record.id })
-    ).rejects.toMatchObject({
-      code: AppErrorCode.BACKUP_INVALID,
-      message: expect.stringMatching(/sağlama toplamı tutmuyor/) as unknown
-    })
+    await expect(service().verify({ source: 'backup', backupId: record.id })).rejects.toMatchObject(
+      {
+        code: AppErrorCode.BACKUP_INVALID,
+        message: expect.stringMatching(/sağlama toplamı tutmuyor/) as unknown
+      }
+    )
   })
 
   it('kayıtsız ama sağlam dosya kabul edilir; seçildikten sonra değişirse reddedilir', async () => {
@@ -187,12 +170,11 @@ describe('RestoreService.resolveSource ve restore', () => {
     const picked = await s.pickFile()
     if (picked.status !== 'picked') throw new Error('seçilmedi')
     expect(picked.checksumKnown).toBe(false)
-    await expect(s.restore({ source: 'file', token: picked.token })).rejects.toMatchObject({
-      message: RESTORE_NOT_READY_MESSAGE
-    })
+    const verified = await s.verify({ source: 'file', token: picked.token })
+    verified.discard()
 
     writeFileSync(foreign, Buffer.concat([readFileSync(foreign), Buffer.from('ek')]))
-    await expect(s.restore({ source: 'file', token: picked.token })).rejects.toMatchObject({
+    await expect(s.verify({ source: 'file', token: picked.token })).rejects.toMatchObject({
       code: AppErrorCode.BACKUP_INVALID
     })
   })
@@ -205,7 +187,7 @@ describe('RestoreService.resolveSource ve restore', () => {
     const s = service()
     const picked = await s.pickFile()
     if (picked.status !== 'picked') throw new Error('seçilmedi')
-    await expect(s.restore({ source: 'file', token: picked.token })).rejects.toMatchObject({
+    await expect(s.verify({ source: 'file', token: picked.token })).rejects.toMatchObject({
       code: AppErrorCode.BACKUP_INVALID
     })
   })

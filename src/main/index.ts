@@ -4,10 +4,11 @@ import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
 import { BACKUP_DIR_NAME, removeStaleTempFiles } from '@main/backup/backup-engine'
 import { BackupScheduler } from '@main/backup/backup-scheduler'
+import { completePendingRestore } from '@main/backup/restore-complete'
 import { registerShutdownBackup } from '@main/backup/shutdown-backup'
 import { BackupService } from '@main/services/backup-service'
 import { checkSqlite } from '@main/db/sqlite-check'
-import { closeDb, openDb } from '@main/db'
+import { closeDb, getDbPath, openDb } from '@main/db'
 import { registerIpcHandlers } from '@main/ipc'
 import { getLogger, initLogging } from '@main/logging'
 import { ensureSingleInstance } from '@main/single-instance'
@@ -41,6 +42,15 @@ async function chooseRestoreFile(): Promise<string | null> {
     ? await dialog.showOpenDialog(mainWindow, options)
     : await dialog.showOpenDialog(options)
   return result.canceled ? null : (result.filePaths[0] ?? null)
+}
+
+/** Geri yüklemeden sonra: yanıt arayüze ulaşsın diye kısa bekleyip uygulamayı yeniden başlatır. */
+function relaunchSoon(): void {
+  setTimeout(() => {
+    app.relaunch()
+    // `exit` before-quit/will-quit olaylarını çalıştırmaz; kapanış yedeği zaten atlanır.
+    app.exit(0)
+  }, 300)
 }
 
 /** Saatlik yerel yedeği başlatır; yedek kurulamazsa uygulama çalışmaya devam eder. */
@@ -113,12 +123,19 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       app.quit()
       return
     }
+    try {
+      // Önceki oturumda yedekten geri yüklendiyse yedek kaydı aktarılır, denetim kaydı yazılır.
+      completePendingRestore(db, getDbPath(), getLogger('backup'))
+    } catch (err) {
+      getLogger('backup').error('Geri yükleme sonrası işlemler tamamlanamadı', { error: err })
+    }
     startBackupScheduler(db)
     registerIpcHandlers(db, {
       backupScheduler,
       backupService,
       chooseBackupFolder,
-      chooseRestoreFile
+      chooseRestoreFile,
+      database: { dbPath: getDbPath(), close: closeDb, relaunch: relaunchSoon }
     })
     createWindow()
     app.on('activate', () => {
