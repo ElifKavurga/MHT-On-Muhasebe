@@ -7,3 +7,21 @@ export const googleConnectResponseSchema = z.object({
 })
 
 export const googleCancelConnectResponseSchema = z.object({ cancelled: z.boolean() })
+
+export const GOOGLE_CONNECTION_STATES = [
+  'disabled',
+  'unavailable',
+  'disconnected',
+  'connected',
+  'reconnect-required'
+] as const
+
+export const googleStatusResponseSchema = z.object({
+  /**
+   * disabled: istemci kimliği/sırrı yok; unavailable: bu bilgisayarda güvenli saklama yok;
+   * reconnect-required: izin geri alınmış veya kayıt okunamadı.
+   */
+  state: z.enum(GOOGLE_CONNECTION_STATES),
+  /** Bağlantının kurulduğu an (UTC ISO); bağlı değilse null. */
+  connectedAt: z.string().nullable()
+})

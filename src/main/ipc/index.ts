@@ -28,6 +28,7 @@ import { ManualBackupService } from '../services/manual-backup-service'
 import { BackupQueryService } from '../services/backup-query-service'
 import { GoogleAuthService } from '../services/google-auth-service'
 import type { GoogleConfig } from '../google/google-config'
+import type { GoogleTokenStore } from '../google/token-store'
 import { type ChooseFile, type DatabaseHandle, RestoreService } from '../services/restore-service'
 import { type ChooseFolder, FolderBackupService } from '../services/folder-backup-service'
 import type { BackupService } from '../services/backup-service'
@@ -53,6 +54,8 @@ export interface IpcDependencies {
   google: GoogleConfig
   /** Adresi sistem tarayıcısında açar. */
   openExternal: (url: string) => Promise<void>
+  /** Google yenileme belirtecinin şifreli deposu. */
+  googleTokens: GoogleTokenStore
 }
 
 /** IPC -> servis -> repository zincirini kurar; servisler bağlantıyı parametre olarak alır. */
@@ -86,6 +89,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   )
   const googleAuth = new GoogleAuthService(db, session, deps.google, {
     openExternal: deps.openExternal,
+    store: deps.googleTokens,
     log: getLogger('google')
   })
   const backupQueries = new BackupQueryService(db, session, deps.backupScheduler !== null)
@@ -185,6 +189,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
   handleIpc('dashboard:get-summary', () => dashboard.getSummaryStats())
   handleIpc('dashboard:get-recent-activities', () => dashboard.getRecentActivities())
+  handleIpc('google:get-status', () => googleAuth.getStatus())
   handleIpc('google:connect', () => googleAuth.connect())
   handleIpc('google:cancel-connect', () => googleAuth.cancel())
   handleIpc('backup:list', (request) => backupQueries.list(request))

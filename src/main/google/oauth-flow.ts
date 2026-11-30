@@ -15,7 +15,9 @@ export const OAuthFailure = {
   NETWORK: 'NETWORK',
   CLIENT_SECRET_REQUIRED: 'CLIENT_SECRET_REQUIRED',
   TOKEN_REJECTED: 'TOKEN_REJECTED',
-  SCOPE_NOT_GRANTED: 'SCOPE_NOT_GRANTED'
+  SCOPE_NOT_GRANTED: 'SCOPE_NOT_GRANTED',
+  /** Yenileme belirteci geçersiz: izin geri alınmış, süresi dolmuş veya parola değişmiş. */
+  REFRESH_REVOKED: 'REFRESH_REVOKED'
 } as const
 export type OAuthFailure = (typeof OAuthFailure)[keyof typeof OAuthFailure]
 
@@ -206,7 +208,12 @@ interface TokenResponse {
 }
 
 /** Belirteç uç noktasının yanıtını çözer; hata ayrıntısı (kişisel veri içerebilir) dışarı verilmez. */
-export async function parseTokenResponse(res: Response, now: number): Promise<OAuthTokens> {
+export async function parseTokenResponse(
+  res: Response,
+  now: number,
+  /** Yenileme isteğinde `invalid_grant`, iznin geri alındığı anlamına gelir. */
+  isRefresh = false
+): Promise<OAuthTokens> {
   let body: TokenResponse
   try {
     body = (await res.json()) as TokenResponse
@@ -215,6 +222,9 @@ export async function parseTokenResponse(res: Response, now: number): Promise<OA
   }
   if (!res.ok || typeof body.access_token !== 'string') {
     const description = typeof body.error_description === 'string' ? body.error_description : ''
+    if (isRefresh && body.error === 'invalid_grant') {
+      throw new OAuthFlowError(OAuthFailure.REFRESH_REVOKED)
+    }
     throw new OAuthFlowError(
       /client_secret/i.test(description)
         ? OAuthFailure.CLIENT_SECRET_REQUIRED
@@ -263,4 +273,37 @@ export async function exchangeCode(
     throw new OAuthFlowError(OAuthFailure.NETWORK)
   }
   return parseTokenResponse(res, now())
+}
+
+export interface RefreshParams {
+  clientId: string
+  clientSecret: string
+  refreshToken: string
+}
+
+/**
+ * Yenileme belirteciyle yeni erişim belirteci alır. Google izni geri aldıysa `REFRESH_REVOKED`,
+ * ağ yoksa `NETWORK` fırlatır. Yanıtta yeni yenileme belirteci genellikle olmaz (null döner).
+ */
+export async function refreshAccessToken(
+  params: RefreshParams,
+  fetchImpl: FetchLike = fetch,
+  now: () => number = Date.now
+): Promise<OAuthTokens> {
+  let res: Response
+  try {
+    res = await fetchImpl(GOOGLE_TOKEN_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: params.clientId,
+        client_secret: params.clientSecret,
+        refresh_token: params.refreshToken,
+        grant_type: 'refresh_token'
+      }).toString()
+    })
+  } catch {
+    throw new OAuthFlowError(OAuthFailure.NETWORK)
+  }
+  return parseTokenResponse(res, now(), true)
 }

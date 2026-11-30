@@ -28,7 +28,11 @@ import {
   resetPasswordWithRecoveryCodeSchema
 } from '../schemas/account'
 import { auditLogListRequestSchema, auditLogListResponseSchema } from '../schemas/audit-log'
-import { googleCancelConnectResponseSchema, googleConnectResponseSchema } from '../schemas/google'
+import {
+  googleCancelConnectResponseSchema,
+  googleConnectResponseSchema,
+  googleStatusResponseSchema
+} from '../schemas/google'
 import {
   backupListRequestSchema,
   backupListResponseSchema,
@@ -298,6 +302,8 @@ export const ipcContract = {
   'backup:restore': { request: backupRestoreRequestSchema, response: backupRestoreResponseSchema },
   /** Google hesabını bağlar: sistem tarayıcısında giriş (loopback + PKCE). */
   'google:connect': { request: z.undefined(), response: googleConnectResponseSchema },
+  /** Google bağlantısının durumu (bağlı, kapalı, yeniden bağlanmak gerekiyor…). */
+  'google:get-status': { request: z.undefined(), response: googleStatusResponseSchema },
   /** Süren Google girişinden vazgeçer. */
   'google:cancel-connect': { request: z.undefined(), response: googleCancelConnectResponseSchema },
   /** Yedeği kullanıcının seçtiği klasöre/USB'ye kopyalar ve doğrular. */

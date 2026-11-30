@@ -9,23 +9,32 @@ import {
   type FetchLike,
   OAuthFailure,
   OAuthFlowError,
-  type OAuthTokens,
   buildAuthUrl,
   createPkce,
   createState,
   exchangeCode,
+  refreshAccessToken,
   startLoopbackReceiver
 } from '../google/oauth-flow'
+import type { GoogleTokenStore, StoredGoogleCredentials } from '../google/token-store'
 import { type Logger, noopLogger } from '../logging/file-logger'
 import { AuditRecorder } from './audit-recorder'
 
 /** Kullanıcının tarayıcıda girişi tamamlaması için tanınan süre. */
 export const SIGN_IN_TIMEOUT_MS = 5 * 60 * 1000
+/** Erişim belirtecinin süresi dolmadan bu kadar önce yenilenir. */
+const REFRESH_MARGIN_MS = 60 * 1000
 
 export const GOOGLE_DISABLED_MESSAGE =
   'Google bağlantısı bu kurulumda kapalı. Uygulama Drive olmadan tam çalışır.'
 export const GOOGLE_BUSY_MESSAGE =
   'Google girişi zaten sürüyor. Tarayıcıdaki pencereyi tamamlayın veya vazgeçin.'
+export const GOOGLE_STORAGE_UNAVAILABLE_MESSAGE =
+  'Bu bilgisayarda güvenli saklama kullanılamıyor; Google bağlantısı kurulamaz. Yerel ve USB yedekleri çalışmaya devam eder.'
+export const GOOGLE_NOT_CONNECTED_MESSAGE =
+  'Google hesabı bağlı değil. Yedekleme sayfasından Google hesabını bağlayın.'
+export const GOOGLE_RECONNECT_MESSAGE =
+  'Google bağlantısının süresi doldu veya izin geri alındı. Yedekleme sayfasından yeniden bağlanın.'
 
 const FAILURE_MESSAGES: Record<OAuthFailure, string> = {
   TIMEOUT: 'Google girişi zaman aşımına uğradı. Tekrar deneyin.',
@@ -38,27 +47,45 @@ const FAILURE_MESSAGES: Record<OAuthFailure, string> = {
     'Google girişi tamamlanamadı: Google bu kurulum için istemci sırrı istiyor. Geliştiriciye bildirin.',
   TOKEN_REJECTED: 'Google girişi tamamlanamadı. Tekrar deneyin.',
   SCOPE_NOT_GRANTED:
-    'Google Drive izni verilmedi. Bağlanırken Google Drive dosyalarına erişim iznini işaretleyin.'
+    'Google Drive izni verilmedi. Bağlanırken Google Drive dosyalarına erişim iznini işaretleyin.',
+  REFRESH_REVOKED: GOOGLE_RECONNECT_MESSAGE
 }
+
+export type GoogleConnectionState =
+  'disabled' | 'unavailable' | 'disconnected' | 'connected' | 'reconnect-required'
 
 export interface GoogleAuthDeps {
   /** Adresi kullanıcının sistem tarayıcısında açar (uygulama içinde uzak içerik yüklenmez). */
   openExternal: (url: string) => Promise<void>
+  /** Yenileme belirtecinin şifreli olarak saklandığı yer. */
+  store: GoogleTokenStore
   fetchImpl?: FetchLike
   timeoutMs?: number
+  now?: () => number
   log?: Logger
 }
 
 /**
- * Google hesabı bağlantısı (S5-A4.2): loopback + PKCE ile sistem tarayıcısında giriş.
- * İstemci sırrı Google şart koştuğu için gönderilir (gizli sayılmaz; bkz. google-config). Belirteçler bu adımda yalnızca bellekte tutulur; kalıcı ve şifreli
- * saklama S5-A4.3'te gelir. Kod, belirteç ve e-posta günlüğe yazılmaz.
+ * Google hesabı bağlantısı.
+ * - S5-A4.2: loopback + PKCE ile sistem tarayıcısında giriş. İstemci sırrı Google şart koştuğu için
+ *   gönderilir (gizli sayılmaz; bkz. google-config).
+ * - S5-A4.3: yenileme belirteci `safeStorage` ile şifrelenip diskte tutulur; uygulama yeniden
+ *   açılınca giriş istenmez. Erişim belirteci yalnızca bellektedir, süresi dolunca yenilenir.
+ *   Google izni geri aldıysa kayıt silinir, durum "yeniden bağlanmak gerekiyor" olur.
+ * Kod, belirteç ve e-posta günlüğe yazılmaz.
  */
 export class GoogleAuthService {
   private readonly audit: AuditRecorder
   private readonly log: Logger
+  private readonly now: () => number
   private pending: AbortController | null = null
-  private tokens: OAuthTokens | null = null
+  private credentials: StoredGoogleCredentials | null = null
+  private reconnectRequired = false
+  private access: { token: string; expiresAt: number } | null = null
+  private refreshing: Promise<string> | null = null
+  /** Güvenli saklama bu bilgisayarda kullanılabiliyor mu (açılışta bir kez sorulur). */
+  private storageAvailable = false
+  private readonly ready: Promise<void>
 
   constructor(
     db: Database.Database,
@@ -69,16 +96,51 @@ export class GoogleAuthService {
   ) {
     this.audit = audit
     this.log = deps.log ?? noopLogger
+    this.now = deps.now ?? Date.now
+    this.ready = this.initialize()
   }
 
-  /** Bellekte geçerli bağlantı var mı (S5-A4.3'e kadar uygulama kapanınca kaybolur). */
-  isConnected(): boolean {
-    return this.tokens !== null
+  /** Açılışta kayıtlı bağlantıyı okur; hata uygulamayı durdurmaz. */
+  private async initialize(): Promise<void> {
+    try {
+      this.storageAvailable = await this.deps.store.isAvailable()
+      if (!this.config.enabled || !this.storageAvailable) return
+      const loaded = await this.deps.store.load()
+      if (loaded === 'unreadable') {
+        this.reconnectRequired = true
+        this.log.warn('Kayıtlı Google bağlantısı okunamadı; yeniden bağlanmak gerekiyor')
+      } else if (loaded !== 'none') {
+        this.credentials = loaded
+      }
+    } catch (err) {
+      this.log.error('Kayıtlı Google bağlantısı okunamadı', { error: err })
+    }
+  }
+
+  /** Açılıştaki okuma bitince çözülür. */
+  whenReady(): Promise<void> {
+    return this.ready
+  }
+
+  /** `whenReady` sonrasında anlamlıdır. */
+  getState(): GoogleConnectionState {
+    if (!this.config.enabled) return 'disabled'
+    if (!this.storageAvailable) return 'unavailable'
+    if (this.credentials) return 'connected'
+    return this.reconnectRequired ? 'reconnect-required' : 'disconnected'
+  }
+
+  async getStatus(): Promise<IpcResponse<'google:get-status'>> {
+    this.session.require()
+    await this.ready
+    return { state: this.getState(), connectedAt: this.credentials?.connectedAt ?? null }
   }
 
   async connect(): Promise<IpcResponse<'google:connect'>> {
     const user = this.session.require()
     if (!this.config.enabled) throw AppError.businessRule(GOOGLE_DISABLED_MESSAGE)
+    await this.ready
+    if (!this.storageAvailable) throw AppError.businessRule(GOOGLE_STORAGE_UNAVAILABLE_MESSAGE)
     if (this.pending) throw AppError.businessRule(GOOGLE_BUSY_MESSAGE)
     const { clientId, clientSecret, scopes } = this.config
     const abort = new AbortController()
@@ -125,26 +187,42 @@ export class GoogleAuthService {
           codeVerifier: pkce.verifier,
           redirectUri: receiver.redirectUri
         },
-        this.deps.fetchImpl
+        this.deps.fetchImpl,
+        this.now
       )
       if (!tokens.scopes.includes(DRIVE_FILE_SCOPE)) {
         throw new OAuthFlowError(OAuthFailure.SCOPE_NOT_GRANTED)
       }
-      this.tokens = tokens
+      // Kalıcı bağlantı için yenileme belirteci şarttır (`prompt=consent` ile her girişte verilir).
+      if (!tokens.refreshToken) throw new OAuthFlowError(OAuthFailure.TOKEN_REJECTED)
+
+      const credentials: StoredGoogleCredentials = {
+        version: 1,
+        refreshToken: tokens.refreshToken,
+        scopes: tokens.scopes,
+        connectedAt: new Date(this.now()).toISOString()
+      }
+      try {
+        await this.deps.store.save(credentials)
+      } catch (err) {
+        this.log.error('Google bağlantısı kaydedilemedi', { error: err })
+        throw AppError.businessRule(
+          'Google bağlantısı bu bilgisayara kaydedilemedi. Veri klasörüne yazılabildiğini kontrol edip tekrar deneyin.'
+        )
+      }
+      this.credentials = credentials
+      this.reconnectRequired = false
+      this.access = { token: tokens.accessToken, expiresAt: tokens.expiresAt }
       this.audit.recordAction({
         action: AUDIT_ACTIONS.GOOGLE_CONNECT,
         userId: user.userId,
         entityType: 'Google',
-        details: { kapsam: 'drive.file', yenileme: tokens.refreshToken !== null }
+        details: { kapsam: 'drive.file' }
       })
       this.log.info('Google hesabı bağlandı')
-      return { status: 'connected', hasRefreshToken: tokens.refreshToken !== null }
+      return { status: 'connected', hasRefreshToken: true }
     } catch (err) {
-      if (err instanceof OAuthFlowError) {
-        this.log.warn('Google girişi tamamlanamadı', { code: err.reason })
-        throw new AppError(AppErrorCode.GOOGLE_AUTH_FAILED, FAILURE_MESSAGES[err.reason])
-      }
-      throw err
+      throw this.toAppError(err, 'Google girişi tamamlanamadı')
     } finally {
       this.pending = null
     }
@@ -157,5 +235,66 @@ export class GoogleAuthService {
     if (!pending) return { cancelled: false }
     pending.abort()
     return { cancelled: true }
+  }
+
+  /**
+   * Drive çağrıları için geçerli erişim belirteci. Arka plan yüklemesi de kullandığı için oturum
+   * istemez. Süresi dolmak üzereyse yenilenir; aynı anda tek yenileme isteği gider.
+   */
+  async getAccessToken(): Promise<string> {
+    if (!this.config.enabled) throw AppError.businessRule(GOOGLE_DISABLED_MESSAGE)
+    await this.ready
+    if (!this.credentials) {
+      throw new AppError(
+        AppErrorCode.GOOGLE_AUTH_FAILED,
+        this.reconnectRequired ? GOOGLE_RECONNECT_MESSAGE : GOOGLE_NOT_CONNECTED_MESSAGE
+      )
+    }
+    if (this.access && this.access.expiresAt - REFRESH_MARGIN_MS > this.now()) {
+      return this.access.token
+    }
+    this.refreshing ??= this.refresh(this.credentials).finally(() => {
+      this.refreshing = null
+    })
+    return this.refreshing
+  }
+
+  private async refresh(credentials: StoredGoogleCredentials): Promise<string> {
+    if (!this.config.enabled) throw AppError.businessRule(GOOGLE_DISABLED_MESSAGE)
+    try {
+      const tokens = await refreshAccessToken(
+        {
+          clientId: this.config.clientId,
+          clientSecret: this.config.clientSecret,
+          refreshToken: credentials.refreshToken
+        },
+        this.deps.fetchImpl,
+        this.now
+      )
+      this.access = { token: tokens.accessToken, expiresAt: tokens.expiresAt }
+      // Google nadiren yeni yenileme belirteci verir; verirse eskisinin yerine saklanır.
+      if (tokens.refreshToken && tokens.refreshToken !== credentials.refreshToken) {
+        const updated = { ...credentials, refreshToken: tokens.refreshToken }
+        await this.deps.store.save(updated)
+        this.credentials = updated
+      }
+      return tokens.accessToken
+    } catch (err) {
+      if (err instanceof OAuthFlowError && err.reason === OAuthFailure.REFRESH_REVOKED) {
+        this.deps.store.clear()
+        this.credentials = null
+        this.access = null
+        this.reconnectRequired = true
+      }
+      throw this.toAppError(err, 'Google erişimi yenilenemedi')
+    }
+  }
+
+  private toAppError(err: unknown, logMessage: string): unknown {
+    if (err instanceof OAuthFlowError) {
+      this.log.warn(logMessage, { code: err.reason })
+      return new AppError(AppErrorCode.GOOGLE_AUTH_FAILED, FAILURE_MESSAGES[err.reason])
+    }
+    return err
   }
 }

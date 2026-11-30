@@ -1,4 +1,7 @@
 import Database from 'better-sqlite3'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
 import { AppErrorCode } from '@shared/constants/error-codes'
@@ -6,6 +9,8 @@ import { SessionStore } from '../auth/session-store'
 import { runMigrations } from '../db/migration-runner'
 import { loadMigrations } from '../db/migrations-loader'
 import { DRIVE_FILE_SCOPE, type GoogleConfig, parseGoogleConfig } from '../google/google-config'
+import { fakeSecretBox } from '../google/fake-secret-box'
+import { GoogleTokenStore } from '../google/token-store'
 import { createIpcHandler } from '../ipc/handler'
 import {
   GOOGLE_BUSY_MESSAGE,
@@ -19,14 +24,19 @@ const ENABLED = parseGoogleConfig(CLIENT_ID, CLIENT_SECRET)
 
 let db: Database.Database
 let session: SessionStore
+let dir: string
+let store: GoogleTokenStore
 
 beforeEach(() => {
   db = new Database(':memory:')
   runMigrations(db, loadMigrations())
   session = new SessionStore()
+  dir = mkdtempSync(join(tmpdir(), 'mht-google-auth-'))
+  store = new GoogleTokenStore(join(dir, 'google-token.bin'), fakeSecretBox())
 })
 afterEach(() => {
   db.close()
+  rmSync(dir, { recursive: true, force: true })
 })
 
 /** Tarayıcı yerine: açılan adresi okuyup yerel sunucuya Google'ın yönlendirmesini yapar. */
@@ -57,7 +67,7 @@ function service(
   fetchImpl = tokenEndpoint(),
   timeoutMs = 5000
 ) {
-  return new GoogleAuthService(db, session, config, { openExternal, fetchImpl, timeoutMs })
+  return new GoogleAuthService(db, session, config, { openExternal, fetchImpl, timeoutMs, store })
 }
 
 const audit = () => db.prepare('SELECT action, details FROM AuditLog').all()
@@ -86,7 +96,7 @@ describe('GoogleAuthService.connect', () => {
     const s = service(ENABLED, open, token)
 
     expect(await s.connect()).toEqual({ status: 'connected', hasRefreshToken: true })
-    expect(s.isConnected()).toBe(true)
+    expect(s.getState()).toBe('connected')
 
     const authUrl = new URL(open.mock.calls[0]?.[0] as string)
     expect(authUrl.searchParams.get('client_id')).toBe(CLIENT_ID)
@@ -100,7 +110,7 @@ describe('GoogleAuthService.connect', () => {
     expect(audit()).toEqual([
       {
         action: AUDIT_ACTIONS.GOOGLE_CONNECT,
-        details: JSON.stringify({ kapsam: 'drive.file', yenileme: true })
+        details: JSON.stringify({ kapsam: 'drive.file' })
       }
     ])
     // Belirteç veya kod denetim kaydına yazılmaz.
@@ -114,7 +124,7 @@ describe('GoogleAuthService.connect', () => {
       code: AppErrorCode.GOOGLE_AUTH_FAILED,
       message: expect.stringMatching(/Drive izni verilmedi/) as unknown
     })
-    expect(s.isConnected()).toBe(false)
+    expect(s.getState()).toBe('disconnected')
     expect(audit()).toEqual([])
   })
 

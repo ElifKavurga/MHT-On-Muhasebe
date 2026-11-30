@@ -129,6 +129,7 @@ export const api: Api = Object.freeze({
     resetAndSeed: () => invoke('demo:reset-and-seed')
   }),
   google: Object.freeze({
+    getStatus: () => invoke('google:get-status'),
     connect: () => invoke('google:connect'),
     cancelConnect: () => invoke('google:cancel-connect')
   }),

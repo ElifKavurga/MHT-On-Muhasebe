@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import { app, BrowserWindow, dialog, shell } from 'electron'
+import { app, BrowserWindow, dialog, safeStorage, shell } from 'electron'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
 import { BACKUP_DIR_NAME, removeStaleTempFiles } from '@main/backup/backup-engine'
@@ -10,6 +10,7 @@ import { BackupService } from '@main/services/backup-service'
 import { checkSqlite } from '@main/db/sqlite-check'
 import { closeDb, getDbPath, openDb } from '@main/db'
 import { describeGoogleConfig, getGoogleConfig } from '@main/google/google-config'
+import { GoogleTokenStore, TOKEN_FILE_NAME } from '@main/google/token-store'
 import { registerIpcHandlers } from '@main/ipc'
 import { getLogger, initLogging } from '@main/logging'
 import { ensureSingleInstance } from '@main/single-instance'
@@ -146,7 +147,13 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       chooseRestoreFile,
       database: { dbPath: getDbPath(), close: closeDb, relaunch: relaunchSoon },
       google: googleConfig,
-      openExternal: openGoogleSignIn
+      openExternal: openGoogleSignIn,
+      // Windows'ta safeStorage, kullanıcı hesabına bağlı DPAPI şifrelemesi kullanır.
+      googleTokens: new GoogleTokenStore(join(app.getPath('userData'), TOKEN_FILE_NAME), {
+        isAvailable: () => safeStorage.isAsyncEncryptionAvailable(),
+        encrypt: (plain) => safeStorage.encryptStringAsync(plain),
+        decrypt: (encrypted) => safeStorage.decryptStringAsync(encrypted)
+      })
     })
     createWindow()
     app.on('activate', () => {
