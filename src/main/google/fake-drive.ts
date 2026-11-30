@@ -90,9 +90,11 @@ export class FakeDrive {
 
     if (method === 'GET' && path.startsWith('/files/')) {
       const file = this.files.get(decodeURIComponent(path.slice('/files/'.length)))
-      return Promise.resolve(
-        file ? Response.json(pick(file)) : Response.json({ error: { code: 404 } }, { status: 404 })
-      )
+      if (!file) return Promise.resolve(Response.json({ error: { code: 404 } }, { status: 404 }))
+      if (u.searchParams.get('alt') === 'media') {
+        return Promise.resolve(new Response(file.content ?? new Uint8Array(), { status: 200 }))
+      }
+      return Promise.resolve(Response.json({ ...pick(file), ...this.uploadInfo(file) }))
     }
     if (method === 'GET' && path === '/files') {
       const q = u.searchParams.get('q') ?? ''

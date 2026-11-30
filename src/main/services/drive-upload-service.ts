@@ -84,6 +84,11 @@ export interface DriveUploadDeps {
    */
   isOnline?: () => boolean
   onlinePollMs?: number
+  /**
+   * Yedek Drive'a gönderilsin mi (verilmezse hepsi). Kurulumda (kullanıcı yokken) boş veritabanının
+   * geri yükleme öncesi yedeği gönderilmez; yoksa Drive'daki en yeni yedek boş veri olurdu.
+   */
+  shouldUpload?: (record: BackupLogRecord) => boolean
 }
 
 /** Ağ hatasından sonra bağlantının gelip gelmediğine bakma aralığı. */
@@ -139,6 +144,7 @@ export class DriveUploadService {
   enqueue(record: BackupLogRecord): void {
     if (this.stopped || !this.deps.isConnected()) return
     if (record.target !== BackupTarget.LOCAL || record.status !== BackupStatus.OK) return
+    if (this.deps.shouldUpload && !this.deps.shouldUpload(record)) return
     try {
       this.bookkeeping(() => this.queue.enqueue(record.id, this.iso()))
     } catch (err) {

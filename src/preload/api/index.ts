@@ -32,7 +32,15 @@ export const api: Api = Object.freeze({
     saveCompanyInfo: (request: IpcRequest<'setup:save-company-info'>) =>
       invoke('setup:save-company-info', request),
     createInitialUser: (request: IpcRequest<'setup:create-initial-user'>) =>
-      invoke('setup:create-initial-user', request)
+      invoke('setup:create-initial-user', request),
+    googleStatus: () => invoke('setup:google-status'),
+    googleConnect: () => invoke('setup:google-connect'),
+    googleCancelConnect: () => invoke('setup:google-cancel-connect'),
+    listDriveBackups: () => invoke('setup:list-drive-backups'),
+    downloadDriveBackup: (request: IpcRequest<'setup:download-drive-backup'>) =>
+      invoke('setup:download-drive-backup', request),
+    pickRestoreFile: () => invoke('setup:pick-restore-file'),
+    restore: (request: IpcRequest<'setup:restore'>) => invoke('setup:restore', request)
   }),
   company: Object.freeze({
     get: () => invoke('company:get'),

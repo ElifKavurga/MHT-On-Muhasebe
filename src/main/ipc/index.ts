@@ -31,12 +31,15 @@ import { DriveClient } from '../google/drive-client'
 import { DriveFolderService } from '../services/drive-folder-service'
 import { DriveUploadService } from '../services/drive-upload-service'
 import { DriveRetentionService } from '../services/drive-retention-service'
+import { SetupRestoreService } from '../services/setup-restore-service'
 import type { GoogleConfig } from '../google/google-config'
 import type { GoogleTokenStore } from '../google/token-store'
 import { type ChooseFile, type DatabaseHandle, RestoreService } from '../services/restore-service'
 import { type ChooseFolder, FolderBackupService } from '../services/folder-backup-service'
 import type { BackupService } from '../services/backup-service'
 import type { BackupScheduler } from '../backup/backup-scheduler'
+import { BackupKind } from '@shared/constants/backup'
+import { UserRepository } from '../repositories/user-repository'
 import { createIpcHandler, type IpcHandlerFn } from './handler'
 
 /** Kanalı `ipcMain.handle` ile kaydeder; her çağrı Zod ile doğrulanır. */
@@ -58,6 +61,8 @@ export interface IpcDependencies {
   google: GoogleConfig
   /** Adresi sistem tarayıcısında açar. */
   openExternal: (url: string) => Promise<void>
+  /** Kurulumda Drive'dan indirilen yedeklerin geçici klasörü (açılışta temizlenir). */
+  downloadDir: string
   /** İşletim sistemine göre ağ bağlantısı var mı (Electron `net.isOnline`); Drive kuyruğu için. */
   isOnline?: () => boolean
   /** Google yenileme belirtecinin şifreli deposu. */
@@ -101,12 +106,19 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     log: getLogger('google'),
     onConnected: () => driveUploads?.onConnected()
   })
-  if (deps.google.enabled && deps.backupScheduler && deps.backupService) {
-    const scheduler = deps.backupScheduler
-    const driveLog = getLogger('drive')
-    const client = new DriveClient(googleAuth)
-    const bookkeeping = <T>(fn: () => T): T => scheduler.excludeFromChanges(fn)
-    const folders = new DriveFolderService(db, client, driveLog, bookkeeping)
+  const driveLog = getLogger('drive')
+  const users = new UserRepository(db)
+  const scheduler = deps.backupScheduler
+  // Drive kayıtları (klasör kimliği, kuyruk) veri değişikliği sayılmaz.
+  const bookkeeping = <T>(fn: () => T): T => (scheduler ? scheduler.excludeFromChanges(fn) : fn())
+  const drive = deps.google.enabled
+    ? (() => {
+        const client = new DriveClient(googleAuth)
+        return { client, folders: new DriveFolderService(db, client, driveLog, bookkeeping) }
+      })()
+    : null
+  if (drive && scheduler && deps.backupService) {
+    const { client, folders } = drive
     const backupService = deps.backupService
     const uploads = new DriveUploadService(db, {
       client,
@@ -122,6 +134,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
       appVersion: deps.backupService.appVersion,
       isConnected: () => googleAuth.getState() === 'connected',
       isOnline: deps.isOnline,
+      shouldUpload: (record) => record.kind !== BackupKind.PRE_RESTORE || users.hasUser(),
       whenReady: () => googleAuth.whenReady(),
       bookkeeping,
       log: driveLog
@@ -137,6 +150,13 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     appSchemaVersion: Math.max(0, ...loadMigrations().map((m) => m.version)),
     scheduler: deps.backupScheduler,
     database: deps.database,
+    log: getLogger('backup')
+  })
+  const setupRestore = new SetupRestoreService(db, {
+    restore: deps.backupService ? restore : null,
+    google: googleAuth,
+    drive,
+    downloadDir: deps.downloadDir,
     log: getLogger('backup')
   })
   const folderBackup = new FolderBackupService(
@@ -166,6 +186,13 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('auth:regenerate-recovery-code', (request) => auth.regenerateRecoveryCode(request))
   handleIpc('setup:save-company-info', (request) => setup.saveCompanyInfo(request))
   handleIpc('setup:create-initial-user', (request) => setup.createInitialUser(request))
+  handleIpc('setup:google-status', () => setupRestore.googleStatus())
+  handleIpc('setup:google-connect', () => setupRestore.googleConnect())
+  handleIpc('setup:google-cancel-connect', () => setupRestore.googleCancelConnect())
+  handleIpc('setup:list-drive-backups', () => setupRestore.listDriveBackups())
+  handleIpc('setup:download-drive-backup', (request) => setupRestore.downloadDriveBackup(request))
+  handleIpc('setup:pick-restore-file', () => setupRestore.pickRestoreFile())
+  handleIpc('setup:restore', (request) => setupRestore.restore(request))
   handleIpc('company:get', () => company.get())
   handleIpc('company:update', (request) => company.update(request))
   handleIpc('setting:get', (request) => settings.get(request))

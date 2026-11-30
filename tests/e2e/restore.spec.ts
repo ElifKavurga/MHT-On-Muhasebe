@@ -7,7 +7,7 @@ import {
   type Page
 } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 
@@ -15,6 +15,9 @@ import { basename, join } from 'node:path'
  * S5-A3.4 yedek-geri yükleme senaryosu: kurulum -> cari -> elle yedek -> ikinci cari ->
  * bozuk dosya reddedilir -> yedek geri yüklenir -> uygulama kapanır -> yeniden açılışta
  * yedekten sonra eklenen cari yok, geri yükleme öncesi yedeği listede.
+ *
+ * S5-A6.1: aynı yedek, yeni ve boş bir kurulumda sihirbazdan "Yedekten geri dön" → "Dosyadan
+ * geri dön" ile geri yüklenir; yeniden açılışta giriş ekranı yedekteki kullanıcıyla açılır.
  *
  * Not: Playwright'ın başlattığı Electron'da `app.relaunch` yeni süreç açmaz; test bu yüzden
  * uygulamayı aynı veri klasörüyle kendisi yeniden açar. Yeniden başlatmanın kendisi normal
@@ -27,6 +30,8 @@ const PASSWORD = 'Demo-Parola-2026'
 let app: ElectronApplication | null = null
 let page: Page
 let userDataDir: string
+/** Testte ek oluşturulan klasör/dosyalar (temiz kurulum, USB kopyası); sonda silinir. */
+const extraDirs: string[] = []
 
 function cleanEnv(): Record<string, string> {
   const env: Record<string, string> = {}
@@ -92,10 +97,12 @@ test.afterAll(async () => {
   await app?.close().catch(() => undefined)
   killLeftovers()
   rmSync(userDataDir, { recursive: true, force: true })
+  for (const p of extraDirs) rmSync(p, { recursive: true, force: true })
 })
 
 test('yedek alınır, bozuk dosya reddedilir, geri yükleme veriyi yedekteki haline döndürür', async () => {
   await test.step('kurulum ve giriş', async () => {
+    await page.getByRole('button', { name: 'Yeni kurulum' }).click()
     await fillField('Unvan', 'Yedek Deneme Ltd.')
     await page.getByRole('button', { name: 'Kaydet ve devam et' }).click()
     await fillField('Kullanıcı adı', USERNAME)
@@ -164,5 +171,43 @@ test('yedek alınır, bozuk dosya reddedilir, geri yükleme veriyi yedekteki hal
     await page.getByRole('menuitem', { name: 'Ayarlar' }).click()
     await page.getByRole('tab', { name: 'Denetim kayıtları' }).click()
     await expect(page.getByText('Yedekten geri yüklendi')).toBeVisible()
+  })
+
+  await test.step('temiz kurulumda "Yedekten geri dön" → "Dosyadan geri dön"', async () => {
+    // İlk veri klasöründeki elle yedek (USB'ye kopyalanmış gibi) yeni, boş bir kuruluma geri yüklenir.
+    const backupDir = join(userDataDir, 'Yedekler')
+    const manual = readdirSync(backupDir)
+      .filter((f) => /^mht-.*\.db\.gz$/.test(f))
+      .sort()[0]
+    if (!manual) throw new Error('yedek dosyası yok')
+    const usbCopy = join(tmpdir(), `mht-e2e-usb-${String(Date.now())}.db.gz`)
+    copyFileSync(join(backupDir, manual), usbCopy)
+    extraDirs.push(usbCopy)
+
+    await app?.close()
+    killLeftovers()
+    // İlk veri klasörü de sonda silinsin; userDataDir artık yeni kurulumu gösterir.
+    extraDirs.push(userDataDir)
+    userDataDir = mkdtempSync(join(tmpdir(), 'mht-e2e-fresh-'))
+    await launch()
+
+    await page.getByRole('button', { name: 'Yedekten geri dön' }).click()
+    await expect(page.getByRole('button', { name: 'Dosyadan geri dön' })).toBeVisible()
+    await pickPath(usbCopy)
+    await page.getByRole('button', { name: 'Dosyadan geri dön' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText(basename(usbCopy)).first()).toBeVisible()
+    const exited = new Promise((resolve) => app?.process().once('exit', resolve))
+    await dialog.getByRole('button', { name: 'Geri yükle' }).click()
+    await expect(page.getByText(/uygulama yeniden başlatılıyor/)).toBeVisible()
+    await exited
+    app = null
+    killLeftovers()
+
+    // Yeniden açılışta kurulum sihirbazı değil giriş ekranı gelir; yedekteki kullanıcıyla girilir.
+    await launch()
+    await login()
+    await page.getByRole('menuitem', { name: 'Cariler' }).click()
+    await expect(page.getByText('Yedekteki Müşteri')).toBeVisible()
   })
 })

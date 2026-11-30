@@ -38,6 +38,24 @@ export class DriveFolderService {
     return this.pending
   }
 
+  /**
+   * Klasörü yalnızca bulur, oluşturmaz (kurulumda yedek listesi için): kayıtlı kimlik geçerliyse o,
+   * değilse ad ile en eskisi; hiç yoksa null.
+   */
+  async findFolder(): Promise<string | null> {
+    const storedId = this.settings.get(DRIVE_FOLDER_ID_KEY)
+    if (storedId) {
+      const file = await this.drive.getFile(storedId)
+      if (file && !file.trashed && file.mimeType === FOLDER_MIME) return file.id
+    }
+    const oldest = (await this.drive.findFolders(DRIVE_FOLDER_NAME))[0]
+    if (!oldest) return null
+    this.bookkeeping(() => {
+      this.settings.set(DRIVE_FOLDER_ID_KEY, oldest.id)
+    })
+    return oldest.id
+  }
+
   /** Bağlantı kesilince veya başka hesap bağlanınca kayıtlı kimlik unutulur. */
   forget(): void {
     this.bookkeeping(() => {

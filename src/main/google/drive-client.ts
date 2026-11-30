@@ -1,3 +1,7 @@
+import { createWriteStream } from 'node:fs'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
 import type { FetchLike } from './oauth-flow'
 
 export const DRIVE_API = 'https://www.googleapis.com/drive/v3'
@@ -268,6 +272,42 @@ export class DriveClient {
       pageToken = body.nextPageToken
     } while (pageToken)
     return files
+  }
+
+  /** Yüklenmiş dosyanın bilgisi (ad, boyut, md5, özellikler); yoksa null. */
+  async getUploadedFile(id: string): Promise<DriveUploadedFile | null> {
+    try {
+      const res = await this.request(
+        `${DRIVE_API}/files/${encodeURIComponent(id)}?fields=${UPLOAD_FIELDS},trashed`
+      )
+      const file = (await res.json()) as DriveUploadedFile & { trashed?: boolean }
+      return file.trashed ? null : file
+    } catch (err) {
+      if (err instanceof DriveError && err.status === 404) return null
+      throw err
+    }
+  }
+
+  /**
+   * Dosyanın içeriğini `destPath`'e indirir (akış olarak; bellek şişmez). Süre boyuta göre uzar.
+   * Bağlantı koparsa NETWORK hatası; yarım dosyayı silmek çağırana kalır.
+   */
+  async downloadFile(id: string, destPath: string, sizeHint = 0): Promise<void> {
+    const res = await this.request(
+      `${DRIVE_API}/files/${encodeURIComponent(id)}?alt=media`,
+      {},
+      false,
+      uploadTimeoutMs(sizeHint, this.timeouts)
+    )
+    if (!res.body) throw new DriveError(DriveFailure.OTHER)
+    try {
+      await pipeline(
+        Readable.fromWeb(res.body as unknown as NodeReadableStream<Uint8Array>),
+        createWriteStream(destPath)
+      )
+    } catch {
+      throw new DriveError(DriveFailure.NETWORK)
+    }
   }
 
   /** Dosyayı Drive çöp kutusuna taşır (kalıcı silmez). */

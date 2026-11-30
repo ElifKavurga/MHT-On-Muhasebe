@@ -93,6 +93,7 @@ test.afterAll(async () => {
 
 test('vize demo senaryosu', async () => {
   await test.step('ilk kurulum: firma bilgisi, kullanıcı ve kurtarma kodu', async () => {
+    await page.getByRole('button', { name: 'Yeni kurulum' }).click()
     await fillField('Unvan', 'Demo Ticaret Ltd.')
     await page.getByRole('button', { name: 'Kaydet ve devam et' }).click()
 

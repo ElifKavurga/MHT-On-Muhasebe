@@ -48,7 +48,8 @@ export const RESTORE_MARKER_FILE = 'restore-pending.json'
 export interface RestoreMarker {
   version: 1
   restoredAt: string
-  userId: number
+  /** Geri yüklemeyi yapan kullanıcı; kurulum sihirbazından (kullanıcı yokken) null. */
+  userId: number | null
   /** Geri yüklenen yedeğin sağlama toplamı ve türü (kayıtlıysa). */
   source: { sha256: string; kind: string | null; checksumKnown: boolean }
   /** Bu bilgisayardaki yedek dosyalarının güncel kaydı; yeni veritabanına aktarılır. */

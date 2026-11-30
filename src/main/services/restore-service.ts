@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import { randomBytes } from 'node:crypto'
+import { rmSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { basename, dirname } from 'node:path'
 import { BackupKind, type BackupLogRecord } from '@shared/constants/backup'
@@ -72,7 +73,12 @@ interface PickedFile {
   sizeBytes: number
   sha256: string
   record: BackupLogRecord | null
+  /** Drive'dan indirilen geçici dosya: yeni seçimde veya geri yükleme başlayınca silinir. */
+  temporary: boolean
 }
+
+/** Seçilen/indirilen dosyanın arayüze giden bilgisi (yol gitmez). */
+export type PickedFileInfo = Extract<IpcResponse<'backup:pick-restore-file'>, { status: 'picked' }>
 
 /**
  * Yedekten geri yükleme: kaynak seçimi (S5-A3.1), bütünlük kontrolü (S5-A3.2), mevcut verinin
@@ -102,6 +108,14 @@ export class RestoreService {
 
   async pickFile(): Promise<IpcResponse<'backup:pick-restore-file'>> {
     this.session.require()
+    return this.pickFileUnchecked()
+  }
+
+  /**
+   * Oturum denetimi olmadan dosya seçtirir. Yalnızca kurulum sihirbazından (kullanıcı yokken,
+   * denetim çağıranda: `SetupRestoreService`) çağrılır.
+   */
+  async pickFileUnchecked(): Promise<IpcResponse<'backup:pick-restore-file'>> {
     const path = await this.chooseFile()
     if (!path) return { status: 'cancelled' }
     const fileName = basename(path)
@@ -128,16 +142,60 @@ export class RestoreService {
       )
     }
     const record = this.repo.findOkBySha256(sha256)
+    return this.remember(
+      { path, fileName, sizeBytes, sha256, record, temporary: false },
+      modifiedAt
+    )
+  }
+
+  /**
+   * Drive'dan indirilip sağlama toplamı Drive'daki değerle tutan dosyayı geri yükleme kaynağı olarak
+   * kaydeder (S5-A6.1). Sonrası diskten seçilen dosyayla aynıdır (`source: 'file'`).
+   */
+  registerDownloaded(file: {
+    path: string
+    fileName: string
+    sizeBytes: number
+    sha256: string
+    createdAt: string
+  }): PickedFileInfo {
+    return this.remember(
+      {
+        path: file.path,
+        fileName: file.fileName,
+        sizeBytes: file.sizeBytes,
+        sha256: file.sha256,
+        record: null,
+        temporary: true
+      },
+      file.createdAt,
+      true
+    )
+  }
+
+  private remember(
+    file: Omit<PickedFile, 'token'>,
+    modifiedAt: string,
+    checksumKnown = file.record !== null
+  ): PickedFileInfo {
+    this.discardPicked()
     const token = randomBytes(16).toString('hex')
-    this.picked = { token, path, fileName, sizeBytes, sha256, record }
+    this.picked = { ...file, token }
     return {
       status: 'picked',
       token,
-      fileName,
-      sizeBytes,
+      fileName: file.fileName,
+      sizeBytes: file.sizeBytes,
       modifiedAt,
-      checksumKnown: record !== null
+      checksumKnown
     }
+  }
+
+  /** Önceki seçim Drive'dan indirilmiş geçici dosyaysa silinir. */
+  private discardPicked(): void {
+    const old = this.picked
+    this.picked = null
+    if (old?.temporary) rmSync(old.path, { force: true })
   }
 
   /** Onaydan sonra çağrılacak kaynağı çözer; geçersizse ne yapılacağını söyleyen hata fırlatır. */
@@ -204,6 +262,17 @@ export class RestoreService {
    */
   async restore(request: IpcRequest<'backup:restore'>): Promise<IpcResponse<'backup:restore'>> {
     const user = this.session.require()
+    return this.restoreUnchecked(request, user.userId)
+  }
+
+  /**
+   * Oturum denetimi olmadan geri yükler; `userId` denetim kaydına yazılır (kurulumda null).
+   * Yalnızca `restore` ve kurulum sihirbazı (kullanıcı yokken) çağırır.
+   */
+  async restoreUnchecked(
+    request: IpcRequest<'backup:restore'>,
+    userId: number | null
+  ): Promise<IpcResponse<'backup:restore'>> {
     const { scheduler, database } = this.options
     if (!this.backups || !scheduler || !database) {
       throw AppError.businessRule(BACKUP_UNAVAILABLE_MESSAGE)
@@ -219,7 +288,7 @@ export class RestoreService {
         this.writeMarker(database.dbPath, {
           version: 1,
           restoredAt: new Date().toISOString(),
-          userId: user.userId,
+          userId,
           source: {
             sha256: verified.sha256,
             kind: sourceRecord?.kind ?? null,
@@ -240,6 +309,8 @@ export class RestoreService {
           database.relaunch()
           throw AppError.businessRule(RESTORE_SWAP_FAILED_MESSAGE)
         }
+        // Doğrulanmış kopya yerine kondu; Drive'dan indirilen geçici dosyaya artık gerek yok.
+        this.discardPicked()
         this.log.info('Yedek geri yüklendi; uygulama yeniden başlatılıyor')
         database.relaunch()
         return { status: 'restarting' }

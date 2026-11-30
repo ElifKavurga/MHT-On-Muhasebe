@@ -27,6 +27,13 @@ export interface Api {
   readonly setup: {
     readonly saveCompanyInfo: Call<'setup:save-company-info'>
     readonly createInitialUser: Call<'setup:create-initial-user'>
+    readonly googleStatus: Call<'setup:google-status'>
+    readonly googleConnect: Call<'setup:google-connect'>
+    readonly googleCancelConnect: Call<'setup:google-cancel-connect'>
+    readonly listDriveBackups: Call<'setup:list-drive-backups'>
+    readonly downloadDriveBackup: Call<'setup:download-drive-backup'>
+    readonly pickRestoreFile: Call<'setup:pick-restore-file'>
+    readonly restore: Call<'setup:restore'>
   }
   readonly company: {
     readonly get: Call<'company:get'>

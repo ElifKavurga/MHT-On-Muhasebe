@@ -20,7 +20,7 @@ export function backupTimeFromName(name: string): Date | null {
   return date.getMonth() === mo - 1 && date.getDate() === d ? date : null
 }
 
-interface Candidate {
+export interface DriveBackupCandidate {
   file: DriveUploadedFile
   kind: BackupKind
   createdAt: Date
@@ -31,7 +31,7 @@ interface Candidate {
  * Uygulamanın yüklediği yedek mi: ad kalıbı tutuyor, yükleme sırasında yazılan sha256 ve tür
  * özellikleri var. Bunlardan biri eksikse dosyaya dokunulmaz.
  */
-function asCandidate(file: DriveUploadedFile): Candidate | null {
+export function asCandidate(file: DriveUploadedFile): DriveBackupCandidate | null {
   if (!BACKUP_FILE_PATTERN.test(file.name)) return null
   const sha256 = file.appProperties?.[SHA256_PROPERTY]
   const kind = file.appProperties?.['kind']
@@ -90,7 +90,7 @@ export class DriveRetentionService {
       const folderId = await this.deps.folders.ensureFolder()
       const candidates = (await this.deps.client.listFolderFiles(folderId))
         .map(asCandidate)
-        .filter((c): c is Candidate => c !== null)
+        .filter((c): c is DriveBackupCandidate => c !== null)
       const plan = planRetention(
         candidates.map((c, i) => ({ id: i, kind: c.kind, createdAt: c.createdAt })),
         this.now(),

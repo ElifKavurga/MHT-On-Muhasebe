@@ -43,7 +43,11 @@ import {
   backupRestoreResponseSchema,
   backupStatusSchema,
   backupSaveToFolderRequestSchema,
-  backupSaveToFolderResponseSchema
+  backupSaveToFolderResponseSchema,
+  restorePickedFileSchema,
+  setupDownloadDriveBackupRequestSchema,
+  setupDriveBackupListResponseSchema,
+  setupRestoreRequestSchema
 } from '../schemas/backup'
 import {
   accountPartyIdRequestSchema,
@@ -167,6 +171,27 @@ export const ipcContract = {
   'company:get': { request: z.undefined(), response: companyInfoSchema },
   'company:update': { request: companyInfoSchema, response: companyInfoSchema },
   'setup:create-initial-user': { request: initialUserSchema, response: initialUserResultSchema },
+  // Kurulum sihirbazında "Yedekten geri dön" (S5-A6.1): oturum yoktur; yalnızca henüz kullanıcı
+  // yokken çalışır, kullanıcı varsa reddedilir.
+  'setup:google-status': { request: z.undefined(), response: googleStatusResponseSchema },
+  'setup:google-connect': { request: z.undefined(), response: googleConnectResponseSchema },
+  'setup:google-cancel-connect': {
+    request: z.undefined(),
+    response: googleCancelConnectResponseSchema
+  },
+  'setup:list-drive-backups': {
+    request: z.undefined(),
+    response: setupDriveBackupListResponseSchema
+  },
+  'setup:download-drive-backup': {
+    request: setupDownloadDriveBackupRequestSchema,
+    response: restorePickedFileSchema
+  },
+  'setup:pick-restore-file': {
+    request: z.undefined(),
+    response: backupPickRestoreFileResponseSchema
+  },
+  'setup:restore': { request: setupRestoreRequestSchema, response: backupRestoreResponseSchema },
   'setting:get': { request: settingGetRequestSchema, response: settingGetResponseSchema },
   'setting:set': {
     request: settingSetRequestSchema,

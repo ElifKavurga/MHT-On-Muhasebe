@@ -135,12 +135,29 @@ export class GoogleAuthService {
 
   async getStatus(): Promise<IpcResponse<'google:get-status'>> {
     this.session.require()
+    return this.getStatusUnchecked()
+  }
+
+  /** Oturumsuz durum; yalnızca kurulum sihirbazı (kullanıcı yokken) çağırır. */
+  async getStatusUnchecked(): Promise<IpcResponse<'google:get-status'>> {
     await this.ready
     return { state: this.getState(), connectedAt: this.credentials?.connectedAt ?? null }
   }
 
   async connect(): Promise<IpcResponse<'google:connect'>> {
     const user = this.session.require()
+    return this.connectAs(user.userId)
+  }
+
+  /**
+   * Oturumsuz bağlanma: kurulum sihirbazında "Yedekten geri dön" (kullanıcı yokken; denetim
+   * çağıranda). Denetim kaydına kullanıcı yazılmaz.
+   */
+  connectUnchecked(): Promise<IpcResponse<'google:connect'>> {
+    return this.connectAs(null)
+  }
+
+  private async connectAs(userId: number | null): Promise<IpcResponse<'google:connect'>> {
     if (!this.config.enabled) throw AppError.businessRule(GOOGLE_DISABLED_MESSAGE)
     await this.ready
     if (!this.storageAvailable) throw AppError.businessRule(GOOGLE_STORAGE_UNAVAILABLE_MESSAGE)
@@ -218,7 +235,7 @@ export class GoogleAuthService {
       this.access = { token: tokens.accessToken, expiresAt: tokens.expiresAt }
       this.audit.recordAction({
         action: AUDIT_ACTIONS.GOOGLE_CONNECT,
-        userId: user.userId,
+        userId,
         entityType: 'Google',
         details: { kapsam: 'drive.file' }
       })
@@ -239,6 +256,10 @@ export class GoogleAuthService {
   /** Süren girişten vazgeçer; tarayıcıdaki sayfa kendiliğinden kapanmaz. */
   cancel(): IpcResponse<'google:cancel-connect'> {
     this.session.require()
+    return this.cancelUnchecked()
+  }
+
+  cancelUnchecked(): IpcResponse<'google:cancel-connect'> {
     const pending = this.pending
     if (!pending) return { cancelled: false }
     pending.abort()

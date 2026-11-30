@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import { app, BrowserWindow, dialog, net, safeStorage, shell } from 'electron'
+import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
 import { BACKUP_DIR_NAME, removeStaleTempFiles } from '@main/backup/backup-engine'
@@ -7,6 +8,7 @@ import { BackupScheduler } from '@main/backup/backup-scheduler'
 import { completePendingRestore } from '@main/backup/restore-complete'
 import { registerShutdownBackup } from '@main/backup/shutdown-backup'
 import { BackupService } from '@main/services/backup-service'
+import { DOWNLOAD_DIR_NAME } from '@main/services/setup-restore-service'
 import { checkSqlite } from '@main/db/sqlite-check'
 import { closeDb, getDbPath, openDb } from '@main/db'
 import { describeGoogleConfig, getGoogleConfig } from '@main/google/google-config'
@@ -140,7 +142,15 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       getLogger('backup').error('Geri yükleme sonrası işlemler tamamlanamadı', { error: err })
     }
     startBackupScheduler(db)
+    // Kurulumda Drive'dan indirilip geri yüklenmeyen (yarım kalan) dosyalar.
+    const downloadDir = join(app.getPath('userData'), DOWNLOAD_DIR_NAME)
+    try {
+      rmSync(downloadDir, { recursive: true, force: true })
+    } catch (err) {
+      getLogger('backup').warn('İndirilen geçici yedekler silinemedi', { error: err })
+    }
     registerIpcHandlers(db, {
+      downloadDir,
       backupScheduler,
       backupService,
       chooseBackupFolder,

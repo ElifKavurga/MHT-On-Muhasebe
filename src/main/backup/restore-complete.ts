@@ -33,7 +33,9 @@ export function completePendingRestore(
   const repo = new BackupLogRepository(db)
   const driveQueue = new DriveUploadQueueRepository(db)
   const audit = new AuditRecorder(db)
-  const userExists = db.prepare('SELECT 1 FROM User WHERE id = ?').get(marker.userId) !== undefined
+  const userExists =
+    marker.userId !== null &&
+    db.prepare('SELECT 1 FROM User WHERE id = ?').get(marker.userId) !== undefined
   db.transaction(() => {
     driveQueue.deleteAll()
     repo.deleteAll()
