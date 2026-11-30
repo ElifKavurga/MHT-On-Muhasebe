@@ -1,6 +1,10 @@
+import type Database from 'better-sqlite3'
 import { app, BrowserWindow, dialog } from 'electron'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
+import { BACKUP_DIR_NAME } from '@main/backup/backup-engine'
+import { BackupScheduler } from '@main/backup/backup-scheduler'
+import { BackupService } from '@main/services/backup-service'
 import { checkSqlite } from '@main/db/sqlite-check'
 import { closeDb, openDb } from '@main/db'
 import { registerIpcHandlers } from '@main/ipc'
@@ -8,6 +12,23 @@ import { getLogger, initLogging } from '@main/logging'
 import { ensureSingleInstance } from '@main/single-instance'
 
 let mainWindow: BrowserWindow | null = null
+let backupScheduler: BackupScheduler | null = null
+
+/** Saatlik yerel yedeği başlatır; yedek kurulamazsa uygulama çalışmaya devam eder. */
+function startBackupScheduler(db: Database.Database): void {
+  const log = getLogger('backup')
+  try {
+    const service = new BackupService(db, {
+      backupDir: join(app.getPath('userData'), BACKUP_DIR_NAME),
+      appVersion: app.getVersion(),
+      log
+    })
+    backupScheduler = new BackupScheduler(db, service, { log })
+    backupScheduler.start()
+  } catch (err) {
+    log.error('Yedek zamanlayıcısı başlatılamadı', { error: err })
+  }
+}
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -60,6 +81,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       return
     }
     registerIpcHandlers(db)
+    startBackupScheduler(db)
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -71,6 +93,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
   })
 
   app.on('will-quit', () => {
+    backupScheduler?.stop()
     closeDb()
   })
 }
