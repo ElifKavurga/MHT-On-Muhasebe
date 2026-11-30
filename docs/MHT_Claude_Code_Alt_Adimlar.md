@@ -187,7 +187,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ## Sprint 5 — Yedekleme ve kurtarma sayfası
 
 ### S5-A1 Yerel yedek motoru
-- [x] 1.1 `VACUUM INTO` ile anlık görüntü; sıkıştırma ve SHA-256 — `src/main/backup/backup-engine.ts` (gzip, `.db.gz` özeti, `Yedekler` klasörü); henüz zamanlayıcıya/arayüze bağlı değil
+- [x] 1.1 `VACUUM INTO` ile anlık görüntü; sıkıştırma ve SHA-256 — `src/main/backup/backup-engine.ts` (gzip, `.db.gz` özeti, `Yedekler` klasörü); arayüze henüz bağlı değil
 - [x] 1.2 `BackupLog` migration ve kayıt — `012_backup_log.sql`, `BackupLogRepository`, `BackupService.createLocalBackup` (başarılı/başarısız her deneme kaydedilir; klasör ve Drive kopyaları ayrı satır)
 - [x] 1.3 Saatlik zamanlayıcı, "veri değişti mi" kontrolü — `BackupScheduler`: oturum içinde `total_changes()`, açılışta `backup.clean_shutdown` işaretiyle önceki oturumun temiz kapanıp kapanmadığı; aynı anda tek yedek. Temiz kapanış işaretinin yazılması S5-A1.4'te
 - [x] 1.4 Kapanışta yedek — `before-quit`'te SHUTDOWN yedeği (en fazla 20 sn), sonra temiz kapanış işareti; hata/süre aşımı kapanışı engellemez. Açılışta yarım kalmış geçici yedek dosyaları silinir

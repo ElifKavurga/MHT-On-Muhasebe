@@ -85,5 +85,5 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 4, vize paketi ve migration 011 (depo, kategori, birim kartları; kasa açılış bakiyesi) tamamlandı. Tüm birim ve E2E testleri yeşil. Senaryo gerçek kullanıcıyla elle oynanmadı. Açık kalan: S2-A1.4 (onaylı taslak yok), S2-A2.1 (sütun sıralaması ve ortak liste bileşeni yok). Ürün ve stok hareketleri henüz depo, kategori, birim kartlarına bağlı değil. Sonraki: Sprint 5 (Yedekleme ve dışa aktar).
+Sprint 4, vize paketi ve migration 011 tamamlandı. Sprint 5'te S5-A1 (yerel yedek motoru) bitti: `src/main/backup/` (VACUUM INTO + gzip + SHA-256, saatlik zamanlayıcı, kapanış yedeği, temiz kapanış işareti), migration 012 `BackupLog`. Yedekleme henüz arayüze ve IPC'ye bağlı değil; saatlik tetiklenme gerçek uygulamada bir saat beklenerek gözlenmedi (testte doğrulandı). Tüm birim ve E2E testleri yeşil. Açık kalan: S2-A1.4 (onaylı taslak yok), S2-A2.1 (sütun sıralaması ve ortak liste bileşeni yok), sürüm yükseltmeden (migration) önce otomatik yedek hiçbir alt adımda yok. Ürün ve stok hareketleri henüz depo, kategori, birim kartlarına bağlı değil. Sonraki: S5-A2.1 (saklama politikası).
 (Her adım bitince bu satırı güncelle.)
