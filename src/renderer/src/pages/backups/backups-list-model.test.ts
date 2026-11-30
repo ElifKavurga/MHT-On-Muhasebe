@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { BackupLogRecord } from '@shared/constants/backup'
+import type { BackupListItem } from '@shared/constants/backup'
 import {
   INITIAL_FILTERS,
   LIST_LOAD_ERROR,
   STATUS_LOAD_ERROR,
+  TARGET_FILTER_OPTIONS,
   canSaveToFolder,
+  driveStatusView,
   failureLabel,
+  hasPendingDrive,
   loadBackupStatus,
   loadBackups,
   relativeTime,
@@ -17,7 +20,7 @@ import {
 
 const NOW = new Date('2026-11-30T12:00:00.000Z')
 
-function rec(over: Partial<BackupLogRecord> = {}): BackupLogRecord {
+function rec(over: Partial<BackupListItem> = {}): BackupListItem {
   return {
     id: 1,
     kind: 'HOURLY',
@@ -30,6 +33,7 @@ function rec(over: Partial<BackupLogRecord> = {}): BackupLogRecord {
     appVersion: '0.1.0',
     createdAt: '2026-11-30T11:25:00.000Z',
     prunedAt: null,
+    driveStatus: null,
     ...over
   }
 }
@@ -123,7 +127,7 @@ describe('yükleme', () => {
   })
 
   it('liste: dolu, boş (süzgeçli/süzgeçsiz), hata ve istisna', async () => {
-    const ok = (items: BackupLogRecord[]) => ({
+    const ok = (items: BackupListItem[]) => ({
       list: () => Promise.resolve({ ok: true as const, data: { items, total: items.length } })
     })
     expect(await loadBackups(ok([rec()]), INITIAL_FILTERS)).toEqual({
@@ -159,5 +163,39 @@ describe('yükleme', () => {
       status: 'error',
       message: STATUS_LOAD_ERROR
     })
+  })
+})
+
+describe('Drive sütunu', () => {
+  it('yerel yedekte kuyruk durumu metin + renkle; kuyrukta yoksa ve Drive satırında boş', () => {
+    expect(driveStatusView(rec({ driveStatus: 'PENDING' }))).toMatchObject({
+      text: 'Bekliyor',
+      tone: 'warning'
+    })
+    expect(driveStatusView(rec({ driveStatus: 'UPLOADED' }))).toMatchObject({
+      text: 'Gönderildi',
+      tone: 'success'
+    })
+    expect(driveStatusView(rec({ driveStatus: 'FAILED' }))).toMatchObject({
+      text: 'Gönderilemedi',
+      tone: 'error'
+    })
+    expect(driveStatusView(rec({ driveStatus: 'DROPPED' }))?.text).toBe('Gönderilmedi')
+    expect(driveStatusView(rec())).toBeNull()
+    expect(driveStatusView(rec({ target: 'DRIVE', driveStatus: null }))).toBeNull()
+  })
+
+  it('bekleyen varsa sayfa kendini yeniler', () => {
+    const ready = (items: BackupListItem[]) => ({ status: 'ready' as const, items, total: 1 })
+    expect(hasPendingDrive(ready([rec({ driveStatus: 'PENDING' })]))).toBe(true)
+    expect(hasPendingDrive(ready([rec({ driveStatus: 'UPLOADED' })]))).toBe(false)
+    expect(hasPendingDrive({ status: 'loading' })).toBe(false)
+  })
+
+  it('Drive hata nedenleri Türkçe; hedef süzgecinde Google Drive var', () => {
+    expect(failureLabel('NETWORK')).toBe('İnternet bağlantısı yok')
+    expect(failureLabel('STORAGE_FULL')).toBe('Drive’da yer yok')
+    expect(failureLabel('BILINMEYEN')).toBe('Bilinmeyen hata')
+    expect(TARGET_FILTER_OPTIONS.map((o) => o.value)).toContain('DRIVE')
   })
 })

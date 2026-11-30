@@ -4,6 +4,24 @@ export const DRIVE_API = 'https://www.googleapis.com/drive/v3'
 export const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3'
 export const FOLDER_MIME = 'application/vnd.google-apps.folder'
 
+/** İstek zaman aşımları: üst veri istekleri sabit, dosya gönderimi boyuta göre uzar. */
+export interface DriveTimeouts {
+  requestMs: number
+  uploadMinMs: number
+  /** Gönderimde beklenen en düşük hız (bayt/ms); 50 = yaklaşık 50 KB/sn. */
+  uploadBytesPerMs: number
+}
+
+export const DEFAULT_DRIVE_TIMEOUTS: DriveTimeouts = {
+  requestMs: 60 * 1000,
+  uploadMinMs: 2 * 60 * 1000,
+  uploadBytesPerMs: 50
+}
+
+export function uploadTimeoutMs(bytes: number, t: DriveTimeouts = DEFAULT_DRIVE_TIMEOUTS): number {
+  return Math.max(t.uploadMinMs, Math.ceil(bytes / t.uploadBytesPerMs))
+}
+
 /** Drive çağrısının genel hata nedeni; günlüğe yalnızca bu yazılır. */
 export const DriveFailure = {
   NETWORK: 'NETWORK',
@@ -96,18 +114,30 @@ async function errorReason(res: Response): Promise<DriveFailure> {
  * oluşturduğu dosyaları görür). Erişim belirteci reddedilirse bir kez yenilenip tekrar denenir.
  */
 export class DriveClient {
+  private readonly timeouts: DriveTimeouts
+
   constructor(
     private readonly auth: DriveAuth,
-    private readonly fetchImpl: FetchLike = fetch
-  ) {}
+    private readonly fetchImpl: FetchLike = fetch,
+    timeouts: Partial<DriveTimeouts> = {}
+  ) {
+    this.timeouts = { ...DEFAULT_DRIVE_TIMEOUTS, ...timeouts }
+  }
 
   /** Yetkili istek; 401'de belirteci bırakıp bir kez yeniden dener. */
-  async request(url: string, init: RequestInit = {}, retried = false): Promise<Response> {
+  async request(
+    url: string,
+    init: RequestInit = {},
+    retried = false,
+    timeoutMs = this.timeouts.requestMs
+  ): Promise<Response> {
     const token = await this.auth.getAccessToken()
     let res: Response
     try {
       res = await this.fetchImpl(url, {
         ...init,
+        // Bağlantı asılı kalırsa (ağ koptu ama hata gelmedi) istek zaman aşımıyla kesilir.
+        signal: AbortSignal.timeout(timeoutMs),
         headers: {
           ...(init.headers as Record<string, string> | undefined),
           Authorization: `Bearer ${token}`
@@ -118,7 +148,7 @@ export class DriveClient {
     }
     if (res.status === 401 && !retried) {
       this.auth.invalidateAccessToken()
-      return this.request(url, init, true)
+      return this.request(url, init, true, timeoutMs)
     }
     if (!res.ok) throw new DriveError(await errorReason(res), res.status)
     return res
@@ -208,11 +238,12 @@ export class DriveClient {
     )
     const sessionUrl = start.headers.get('Location')
     if (!sessionUrl?.startsWith(DRIVE_UPLOAD_API)) throw new DriveError(DriveFailure.OTHER)
-    const res = await this.request(sessionUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': input.mimeType },
-      body: input.content
-    })
+    const res = await this.request(
+      sessionUrl,
+      { method: 'PUT', headers: { 'Content-Type': input.mimeType }, body: input.content },
+      false,
+      uploadTimeoutMs(input.content.byteLength, this.timeouts)
+    )
     return (await res.json()) as DriveUploadedFile
   }
 

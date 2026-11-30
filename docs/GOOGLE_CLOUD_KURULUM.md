@@ -119,6 +119,22 @@ Testing durumunda yalnızca test kullanıcıları bağlanabilir ve bağlantı 7 
 
 Test sonucu: aşağıdaki "Test sonucu" bölümüne tarihle yazılır.
 
+### Elle test listesi: internet kesintisi ve Drive kuyruğu (S5-A5.4)
+
+Ön koşul: Google Drive bağlı. Yedekleme sayfasındaki listede **Drive** sütunu yerel yedeklerin gönderim durumunu gösterir; bekleyen varken liste 15 saniyede bir kendiliğinden yenilenir.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| 1 | Wi-Fi açıkken **Şimdi yedekle** | Birkaç saniye içinde yeni yerel yedeğin Drive sütunu "Gönderildi"; listede ayrıca hedefi "Google Drive" olan satır; Drive'da "MHT Yedekleri" klasöründe aynı adlı dosya |
+| 2 | Wi-Fi'yi kapat, **Şimdi yedekle** | Yerel yedek "Başarılı"; Drive sütunu "Bekliyor" (turuncu, saat ikonu). Uygulama hata vermez, diğer sayfalar çalışır |
+| 3 | Wi-Fi kapalıyken bir kez daha **Şimdi yedekle** | İki yedek de "Bekliyor" |
+| 4 | Wi-Fi'yi aç, sayfada bekle (dokunma) | En geç yaklaşık bir dakika içinde (Windows bağlantıyı fark edince) ikisi de "Gönderildi"; Drive'da en son yedek önce yüklenmiş olur. Liste kendiliğinden yenilenir |
+| 5 | Drive'da "MHT Yedekleri" klasörüne bak | Her yedek tek kopya; çift dosya yok |
+| 6 | Wi-Fi kapalıyken **Şimdi yedekle**, uygulamayı kapat; Wi-Fi'yi aç, uygulamayı aç | Açılışta bekleyen yedek gönderilir (kuyruk kaldığı yerden devam eder) |
+| 7 | Hedef süzgecinde **Google Drive** seç | Yalnızca Drive'a gönderilen (ve gönderilemeyen) kayıtlar |
+
+Not: Wi-Fi uzun süre kapalı kalırsa yeniden deneme aralığı 1, 2, 4 … dakikadan saatte bire kadar uzar; Windows bağlantının geldiğini bildirdiği anda bu süre beklenmeden yeniden denenir. Wi-Fi açık ama internet yoksa (modem bağlantısı kopuk) yalnızca yeniden deneme zamanında gönderilir.
+
 ## Client secret kararı
 
 Google'ın güncel belgesi (OAuth 2.0 for Mobile & Desktop Apps) şunu söylüyor:

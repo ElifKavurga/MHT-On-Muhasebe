@@ -351,6 +351,20 @@ describe('DriveUploadService', () => {
     })
   })
 
+  it('belirteç yenilemesi Google’a ulaşamazsa (bağlantı kaydı duruyor) ağ hatası sayılır', async () => {
+    const s = uploader()
+    const record = await localBackup()
+    auth.getAccessToken = () =>
+      Promise.reject(new AppError(AppErrorCode.GOOGLE_AUTH_FAILED, 'Google’a ulaşılamadı'))
+    s.enqueue(record)
+    await s.whenIdle()
+    expect(queue().getByBackupLogId(record.id)).toMatchObject({
+      status: 'PENDING',
+      attempts: 1,
+      lastErrorCode: 'NETWORK'
+    })
+  })
+
   it('ilk bağlantıda yalnızca en son yerel yedek kuyruğa girer', async () => {
     connected = false
     await localBackup()

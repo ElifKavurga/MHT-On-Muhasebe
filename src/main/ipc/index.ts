@@ -58,6 +58,8 @@ export interface IpcDependencies {
   google: GoogleConfig
   /** Adresi sistem tarayıcısında açar. */
   openExternal: (url: string) => Promise<void>
+  /** İşletim sistemine göre ağ bağlantısı var mı (Electron `net.isOnline`); Drive kuyruğu için. */
+  isOnline?: () => boolean
   /** Google yenileme belirtecinin şifreli deposu. */
   googleTokens: GoogleTokenStore
 }
@@ -119,6 +121,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
       backupDir: deps.backupService.backupDir,
       appVersion: deps.backupService.appVersion,
       isConnected: () => googleAuth.getState() === 'connected',
+      isOnline: deps.isOnline,
       whenReady: () => googleAuth.whenReady(),
       bookkeeping,
       log: driveLog

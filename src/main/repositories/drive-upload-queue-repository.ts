@@ -92,6 +92,20 @@ export class DriveUploadQueueRepository {
     )
   }
 
+  /** Verilen yedek kayıtlarının kuyruk durumu (kuyrukta olmayanlar haritada yer almaz). */
+  statusesFor(backupLogIds: readonly number[]): Map<number, DriveUploadStatus> {
+    const map = new Map<number, DriveUploadStatus>()
+    if (backupLogIds.length === 0) return map
+    const rows = this.db
+      .prepare(
+        `SELECT backup_log_id AS id, status FROM DriveUploadQueue
+         WHERE backup_log_id IN (${backupLogIds.map(() => '?').join(',')})`
+      )
+      .all(...backupLogIds) as { id: number; status: DriveUploadStatus }[]
+    for (const row of rows) map.set(row.id, row.status)
+    return map
+  }
+
   countByStatus(): Record<DriveUploadStatus, number> {
     const counts: Record<DriveUploadStatus, number> = {
       PENDING: 0,

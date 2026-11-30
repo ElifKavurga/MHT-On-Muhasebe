@@ -78,7 +78,16 @@ export interface DriveUploadDeps {
    * (S5-A5.3). Hata fırlatmamalıdır; temizlik yüklemeyi engellemez.
    */
   retention?: { apply(): Promise<unknown> }
+  /**
+   * İşletim sistemine göre bilgisayar ağa bağlı mı (Electron `net.isOnline`). Verilirse ağ hatasından
+   * sonra düzenli bakılır; bağlantı gelince bekleme süresi beklenmeden kuyruk hemen boşaltılır.
+   */
+  isOnline?: () => boolean
+  onlinePollMs?: number
 }
+
+/** Ağ hatasından sonra bağlantının gelip gelmediğine bakma aralığı. */
+export const ONLINE_POLL_MS = 30 * 1000
 
 /**
  * Yerel yedekleri Google Drive'daki "MHT Yedekleri" klasörüne yükleyen kuyruk (S5-A5.2).
@@ -98,6 +107,7 @@ export class DriveUploadService {
   private readonly log: Logger
   private readonly bookkeeping: <T>(fn: () => T) => T
   private timer: ReturnType<typeof setTimeout> | null = null
+  private onlineWatch: ReturnType<typeof setInterval> | null = null
   private draining: Promise<void> | null = null
   private rerun = false
   private stopped = false
@@ -122,6 +132,7 @@ export class DriveUploadService {
   stop(): void {
     this.stopped = true
     this.clearTimer()
+    this.stopOnlineWatch()
   }
 
   /** Yeni yerel yedek alındı: Google bağlıysa kuyruğa ekler ve yüklemeyi başlatır. */
@@ -242,6 +253,7 @@ export class DriveUploadService {
           })
         })()
       })
+      this.stopOnlineWatch()
       this.log.info(existing ? 'Yedek Drive’da zaten vardı; kaydedildi' : 'Yedek Drive’a yüklendi')
       return true
     } catch (err) {
@@ -321,6 +333,7 @@ export class DriveUploadService {
       this.log.warn(`Drive yüklemesi başarısız (${String(failed)}. deneme); yeniden denenecek`, {
         code
       })
+      if (code === DriveFailure.NETWORK) this.startOnlineWatch()
       // Bağlantı sorunu diğer dosyaları da etkiler; bu tur durur, bir sonraki zamanda devam eder.
       return false
     }
@@ -366,9 +379,17 @@ export class DriveUploadService {
   private errorCode(err: unknown): DriveUploadErrorCode {
     if (err instanceof DriveError) return err.reason
     if (err instanceof UploadCheckError) return BackupFailureReason.CHECKSUM_MISMATCH
-    // Erişim belirteci alınamadı (bağlı değil, izin geri alındı veya yenileme isteği gitmedi).
+    // Erişim belirteci alınamadı. Bağlantı kaydı duruyorsa yenileme isteği Google'a ulaşamamıştır
+    // (ör. Wi-Fi kapalı): ağ hatası. Kayıt silindiyse (izin geri alındı) yetki hatası.
     if (err instanceof AppError && err.code === AppErrorCode.GOOGLE_AUTH_FAILED) {
-      return DriveFailure.AUTH
+      return this.deps.isConnected() ? DriveFailure.NETWORK : DriveFailure.AUTH
+    }
+    // Yanıt gövdesi okunurken bağlantı koptu veya zaman aşımı oldu.
+    if (err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError')) {
+      return DriveFailure.NETWORK
+    }
+    if (err instanceof TypeError && /fetch failed|terminated|network/i.test(err.message)) {
+      return DriveFailure.NETWORK
     }
     if ((err as NodeJS.ErrnoException | null)?.code === 'ENOENT') {
       return BackupFailureReason.SOURCE_MISSING
@@ -390,6 +411,45 @@ export class DriveUploadService {
       Math.min(delay, DRIVE_RETRY_MAX_MS)
     )
     this.timer.unref()
+  }
+
+  /**
+   * Ağ hatasından sonra: bilgisayar önce çevrimdışı görünür, sonra yeniden çevrimiçi olursa
+   * bekleme süresi beklenmeden kuyruk hemen boşaltılır. `isOnline` verilmemişse yalnızca
+   * yeniden deneme zamanlayıcısı çalışır.
+   */
+  private startOnlineWatch(): void {
+    const isOnline = this.deps.isOnline
+    if (!isOnline || this.onlineWatch || this.stopped) return
+    let sawOffline = false
+    this.onlineWatch = setInterval(() => {
+      if (this.stopped || !this.db.open) {
+        this.stopOnlineWatch()
+        return
+      }
+      if (!isOnline()) {
+        sawOffline = true
+        return
+      }
+      if (!sawOffline) return
+      this.stopOnlineWatch()
+      this.log.info('İnternet bağlantısı geldi; Drive kuyruğu hemen deneniyor')
+      try {
+        this.bookkeeping(() => {
+          this.queue.makeAllPendingDue(this.iso())
+        })
+      } catch (err) {
+        this.log.error('Drive kuyruğu hazırlanamadı', { error: err })
+        return
+      }
+      this.kick()
+    }, this.deps.onlinePollMs ?? ONLINE_POLL_MS)
+    this.onlineWatch.unref()
+  }
+
+  private stopOnlineWatch(): void {
+    if (this.onlineWatch) clearInterval(this.onlineWatch)
+    this.onlineWatch = null
   }
 
   private clearTimer(): void {

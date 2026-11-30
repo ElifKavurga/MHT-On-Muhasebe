@@ -66,6 +66,12 @@ export const DriveUploadStatus = {
 } as const
 export type DriveUploadStatus = (typeof DriveUploadStatus)[keyof typeof DriveUploadStatus]
 
+/** Yedekleme sayfasındaki liste satırı: yerel yedeğin Drive kuyruğundaki durumu da gelir. */
+export type BackupListItem = BackupLogRecord & {
+  /** Yalnızca yerel yedeklerde; kuyruğa hiç girmediyse (Google bağlı değildi) null. */
+  driveStatus: DriveUploadStatus | null
+}
+
 export interface DriveUploadRecord {
   id: number
   backupLogId: number

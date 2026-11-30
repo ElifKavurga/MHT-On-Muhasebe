@@ -1,8 +1,10 @@
 import type {
   BackupFailureReason,
   BackupKind,
+  BackupListItem,
   BackupLogRecord,
-  BackupTarget
+  BackupTarget,
+  DriveUploadStatus
 } from '@shared/constants/backup'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import { BACKUP_PAGE_SIZE_OPTIONS } from '@shared/schemas/backup'
@@ -37,7 +39,8 @@ export const TARGET_LABELS: Record<BackupTarget, string> = {
 export const TARGET_FILTER_OPTIONS: readonly { value: TargetFilter; label: string }[] = [
   { value: 'all', label: 'Tüm hedefler' },
   { value: 'LOCAL', label: TARGET_LABELS.LOCAL },
-  { value: 'FOLDER', label: TARGET_LABELS.FOLDER }
+  { value: 'FOLDER', label: TARGET_LABELS.FOLDER },
+  { value: 'DRIVE', label: TARGET_LABELS.DRIVE }
 ]
 
 export const FAILURE_LABELS: Record<BackupFailureReason, string> = {
@@ -49,10 +52,69 @@ export const FAILURE_LABELS: Record<BackupFailureReason, string> = {
   UNKNOWN: 'Bilinmeyen hata'
 }
 
+/** Drive yüklemesinin hata nedenleri (BackupLog DRIVE/FAILED satırı). */
+export const DRIVE_FAILURE_LABELS: Record<string, string> = {
+  NETWORK: 'İnternet bağlantısı yok',
+  AUTH: 'Google bağlantısı gerekiyor',
+  RATE_LIMIT: 'Google istek sınırı',
+  STORAGE_FULL: 'Drive’da yer yok',
+  SERVER: 'Google hizmetinde sorun',
+  OTHER: 'Drive yüklemesi reddedildi'
+}
+
 export function failureLabel(code: string | null): string {
   if (code === null) return FAILURE_LABELS.UNKNOWN
-  return (FAILURE_LABELS as Record<string, string>)[code] ?? FAILURE_LABELS.UNKNOWN
+  return (
+    (FAILURE_LABELS as Record<string, string>)[code] ??
+    DRIVE_FAILURE_LABELS[code] ??
+    FAILURE_LABELS.UNKNOWN
+  )
 }
+
+export type DriveTone = 'success' | 'warning' | 'error' | 'default'
+
+export interface DriveStatusView {
+  text: string
+  tone: DriveTone
+  hint: string
+}
+
+const DRIVE_STATUS_VIEWS: Record<DriveUploadStatus, DriveStatusView> = {
+  PENDING: {
+    text: 'Bekliyor',
+    tone: 'warning',
+    hint: 'İnternet ve Google bağlantısı olunca kendiliğinden gönderilir.'
+  },
+  UPLOADED: {
+    text: 'Gönderildi',
+    tone: 'success',
+    hint: 'Google Drive’daki "MHT Yedekleri" klasöründe.'
+  },
+  FAILED: {
+    text: 'Gönderilemedi',
+    tone: 'error',
+    hint: 'Yeniden denemeyle düzelmedi; sonraki yedekler yine gönderilir. Günlük dosyasına bakın.'
+  },
+  DROPPED: {
+    text: 'Gönderilmedi',
+    tone: 'default',
+    hint: 'Gönderilmeden önce yerel dosya saklama kuralıyla silindi.'
+  }
+}
+
+/** Yerel yedek satırının Drive sütunu; Drive kuyruğuna girmemiş satırlarda null ("—"). */
+export function driveStatusView(item: BackupListItem): DriveStatusView | null {
+  if (item.target !== 'LOCAL' || item.driveStatus === null) return null
+  return DRIVE_STATUS_VIEWS[item.driveStatus]
+}
+
+/** Listede Drive'a gönderilmeyi bekleyen yedek var mı (varsa sayfa kendini yeniler). */
+export function hasPendingDrive(state: ListState): boolean {
+  return state.status === 'ready' && state.items.some((i) => i.driveStatus === 'PENDING')
+}
+
+/** Bekleyen Drive yüklemesi varken listenin kendiliğinden yenilenme aralığı. */
+export const PENDING_REFRESH_MS = 15 * 1000
 
 export type RowStatus = 'ok' | 'failed' | 'pruned'
 
@@ -96,7 +158,7 @@ export type ListState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'empty'; hasFilters: boolean }
-  | { status: 'ready'; items: BackupLogRecord[]; total: number }
+  | { status: 'ready'; items: BackupListItem[]; total: number }
 
 export const LIST_LOAD_ERROR = 'Yedek listesi yüklenemedi'
 

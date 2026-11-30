@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import { app, BrowserWindow, dialog, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, dialog, net, safeStorage, shell } from 'electron'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
 import { BACKUP_DIR_NAME, removeStaleTempFiles } from '@main/backup/backup-engine'
@@ -148,6 +148,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       database: { dbPath: getDbPath(), close: closeDb, relaunch: relaunchSoon },
       google: googleConfig,
       openExternal: openGoogleSignIn,
+      isOnline: () => net.isOnline(),
       // Windows'ta safeStorage, kullanıcı hesabına bağlı DPAPI şifrelemesi kullanır.
       googleTokens: new GoogleTokenStore(join(app.getPath('userData'), TOKEN_FILE_NAME), {
         isAvailable: () => safeStorage.isAsyncEncryptionAvailable(),

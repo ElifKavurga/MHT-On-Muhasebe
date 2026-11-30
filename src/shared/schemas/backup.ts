@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { BackupKind, BackupStatus, BackupTarget } from '../constants/backup'
+import { BackupKind, BackupStatus, BackupTarget, DriveUploadStatus } from '../constants/backup'
 
 /** BackupLog kaydı (arayüze giden biçim). Dosyanın tam yolu ve kişisel veri içermez. */
 export const backupLogRecordSchema = z.object({
@@ -16,6 +16,11 @@ export const backupLogRecordSchema = z.object({
   prunedAt: z.string().nullable()
 })
 
+/** Liste satırı: kayıt + yerel yedeğin Drive kuyruğundaki durumu. */
+export const backupListItemSchema = backupLogRecordSchema.extend({
+  driveStatus: z.enum(Object.values(DriveUploadStatus)).nullable()
+})
+
 export const BACKUP_PAGE_SIZE_OPTIONS = [25, 50, 100] as const
 
 export const backupListRequestSchema = z
@@ -27,7 +32,7 @@ export const backupListRequestSchema = z
   .strict()
 
 export const backupListResponseSchema = z.object({
-  items: z.array(backupLogRecordSchema),
+  items: z.array(backupListItemSchema),
   total: z.number().int().nonnegative()
 })
 

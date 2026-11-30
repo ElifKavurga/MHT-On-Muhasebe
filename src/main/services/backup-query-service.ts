@@ -5,10 +5,12 @@ import type { backupListRequestSchema } from '@shared/schemas/backup'
 import type { z } from 'zod'
 import type { SessionStore } from '../auth/session-store'
 import { BackupLogRepository } from '../repositories/backup-log-repository'
+import { DriveUploadQueueRepository } from '../repositories/drive-upload-queue-repository'
 
 /** Yedekleme sayfası için okuma: yedek geçmişi listesi ve durum özeti. Oturum denetlenir. */
 export class BackupQueryService {
   private readonly repo: BackupLogRepository
+  private readonly driveQueue: DriveUploadQueueRepository
 
   constructor(
     db: Database.Database,
@@ -17,12 +19,20 @@ export class BackupQueryService {
     repo = new BackupLogRepository(db)
   ) {
     this.repo = repo
+    this.driveQueue = new DriveUploadQueueRepository(db)
   }
 
   list(request: z.output<typeof backupListRequestSchema>): IpcResponse<'backup:list'> {
     this.session.require()
     const target = request.target === 'all' ? undefined : request.target
-    return this.repo.list(request.page, request.pageSize, target)
+    const { items, total } = this.repo.list(request.page, request.pageSize, target)
+    const statuses = this.driveQueue.statusesFor(
+      items.filter((r) => r.target === BackupTarget.LOCAL).map((r) => r.id)
+    )
+    return {
+      items: items.map((r) => ({ ...r, driveStatus: statuses.get(r.id) ?? null })),
+      total
+    }
   }
 
   getStatus(): IpcResponse<'backup:get-status'> {

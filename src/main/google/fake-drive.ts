@@ -13,6 +13,13 @@ type FakeFile = DriveFile & {
  */
 export class FakeDrive {
   files = new Map<string, FakeFile>()
+  /** İnternet kesintisi: verilirse her istek bu kodlu ağ hatasıyla reddedilir. */
+  offline: 'ENOTFOUND' | 'ECONNRESET' | 'ETIMEDOUT' | null = null
+  /**
+   * true ise sıradaki içerik gönderimi Drive'a ulaşıp dosya oluşur ama yanıt gelmeden bağlantı
+   * kopar (yükleme yarıda kesildi taklidi).
+   */
+  loseNextUploadResponse = false
   /** true ise yüklenen içeriğin md5'i yanlış döner (bozuk aktarım taklidi). */
   corruptUploads = false
   private sessions = new Map<
@@ -52,6 +59,12 @@ export class FakeDrive {
     const method = init.method ?? 'GET'
     const auth = new Headers(init.headers).get('Authorization')
     this.requests.push({ method, url, auth })
+    if (this.offline) {
+      const err = Object.assign(new TypeError('fetch failed'), {
+        cause: Object.assign(new Error(this.offline), { code: this.offline })
+      })
+      return Promise.reject(err)
+    }
     const forced = this.failNext.shift()
     if (forced === 'network') return Promise.reject(new Error('ENOTFOUND'))
     if (typeof forced === 'number') {
@@ -62,7 +75,10 @@ export class FakeDrive {
     }
 
     const u = new URL(url)
-    if (url.startsWith(DRIVE_UPLOAD_API)) return Promise.resolve(this.handleUpload(u, method, init))
+    if (url.startsWith(DRIVE_UPLOAD_API)) {
+      // handleUpload'ın fırlattığı hata (kopan bağlantı taklidi) reddedilen söz olur.
+      return Promise.resolve().then(() => this.handleUpload(u, method, init))
+    }
     const path = u.pathname.replace(new URL(DRIVE_API).pathname, '')
     const pick = (f: DriveFile) => ({
       id: f.id,
@@ -157,6 +173,10 @@ export class FakeDrive {
     if (method === 'PUT' && session) {
       const content = new Uint8Array(init.body as Uint8Array)
       const file = this.addFile({ ...session, content })
+      if (this.loseNextUploadResponse) {
+        this.loseNextUploadResponse = false
+        throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } })
+      }
       const info = this.uploadInfo(file)
       return Response.json({
         id: file.id,

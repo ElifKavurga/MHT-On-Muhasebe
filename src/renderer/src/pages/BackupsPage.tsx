@@ -1,7 +1,9 @@
 import {
   CheckCircleOutlined,
+  ClockCircleOutlined,
   CloseCircleOutlined,
   DeleteOutlined,
+  MinusCircleOutlined,
   ReloadOutlined
 } from '@ant-design/icons'
 import { Alert, Button, Select, Space, Table, Tag, Tooltip, Typography, message } from 'antd'
@@ -15,7 +17,7 @@ import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
 import { tableScroll } from '@renderer/utils/table'
-import type { BackupLogRecord } from '@shared/constants/backup'
+import type { BackupListItem, BackupLogRecord } from '@shared/constants/backup'
 import { formatDateTime } from '@shared/utils/date'
 import {
   BACKUP_NOW_HELP,
@@ -26,7 +28,9 @@ import {
 } from './backups/backup-actions-model'
 import {
   type BackupListFilters,
+  type DriveTone,
   INITIAL_FILTERS,
+  PENDING_REFRESH_MS,
   KIND_LABELS,
   type ListState,
   PAGE_SIZE_OPTIONS,
@@ -35,7 +39,9 @@ import {
   TARGET_FILTER_OPTIONS,
   TARGET_LABELS,
   canSaveToFolder,
+  driveStatusView,
   failureLabel,
+  hasPendingDrive,
   loadBackupStatus,
   loadBackups,
   rowStatus,
@@ -85,6 +91,26 @@ function StatusCell({ record }: { record: BackupLogRecord }): React.JSX.Element 
   )
 }
 
+const DRIVE_ICONS: Record<DriveTone, React.JSX.Element> = {
+  success: <CheckCircleOutlined />,
+  warning: <ClockCircleOutlined />,
+  error: <CloseCircleOutlined />,
+  default: <MinusCircleOutlined />
+}
+
+/** Yerel yedeğin Drive'a gönderim durumu: renk + metin + ikon, açıklama ipucunda. */
+function DriveCell({ item }: { item: BackupListItem }): React.JSX.Element {
+  const view = driveStatusView(item)
+  if (!view) return <>—</>
+  return (
+    <Tooltip title={view.hint}>
+      <Tag color={view.tone} icon={DRIVE_ICONS[view.tone]}>
+        {view.text}
+      </Tag>
+    </Tooltip>
+  )
+}
+
 /** Yedekleme sayfası (tablo stili): durum özeti, elle yedek, klasöre kaydetme ve yedek geçmişi. */
 export function BackupsPage(): React.JSX.Element {
   const [filters, setFilters] = useState<BackupListFilters>(INITIAL_FILTERS)
@@ -121,6 +147,22 @@ export function BackupsPage(): React.JSX.Element {
       cancelled = true
     }
   }, [reloadKey])
+
+  // Drive'a gönderilmeyi bekleyen yedek varken liste sessizce yenilenir (yükleniyor durumu
+  // gösterilmez); "Bekliyor" kendiliğinden "Gönderildi" olur.
+  const drivePending = hasPendingDrive(listState)
+  useEffect(() => {
+    if (!drivePending) return
+    const timer = setInterval(() => {
+      void loadBackups(window.api.backup, filters).then((next) => {
+        if (next.status !== 'ready') return
+        setLoaded((prev) => (prev?.key === requestKey ? { key: requestKey, state: next } : prev))
+      })
+    }, PENDING_REFRESH_MS)
+    return () => {
+      clearInterval(timer)
+    }
+  }, [drivePending, filters, requestKey])
 
   const reload = useCallback(() => {
     setReloadKey((n) => n + 1)
@@ -182,7 +224,7 @@ export function BackupsPage(): React.JSX.Element {
   const busy = running !== null || restoring
   const savingNewToFolder = running?.kind === 'folder' && running.backupId === undefined
 
-  const columns: ColumnsType<BackupLogRecord> = [
+  const columns: ColumnsType<BackupListItem> = [
     {
       title: 'Tarih',
       dataIndex: 'createdAt',
@@ -206,6 +248,12 @@ export function BackupsPage(): React.JSX.Element {
       key: 'status',
       width: 140,
       render: (_: unknown, record) => <StatusCell record={record} />
+    },
+    {
+      title: 'Drive',
+      key: 'drive',
+      width: 125,
+      render: (_: unknown, record) => <DriveCell item={record} />
     },
     {
       title: 'Dosya',
@@ -380,7 +428,7 @@ export function BackupsPage(): React.JSX.Element {
       break
     case 'ready':
       body = (
-        <Table<BackupLogRecord>
+        <Table<BackupListItem>
           size="small"
           rowKey="id"
           scroll={tableScroll(columns)}
