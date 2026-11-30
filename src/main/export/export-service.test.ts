@@ -1,0 +1,216 @@
+import Database from 'better-sqlite3'
+import ExcelJS from 'exceljs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
+import { AppErrorCode } from '@shared/constants/error-codes'
+import { SessionStore } from '../auth/session-store'
+import { runMigrations } from '../db/migration-runner'
+import { loadMigrations } from '../db/migrations-loader'
+import { createIpcHandler } from '../ipc/handler'
+import { AccountPartyService } from '../services/account-party-service'
+import { ProductService } from '../services/product-service'
+import {
+  type ChooseSavePath,
+  defaultExportName,
+  EXPORT_WRITE_FAILED_MESSAGE,
+  ExportService
+} from './export-service'
+import { createListExporters } from './list-exporters'
+import { EMPTY_ACCOUNT_PARTY_FORM } from '@shared/schemas/account-party'
+import { EMPTY_PRODUCT_FORM } from '@shared/schemas/product'
+
+let db: Database.Database
+let dir: string
+let session: SessionStore
+let parties: AccountPartyService
+let products: ProductService
+let chosen: string | null
+let choose: ReturnType<typeof vi.fn<ChooseSavePath>>
+
+beforeEach(() => {
+  db = new Database(':memory:')
+  db.pragma('foreign_keys = ON')
+  runMigrations(db, loadMigrations())
+  db.prepare("INSERT INTO User (id, username, password_hash) VALUES (1, 'elif', 'x')").run()
+  dir = mkdtempSync(join(tmpdir(), 'mht-export-'))
+  session = new SessionStore()
+  session.start(1, 'elif')
+  parties = new AccountPartyService(db, session)
+  products = new ProductService(db, session)
+  chosen = join(dir, 'Cariler.xlsx')
+  choose = vi.fn<ChooseSavePath>(() => Promise.resolve(chosen))
+})
+
+afterEach(() => {
+  db.close()
+  rmSync(dir, { recursive: true, force: true })
+})
+
+function service(): ExportService {
+  return new ExportService(db, session, {
+    exporters: createListExporters({ accountParties: parties, products }),
+    chooseSavePath: choose,
+    now: () => new Date(2026, 10, 30, 10, 0)
+  })
+}
+
+function addParty(i: number, over: { name?: string; isActive?: boolean } = {}) {
+  const created = parties.create({
+    ...EMPTY_ACCOUNT_PARTY_FORM,
+    name: over.name ?? `Cari ${String(i).padStart(3, '0')}`,
+    paymentTermDays: 30,
+    creditLimit: 150050
+  })
+  if (over.isActive === false) parties.archive({ id: created.id })
+  return created
+}
+
+async function readSheet(path: string): Promise<ExcelJS.Worksheet> {
+  const wb = new ExcelJS.Workbook()
+  await wb.xlsx.readFile(path)
+  const sheet = wb.worksheets[0]
+  if (!sheet) throw new Error('sayfa yok')
+  return sheet
+}
+
+const audit = () =>
+  db
+    .prepare('SELECT user_id, action, entity_type, details FROM AuditLog WHERE action = ?')
+    .all(AUDIT_ACTIONS.LIST_EXPORT)
+
+describe('ExportService', () => {
+  it('ekrandaki süzgeçle tüm sayfaları (200’den fazla) .xlsx olarak yazar; para TL sayı', async () => {
+    for (let i = 1; i <= 205; i++) addParty(i)
+    addParty(999, { name: 'Pasif Cari', isActive: false })
+
+    const result = await service().exportList({
+      list: 'account-party',
+      format: 'xlsx',
+      filters: { isActive: true }
+    })
+    expect(result).toEqual({ status: 'saved', fileName: 'Cariler.xlsx', rowCount: 205 })
+    expect(choose).toHaveBeenCalledWith('Cariler-2026-11-30.xlsx', 'xlsx')
+
+    const sheet = await readSheet(join(dir, 'Cariler.xlsx'))
+    expect(sheet.rowCount).toBe(206)
+    const headers = (sheet.getRow(1).values as unknown[]).slice(1)
+    expect(headers).toContain('Kredi limiti')
+    const limitCol = headers.indexOf('Kredi limiti') + 1
+    expect(sheet.getRow(2).getCell(limitCol).value).toBe(1500.5)
+    const names = new Set<unknown>()
+    sheet.eachRow((row, n) => {
+      if (n > 1) names.add(row.getCell(headers.indexOf('Ad') + 1).value)
+    })
+    expect(names.size).toBe(205)
+    expect(names.has('Pasif Cari')).toBe(false)
+  })
+
+  it('arama süzgeci uygulanır; ürün listesi de aynı altyapıyla CSV', async () => {
+    addParty(1, { name: 'Ahmet Gıda' })
+    addParty(2, { name: 'Mehmet Yapı' })
+    chosen = join(dir, 'liste.csv')
+    const r1 = await service().exportList({
+      list: 'account-party',
+      format: 'csv',
+      filters: { search: 'Gıda', isActive: true }
+    })
+    expect(r1).toMatchObject({ status: 'saved', rowCount: 1 })
+    const csv = readFileSync(join(dir, 'liste.csv')).subarray(3).toString('utf8')
+    expect(csv).toContain('Ahmet Gıda')
+    expect(csv).not.toContain('Mehmet')
+
+    products.create({ ...EMPTY_PRODUCT_FORM, name: 'Kalem', purchasePrice: 1000, salePrice: 1550 })
+    chosen = join(dir, 'urun.csv')
+    const r2 = await service().exportList({
+      list: 'product',
+      format: 'csv',
+      filters: { isActive: true }
+    })
+    expect(r2).toMatchObject({ status: 'saved', rowCount: 1 })
+    const lines = readFileSync(join(dir, 'urun.csv')).subarray(3).toString('utf8').split('\r\n')
+    expect(lines[0]).toContain('Satış fiyatı')
+    expect(lines[1]).toContain('15,50')
+  })
+
+  it('denetim kaydı: liste, biçim, satır sayısı; dosya yolu ve veri yazılmaz', async () => {
+    addParty(1, { name: 'Gizli Müşteri' })
+    await service().exportList({
+      list: 'account-party',
+      format: 'xlsx',
+      filters: { isActive: true }
+    })
+    const rows = audit() as { user_id: number; details: string }[]
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.user_id).toBe(1)
+    expect(JSON.parse(rows[0]?.details ?? '{}')).toEqual({
+      liste: 'Cariler',
+      biçim: 'xlsx',
+      satır: 1
+    })
+    expect(rows[0]?.details).not.toContain(dir.slice(3))
+    expect(rows[0]?.details).not.toContain('Gizli')
+  })
+
+  it('kayıt penceresinden vazgeçilirse dosya yazılmaz, denetim kaydı yok', async () => {
+    chosen = null
+    expect(
+      await service().exportList({
+        list: 'account-party',
+        format: 'xlsx',
+        filters: { isActive: true }
+      })
+    ).toEqual({ status: 'cancelled' })
+    expect(readdirSync(dir)).toEqual([])
+    expect(audit()).toEqual([])
+  })
+
+  it('uzantı yoksa biçimin uzantısı eklenir', async () => {
+    chosen = join(dir, 'raporum')
+    const r = await service().exportList({
+      list: 'account-party',
+      format: 'csv',
+      filters: { isActive: true }
+    })
+    expect(r).toMatchObject({ fileName: 'raporum.csv' })
+    expect(existsSync(join(dir, 'raporum.csv'))).toBe(true)
+  })
+
+  it('yazılamazsa ne yapılacağını söyler, yarım dosya kalmaz', async () => {
+    chosen = join(dir, 'olmayan-klasor', 'Cariler.xlsx')
+    await expect(
+      service().exportList({ list: 'account-party', format: 'xlsx', filters: { isActive: true } })
+    ).rejects.toMatchObject({
+      code: AppErrorCode.BUSINESS_RULE,
+      message: EXPORT_WRITE_FAILED_MESSAGE
+    })
+    expect(readdirSync(dir)).toEqual([])
+    expect(audit()).toEqual([])
+  })
+
+  it('oturum yoksa pencere açılmaz', async () => {
+    session.end()
+    await expect(
+      service().exportList({ list: 'account-party', format: 'xlsx', filters: { isActive: true } })
+    ).rejects.toMatchObject({ code: AppErrorCode.UNAUTHORIZED })
+    expect(choose).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{ list: 'invoice', format: 'xlsx', filters: { isActive: true } }],
+    [{ list: 'account-party', format: 'pdf', filters: { isActive: true } }],
+    [{ list: 'account-party', format: 'xlsx', filters: { page: 2 } }],
+    [{ list: 'account-party', format: 'xlsx', filters: {}, path: 'C:\\x.xlsx' }],
+    [{ list: 'product', format: 'csv', filters: { type: 'CUSTOMER' } }]
+  ])('Zod: geçersiz istek reddedilir %j', async (payload) => {
+    const handler = createIpcHandler('export:list', (r) => service().exportList(r))
+    expect(await handler(payload)).toMatchObject({ ok: false, code: AppErrorCode.VALIDATION_ERROR })
+    expect(choose).not.toHaveBeenCalled()
+  })
+
+  it('önerilen dosya adı', () => {
+    expect(defaultExportName('Ürünler', 'csv', new Date(2026, 0, 5))).toBe('Ürünler-2026-01-05.csv')
+  })
+})

@@ -34,6 +34,26 @@ async function chooseBackupFolder(): Promise<string | null> {
   return result.canceled ? null : (result.filePaths[0] ?? null)
 }
 
+/** Dışa aktarılan listenin kaydedileceği dosyayı seçtirir (önerilen adla); vazgeçerse null. */
+async function chooseExportPath(
+  defaultName: string,
+  format: 'xlsx' | 'csv'
+): Promise<string | null> {
+  const options: Electron.SaveDialogOptions = {
+    title: 'Dışa aktarılan listeyi kaydet',
+    buttonLabel: 'Kaydet',
+    defaultPath: join(app.getPath('documents'), defaultName),
+    filters:
+      format === 'xlsx'
+        ? [{ name: 'Excel çalışma kitabı (.xlsx)', extensions: ['xlsx'] }]
+        : [{ name: 'CSV (noktalı virgülle ayrılmış)', extensions: ['csv'] }]
+  }
+  const result = mainWindow
+    ? await dialog.showSaveDialog(mainWindow, options)
+    : await dialog.showSaveDialog(options)
+  return result.canceled || !result.filePath ? null : result.filePath
+}
+
 /** Geri yüklenecek yedek dosyasını kullanıcıya seçtirir; vazgeçerse null. */
 async function chooseRestoreFile(): Promise<string | null> {
   const options: Electron.OpenDialogOptions = {
@@ -155,6 +175,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       backupService,
       chooseBackupFolder,
       chooseRestoreFile,
+      chooseExportPath,
       database: { dbPath: getDbPath(), close: closeDb, relaunch: relaunchSoon },
       google: googleConfig,
       openExternal: openGoogleSignIn,

@@ -32,6 +32,8 @@ import { DriveFolderService } from '../services/drive-folder-service'
 import { DriveUploadService } from '../services/drive-upload-service'
 import { DriveRetentionService } from '../services/drive-retention-service'
 import { SetupRestoreService } from '../services/setup-restore-service'
+import { type ChooseSavePath, ExportService } from '../export/export-service'
+import { createListExporters } from '../export/list-exporters'
 import type { GoogleConfig } from '../google/google-config'
 import type { GoogleTokenStore } from '../google/token-store'
 import { type ChooseFile, type DatabaseHandle, RestoreService } from '../services/restore-service'
@@ -61,6 +63,8 @@ export interface IpcDependencies {
   google: GoogleConfig
   /** Adresi sistem tarayıcısında açar. */
   openExternal: (url: string) => Promise<void>
+  /** Dışa aktarma dosyasının kaydedileceği yeri kullanıcıya seçtirir (kayıt penceresi). */
+  chooseExportPath: ChooseSavePath
   /** Kurulumda Drive'dan indirilen yedeklerin geçici klasörü (açılışta temizlenir). */
   downloadDir: string
   /** İşletim sistemine göre ağ bağlantısı var mı (Electron `net.isOnline`); Drive kuyruğu için. */
@@ -157,6 +161,11 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     scheduler: deps.backupScheduler,
     database: deps.database,
     log: getLogger('backup')
+  })
+  const exports = new ExportService(db, session, {
+    exporters: createListExporters({ accountParties, products }),
+    chooseSavePath: deps.chooseExportPath,
+    log: getLogger('export')
   })
   const setupRestore = new SetupRestoreService(db, {
     restore: deps.backupService ? restore : null,
@@ -269,6 +278,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('backup:list', (request) => backupQueries.list(request))
   handleIpc('backup:get-status', () => backupQueries.getStatus())
   handleIpc('backup:get-indicator', () => backupQueries.getIndicator())
+  handleIpc('export:list', (request) => exports.exportList(request))
   handleIpc('backup:create-now', () => manualBackup.createNow())
   handleIpc('backup:pick-restore-file', () => restore.pickFile())
   handleIpc('backup:restore', (request) => restore.restore(request))

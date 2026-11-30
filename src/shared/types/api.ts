@@ -101,6 +101,9 @@ export interface Api {
     readonly seedData: Call<'demo:seed-data'>
     readonly resetAndSeed: Call<'demo:reset-and-seed'>
   }
+  readonly export: {
+    readonly list: Call<'export:list'>
+  }
   readonly google: {
     readonly getStatus: Call<'google:get-status'>
     readonly connect: Call<'google:connect'>

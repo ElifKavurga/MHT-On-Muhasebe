@@ -12,6 +12,8 @@ import {
 import { CustomerDetailModal } from '@renderer/components/customers/CustomerDetailModal'
 import { CustomerStatementModal } from '@renderer/components/customers/CustomerStatementModal'
 import { TableSurface } from '@renderer/components/TableSurface'
+import { ExportButton } from '@renderer/components/export/ExportButton'
+import { withoutPaging } from '@renderer/components/export/export-model'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
@@ -28,6 +30,7 @@ import {
   TYPE_TAG_COLOR,
   contactText,
   loadCustomers,
+  toListRequest,
   withFilterChange
 } from './customers/customers-list-model'
 
@@ -234,6 +237,9 @@ export function CustomersPage(): React.JSX.Element {
         style={{ width: 120 }}
       />
       <div style={{ flex: 1 }} />
+      <ExportButton
+        target={{ list: 'account-party', filters: withoutPaging(toListRequest(filters)) }}
+      />
       <Button
         type="primary"
         icon={<PlusOutlined />}

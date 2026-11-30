@@ -50,6 +50,7 @@ import {
   setupDriveBackupListResponseSchema,
   setupRestoreRequestSchema
 } from '../schemas/backup'
+import { exportListRequestSchema, exportListResponseSchema } from '../schemas/export'
 import {
   accountPartyIdRequestSchema,
   accountPartyInputSchema,
@@ -217,6 +218,8 @@ export const ipcContract = {
     response: accountPartyRecordSchema
   },
   'product:list': { request: productListRequestSchema, response: productListResponseSchema },
+  /** Listeyi (ekrandaki süzgeçle tüm sayfalar) .xlsx/.csv olarak kaydeder; yer main'de seçilir. */
+  'export:list': { request: exportListRequestSchema, response: exportListResponseSchema },
   'product:get-by-id': { request: productIdRequestSchema, response: productRecordSchema },
   'product:create': { request: productInputSchema, response: productRecordSchema },
   'product:update': { request: productUpdateRequestSchema, response: productRecordSchema },

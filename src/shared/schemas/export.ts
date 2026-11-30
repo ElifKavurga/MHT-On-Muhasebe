@@ -1,0 +1,39 @@
+import { z } from 'zod'
+import { accountPartyListRequestSchema } from './account-party'
+import { productListRequestSchema } from './product'
+
+/** Dışa aktarma biçimi: Excel çalışma kitabı veya CSV (UTF-8 BOM, ";" ayırıcı). */
+export const EXPORT_FORMATS = ['xlsx', 'csv'] as const
+export type ExportFormat = (typeof EXPORT_FORMATS)[number]
+
+const format = z.enum(EXPORT_FORMATS)
+
+/**
+ * Dışa aktarılabilen listeler. Süzgeçler o listenin kendi istek şemasıdır (sayfa alanları hariç):
+ * dışa aktarma ekrandaki süzgeçle tüm sayfaları kapsar. Yeni liste = buraya bir üye + main'deki
+ * kayıt defterine (`list-exporters.ts`) bir giriş + sayfasına bir satır.
+ */
+export const exportListRequestSchema = z.discriminatedUnion('list', [
+  z.strictObject({
+    list: z.literal('account-party'),
+    format,
+    filters: accountPartyListRequestSchema.omit({ page: true, pageSize: true })
+  }),
+  z.strictObject({
+    list: z.literal('product'),
+    format,
+    filters: productListRequestSchema.omit({ page: true, pageSize: true })
+  })
+])
+
+export type ExportListName = z.infer<typeof exportListRequestSchema>['list']
+
+export const exportListResponseSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('saved'),
+    /** Yalnızca dosya adı; klasör yolu arayüze gönderilmez. */
+    fileName: z.string(),
+    rowCount: z.number().int().nonnegative()
+  }),
+  z.object({ status: z.literal('cancelled') })
+])

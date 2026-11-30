@@ -136,6 +136,9 @@ export const api: Api = Object.freeze({
     seedData: () => invoke('demo:seed-data'),
     resetAndSeed: () => invoke('demo:reset-and-seed')
   }),
+  export: Object.freeze({
+    list: (request: IpcRequest<'export:list'>) => invoke('export:list', request)
+  }),
   google: Object.freeze({
     getStatus: () => invoke('google:get-status'),
     connect: () => invoke('google:connect'),
