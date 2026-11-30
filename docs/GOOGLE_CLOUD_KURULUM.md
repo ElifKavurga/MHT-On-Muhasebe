@@ -174,7 +174,7 @@ Değer **derleme zamanında** bir ortam değişkeninden okunur ve paketlenen uyg
 
 - Depoda yalnızca değeri boş bir örnek dosya bulunur: `.env.example` (`.gitignore`'da `!.env.example` istisnasıyla). Depo herkese açık olduğu için istemci kimliği de depoya yazılmaz; Google bu değeri gizli saymasa bile başkalarının aynı kimlikle uygulama yayımlamasını kolaylaştırmamak için `.env`'de tutulur.
 - Değişken boşsa veya biçimi `<sayı>-<kod>.apps.googleusercontent.com` değilse Google özellikleri kapalı kabul edilir ve uygulama normal çalışır (`src/main/google/google-config.ts`). Açılışta günlüğe yalnızca durum yazılır, kimliğin kendisi yazılmaz. Yedekleme sayfasındaki "Google bağlantısı bu kurulumda kapalı" metni S5-A4.4'te gelecek.
-- Google kütüphanesi olarak `googleapis` yerine aynı ekibin resmî API başına paketi `@googleapis/drive` (ve `google-auth-library`) kullanılır: `googleapis` açılmış haliyle yaklaşık 246 MB, `@googleapis/drive` yaklaşık 2,5 MB.
+- Google kütüphanesi kullanılmaz: OAuth akışı (`src/main/google/oauth-flow.ts`) ve Drive v3 REST çağrıları (`src/main/google/drive-client.ts`) Node'un `fetch`'i ile yazıldı. S5-A4.1'de eklenen `@googleapis/drive` ve `google-auth-library` hiç kullanılmadığı için S5-A5 doğrulamasında kaldırıldı (kurulum dosyası küçülür).
 - `npm run dist` ile kurulum dosyası üretilirken `.env` dosyası aynı bilgisayarda bulunmalıdır.
 
 ## Test sonucu
