@@ -165,7 +165,9 @@ Değer **derleme zamanında** bir ortam değişkeninden okunur ve paketlenen uyg
 
 **30.11.2026 (Testing):** Bağlan → kapat/aç (giriş istenmedi) → bağlantıyı kes adımları gerçek hesapla geçti (S5-A4.2–A4.4).
 
-**30.11.2026 (Production):** Uygulama Production'a alındı. Hemen ardından yapılan giriş denemesinde Google'ın onay sayfası "500. Bu bir hata" gösterdi (yayılım bekleniyor). Yeniden deneme sonucu buraya yazılacak.
+**30.11.2026 (Production):** Uygulama Production'a alındı. Hemen ardından yapılan iki giriş denemesinde, izin ekranında **Devam Et**'e basınca Google "500. Bu bir hata" gösterdi. Aynı anda izin ekranının kendisi sorunsuz açıldı: "Google bu uygulamayı doğrulamadı" uyarısı yok, yalnızca `drive.file` izni isteniyor (test listesi madde 1 karşılanıyor). Hata, izin kaydı tarafında yayılım gecikmesi olarak değerlendirildi.
+
+**30.11.2026 (Production, ~40 dk sonra):** Yeniden denendi ve geçti. Test listesinde: 1 (uyarı yok, yalnızca `drive.file`), 2 (bağlandı), 3 (kapatıp açınca Google girişi istenmeden bağlı) ve 5 (bağlantıyı kes: kayıt silindi, izin Google'da iptal edildi) gerçek hesapla doğrulandı. Elle denenmeyen: 4 (test kullanıcısı olmayan ikinci bir Google hesabı), 6–7 (Wi-Fi kapalı; davranış birim testleriyle doğrulandı).
 
 ## Sonraki adımlar
 
