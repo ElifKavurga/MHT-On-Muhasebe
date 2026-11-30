@@ -82,6 +82,19 @@ export class DriveUploadQueueRepository {
     return row ? toRecord(row) : null
   }
 
+  /** Bekleyenler içinde en eski yerel yedeğin zamanı (BackupLog.created_at); yoksa null. */
+  oldestPendingBackupAt(): string | null {
+    return (
+      (this.db
+        .prepare(
+          `SELECT MIN(b.created_at) FROM DriveUploadQueue q JOIN BackupLog b ON b.id = q.backup_log_id
+           WHERE q.status = ?`
+        )
+        .pluck()
+        .get(DriveUploadStatus.PENDING) as string | null) ?? null
+    )
+  }
+
   /** Bekleyenler arasında en erken yeniden deneme zamanı; bekleyen yoksa null. */
   earliestPending(): string | null {
     return (

@@ -1,20 +1,17 @@
-import {
-  BellOutlined,
-  CloudOutlined,
-  LogoutOutlined,
-  SearchOutlined,
-  UserOutlined
-} from '@ant-design/icons'
+import { BellOutlined, LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
 import { Button, Tooltip, Typography } from 'antd'
 import { SHORTCUTS } from '@renderer/shortcuts'
+import { BackupIndicator } from './BackupIndicator'
 
 interface HeaderProps {
   userName: string
   onLogout: () => void
+  /** Yedek göstergesine tıklanınca Yedekleme sayfası açılır. */
+  onOpenBackups: () => void
 }
 
-/** Arama, yedek durumu ve bildirimler ilgili sprintlerde işlev kazanır; şimdilik yalnızca yerleşim. */
-export function Header({ userName, onLogout }: HeaderProps): React.JSX.Element {
+/** Üst çubuk: arama ve bildirimler ilgili sprintlerde işlev kazanır; yedek durumu S5-A6.2. */
+export function Header({ userName, onLogout, onOpenBackups }: HeaderProps): React.JSX.Element {
   return (
     <header className="mht-header">
       <button type="button" className="mht-search" aria-label={`Ara (${SHORTCUTS.search})`}>
@@ -23,9 +20,7 @@ export function Header({ userName, onLogout }: HeaderProps): React.JSX.Element {
         <kbd className="mht-kbd">{SHORTCUTS.search}</kbd>
       </button>
       <div className="mht-header-actions">
-        <Tooltip title="Yedek durumu henüz izlenmiyor">
-          <Button type="text" aria-label="Yedek durumu" icon={<CloudOutlined />} />
-        </Tooltip>
+        <BackupIndicator onOpen={onOpenBackups} />
         <Tooltip title="Bildirim yok">
           <Button type="text" aria-label="Bildirimler" icon={<BellOutlined />} />
         </Tooltip>

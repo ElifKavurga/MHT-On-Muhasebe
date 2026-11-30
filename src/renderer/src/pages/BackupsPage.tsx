@@ -13,6 +13,7 @@ import { AppTableCard } from '@renderer/components/AppTableCard'
 import { RestoreConfirmModal } from '@renderer/components/backups/RestoreConfirmModal'
 import { GoogleDriveSection } from '@renderer/components/backups/GoogleDriveSection'
 import { TableSurface } from '@renderer/components/TableSurface'
+import { notifyBackupChanged } from '@renderer/components/layout/backup-indicator-model'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
@@ -166,6 +167,8 @@ export function BackupsPage(): React.JSX.Element {
 
   const reload = useCallback(() => {
     setReloadKey((n) => n + 1)
+    // Üst çubuktaki yedek göstergesi de hemen güncellensin.
+    notifyBackupChanged()
   }, [])
 
   const backupNow = useCallback(async (): Promise<void> => {

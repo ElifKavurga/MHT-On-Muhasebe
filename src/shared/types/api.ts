@@ -110,6 +110,7 @@ export interface Api {
   readonly backup: {
     readonly list: Call<'backup:list'>
     readonly getStatus: Call<'backup:get-status'>
+    readonly getIndicator: Call<'backup:get-indicator'>
     readonly createNow: Call<'backup:create-now'>
     readonly pickRestoreFile: Call<'backup:pick-restore-file'>
     readonly restore: Call<'backup:restore'>

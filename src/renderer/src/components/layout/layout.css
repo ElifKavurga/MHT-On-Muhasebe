@@ -104,6 +104,26 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+}
+
+/* Yedek göstergesi: dar pencerede metin kısalır, ikon ve renk kalır. */
+.mht-backup-indicator {
+  max-width: 340px;
+  min-width: 0;
+}
+
+.mht-backup-indicator .ant-typography {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mht-backup-indicator-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mht-user {

@@ -39,6 +39,15 @@ export type BackupFailureReason = (typeof BackupFailureReason)[keyof typeof Back
 export const BACKUP_RETENTION_DAYS_KEY = 'backup.retention_days'
 export const BACKUP_RETENTION_WEEKS_KEY = 'backup.retention_weeks'
 
+/**
+ * Üst çubuktaki yedek uyarısının eşikleri (saat). Yedeklenmemiş veri bu süreden uzun kalırsa
+ * uyarılır. Ayarlar tablosunda; düzenleme ekranı yedek ayarlarıyla (FR-72) gelecek.
+ */
+export const BACKUP_WARN_LOCAL_HOURS_KEY = 'backup.warn_local_hours'
+export const BACKUP_WARN_DRIVE_HOURS_KEY = 'backup.warn_drive_hours'
+export const DEFAULT_WARN_LOCAL_HOURS = 24
+export const DEFAULT_WARN_DRIVE_HOURS = 48
+
 export interface BackupLogRecord {
   id: number
   kind: BackupKind

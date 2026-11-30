@@ -26,7 +26,13 @@ export function AppLayout({
     <div className="mht-shell">
       <Sidebar activeKey={activeKey} onNavigate={onNavigate} onNewInvoice={onNewInvoice} />
       <div className="mht-shell-main">
-        <Header userName={userName} onLogout={onLogout} />
+        <Header
+          userName={userName}
+          onLogout={onLogout}
+          onOpenBackups={() => {
+            onNavigate('yedekleme')
+          }}
+        />
         <main className="mht-content">{children}</main>
       </div>
     </div>

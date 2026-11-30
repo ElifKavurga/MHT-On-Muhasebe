@@ -145,7 +145,13 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     driveUploads = uploads
     void uploads.start()
   }
-  const backupQueries = new BackupQueryService(db, session, deps.backupScheduler !== null)
+  const backupQueries = new BackupQueryService(db, session, deps.backupScheduler !== null, {
+    hasUnsavedChanges: scheduler ? () => scheduler.hasUnsavedChanges() : undefined,
+    googleState: async () => {
+      await googleAuth.whenReady()
+      return googleAuth.getState()
+    }
+  })
   const restore = new RestoreService(db, session, deps.backupService, deps.chooseRestoreFile, {
     appSchemaVersion: Math.max(0, ...loadMigrations().map((m) => m.version)),
     scheduler: deps.backupScheduler,
@@ -262,6 +268,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('google:disconnect', () => googleAuth.disconnect())
   handleIpc('backup:list', (request) => backupQueries.list(request))
   handleIpc('backup:get-status', () => backupQueries.getStatus())
+  handleIpc('backup:get-indicator', () => backupQueries.getIndicator())
   handleIpc('backup:create-now', () => manualBackup.createNow())
   handleIpc('backup:pick-restore-file', () => restore.pickFile())
   handleIpc('backup:restore', (request) => restore.restore(request))

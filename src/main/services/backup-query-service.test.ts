@@ -11,6 +11,9 @@ import { openDatabase } from '../db/open-database'
 import { createIpcHandler } from '../ipc/handler'
 import { BackupQueryService } from './backup-query-service'
 import { BackupService } from './backup-service'
+import { DriveUploadQueueRepository } from '../repositories/drive-upload-queue-repository'
+import { SettingRepository } from '../repositories/setting-repository'
+import { BackupLogRepository } from '../repositories/backup-log-repository'
 
 let dir: string
 let db: Database.Database
@@ -122,5 +125,58 @@ describe('backup:list IPC şeması', () => {
     const q = new BackupQueryService(db, session, true)
     const handler = createIpcHandler('backup:list', (r) => q.list(r))
     expect(await handler({})).toEqual({ ok: true, data: { items: [], total: 0 } })
+  })
+})
+
+describe('BackupQueryService.getIndicator (üst çubuk)', () => {
+  it('oturum ister', async () => {
+    await expect(new BackupQueryService(db, session, true).getIndicator()).rejects.toMatchObject({
+      code: AppErrorCode.UNAUTHORIZED
+    })
+  })
+
+  it('son yerel ve Drive yedeği, bekleyenler, değişiklik ve Google durumu; varsayılan eşikler', async () => {
+    session.start(1, 'elif')
+    const first = await backups.createLocalBackup('HOURLY')
+    const second = await backups.createLocalBackup('HOURLY')
+    new BackupLogRepository(db).insert({
+      ...first,
+      target: 'DRIVE',
+      createdAt: '2026-11-30T07:00:00.000Z'
+    })
+    new DriveUploadQueueRepository(db).enqueue(second.id, '2026-11-30T07:00:00.000Z')
+    const q = new BackupQueryService(db, session, true, {
+      hasUnsavedChanges: () => true,
+      googleState: () => Promise.resolve('connected')
+    })
+    expect(await q.getIndicator()).toEqual({
+      local: {
+        available: true,
+        lastOkAt: second.createdAt,
+        lastFailed: false,
+        unsavedChanges: true
+      },
+      drive: {
+        state: 'connected',
+        lastOkAt: '2026-11-30T07:00:00.000Z',
+        lastFailed: false,
+        pending: 1,
+        oldestPendingAt: second.createdAt
+      },
+      thresholds: { localHours: 24, driveHours: 48 }
+    })
+  })
+
+  it('son yerel deneme başarısızsa işaretlenir; Google kaynağı yoksa "disabled"; eşikler ayardan', async () => {
+    session.start(1, 'elif')
+    await backups.createLocalBackup('HOURLY')
+    await failLocal()
+    new SettingRepository(db).set('backup.warn_local_hours', '12')
+    new SettingRepository(db).set('backup.warn_drive_hours', 'abc')
+    const indicator = await new BackupQueryService(db, session, true).getIndicator()
+    expect(indicator.local.lastFailed).toBe(true)
+    expect(indicator.local.unsavedChanges).toBe(false)
+    expect(indicator.drive).toMatchObject({ state: 'disabled', pending: 0, lastOkAt: null })
+    expect(indicator.thresholds).toEqual({ localHours: 12, driveHours: 48 })
   })
 })

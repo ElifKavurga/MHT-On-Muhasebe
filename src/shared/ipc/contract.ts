@@ -35,6 +35,7 @@ import {
   googleStatusResponseSchema
 } from '../schemas/google'
 import {
+  backupIndicatorSchema,
   backupListRequestSchema,
   backupListResponseSchema,
   backupLogRecordSchema,
@@ -319,6 +320,8 @@ export const ipcContract = {
   'backup:create-now': { request: z.undefined(), response: backupLogRecordSchema },
   'backup:list': { request: backupListRequestSchema, response: backupListResponseSchema },
   'backup:get-status': { request: z.undefined(), response: backupStatusSchema },
+  /** Üst çubuktaki yedek göstergesi: son yerel/Drive yedeği, bekleyenler, eşikler. */
+  'backup:get-indicator': { request: z.undefined(), response: backupIndicatorSchema },
   /** Geri yükleme için diskten/USB'den .db.gz dosyası seçtirir (pencere main süreçte). */
   'backup:pick-restore-file': {
     request: z.undefined(),

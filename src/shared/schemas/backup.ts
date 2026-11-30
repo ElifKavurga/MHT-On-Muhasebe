@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { BackupKind, BackupStatus, BackupTarget, DriveUploadStatus } from '../constants/backup'
+import { GOOGLE_CONNECTION_STATES } from './google'
 
 /** BackupLog kaydı (arayüze giden biçim). Dosyanın tam yolu ve kişisel veri içermez. */
 export const backupLogRecordSchema = z.object({
@@ -44,6 +45,33 @@ export const backupStatusSchema = z.object({
   lastLocalOk: backupLogRecordSchema.nullable(),
   /** En son yerel yedek denemesi başarısızsa o kayıt (sonrasında başarılı yedek yoksa). */
   lastLocalFailure: backupLogRecordSchema.nullable()
+})
+
+/** Üst çubuktaki yedek göstergesinin ham verisi; uyarı kararı arayüzdeki saf fonksiyonda. */
+export const backupIndicatorSchema = z.object({
+  local: z.object({
+    /** Yedek zamanlayıcısı çalışıyor mu. */
+    available: z.boolean(),
+    lastOkAt: z.string().nullable(),
+    /** En son yerel yedek denemesi başarısız mı (sonrasında başarılı yedek yok). */
+    lastFailed: z.boolean(),
+    /** Son başarılı yedekten sonra değişen (yedeklenmemiş) veri var mı. */
+    unsavedChanges: z.boolean()
+  }),
+  drive: z.object({
+    state: z.enum(GOOGLE_CONNECTION_STATES),
+    lastOkAt: z.string().nullable(),
+    /** En son Drive yükleme denemesi kalıcı hatayla mı bitti. */
+    lastFailed: z.boolean(),
+    /** Gönderilmeyi bekleyen yedek sayısı. */
+    pending: z.number().int().nonnegative(),
+    /** Bekleyenlerden en eskisinin yerel yedek zamanı (Drive'ın ne kadar geride kaldığı). */
+    oldestPendingAt: z.string().nullable()
+  }),
+  thresholds: z.object({
+    localHours: z.number().int().positive(),
+    driveHours: z.number().int().positive()
+  })
 })
 
 /** Geri yükleme için diskten seçilen dosyanın main süreçteki kimliği (yol arayüze gitmez). */
