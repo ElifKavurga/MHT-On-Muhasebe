@@ -26,8 +26,9 @@ function startBackupScheduler(db: Database.Database): void {
       appVersion: app.getVersion(),
       log
     })
-    backupScheduler = new BackupScheduler(db, service, { log })
-    backupScheduler.start()
+    const scheduler = new BackupScheduler(db, service, { log })
+    scheduler.start()
+    backupScheduler = scheduler
   } catch (err) {
     log.error('Yedek zamanlayıcısı başlatılamadı', { error: err })
   }
@@ -83,8 +84,8 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       app.quit()
       return
     }
-    registerIpcHandlers(db)
     startBackupScheduler(db)
+    registerIpcHandlers(db, { backupScheduler })
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

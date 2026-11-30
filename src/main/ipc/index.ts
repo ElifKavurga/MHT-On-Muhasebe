@@ -23,6 +23,8 @@ import { CashMovementService } from '../services/cash-movement-service'
 import { StockMovementService } from '../services/stock-movement-service'
 import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
+import { ManualBackupService } from '../services/manual-backup-service'
+import type { BackupScheduler } from '../backup/backup-scheduler'
 import { createIpcHandler, type IpcHandlerFn } from './handler'
 
 /** Kanalı `ipcMain.handle` ile kaydeder; her çağrı Zod ile doğrulanır. */
@@ -31,8 +33,13 @@ export function handleIpc<C extends IpcChannel>(channel: C, handler: IpcHandlerF
   ipcMain.handle(channel, (_event, payload: unknown) => run(payload))
 }
 
+export interface IpcDependencies {
+  /** Açılışta kurulamadıysa null; yedek kanalları anlaşılır hata döner. */
+  backupScheduler: BackupScheduler | null
+}
+
 /** IPC -> servis -> repository zincirini kurar; servisler bağlantıyı parametre olarak alır. */
-export function registerIpcHandlers(db: Database.Database): void {
+export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies): void {
   const settings = new SettingService(db)
   const setup = new SetupService(db)
   const session = new SessionStore()
@@ -54,6 +61,12 @@ export function registerIpcHandlers(db: Database.Database): void {
   const demo = new DemoService(db, session)
   const invoicePayments = new InvoicePaymentService(db, session)
   const reports = new ReportService(db, session)
+  const manualBackup = new ManualBackupService(
+    db,
+    session,
+    deps.backupScheduler,
+    getLogger('backup')
+  )
 
   handleIpc('app:get-info', () => APP_INFO)
   handleIpc('app:ping', ({ message }) => ({ message, receivedAt: new Date().toISOString() }))
@@ -131,4 +144,5 @@ export function registerIpcHandlers(db: Database.Database): void {
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
   handleIpc('dashboard:get-summary', () => dashboard.getSummaryStats())
   handleIpc('dashboard:get-recent-activities', () => dashboard.getRecentActivities())
+  handleIpc('backup:create-now', () => manualBackup.createNow())
 }

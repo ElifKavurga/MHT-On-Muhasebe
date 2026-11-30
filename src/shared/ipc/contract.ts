@@ -28,6 +28,7 @@ import {
   resetPasswordWithRecoveryCodeSchema
 } from '../schemas/account'
 import { auditLogListRequestSchema, auditLogListResponseSchema } from '../schemas/audit-log'
+import { backupLogRecordSchema } from '../schemas/backup'
 import {
   accountPartyIdRequestSchema,
   accountPartyInputSchema,
@@ -273,6 +274,8 @@ export const ipcContract = {
   },
   'dashboard:get-summary': { request: z.undefined(), response: dashboardSummarySchema },
   'dashboard:get-recent-activities': { request: z.undefined(), response: recentActivitiesSchema },
+  /** Elle (MANUAL) yerel yedek; değişiklik olmasa da alınır. */
+  'backup:create-now': { request: z.undefined(), response: backupLogRecordSchema },
   'stock-movement:list': {
     request: stockMovementListRequestSchema,
     response: stockMovementListResponseSchema

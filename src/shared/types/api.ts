@@ -94,6 +94,9 @@ export interface Api {
     readonly seedData: Call<'demo:seed-data'>
     readonly resetAndSeed: Call<'demo:reset-and-seed'>
   }
+  readonly backup: {
+    readonly createNow: Call<'backup:create-now'>
+  }
   readonly dashboard: {
     readonly getSummary: Call<'dashboard:get-summary'>
     readonly getRecentActivities: Call<'dashboard:get-recent-activities'>

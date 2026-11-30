@@ -195,7 +195,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S5-A2 Saklama ve elle yedek
 - [x] 2.1 Saklama politikası (7 gün saatlik, 8 hafta haftalık) ve temizlik — `backup/retention.ts` (saf fonksiyon), her yedekten sonra yerel temizlik; MANUAL silinmez, PRE_RESTORE son 5; satır silinmez, `pruned_at` (migration 013); gün/hafta `backup.retention_days`/`backup.retention_weeks` ayarlarından (arayüzü henüz yok)
-- [ ] 2.2 "Şimdi yedekle" düğmesi
+- [x] 2.2 "Şimdi yedekle" düğmesi — `backup:create-now` (Zod, oturum, denetim kaydı `BACKUP_MANUAL_CREATE`), zamanlayıcı kilidiyle MANUAL yedek; düğme geçici olarak Ayarlar > Yedekleme sekmesinde
 - [ ] 2.3 USB/klasöre yedek kaydetme
 - [ ] 2.4 Yedekleme sayfası iskeleti (liste, durum)
 

@@ -128,6 +128,9 @@ export const api: Api = Object.freeze({
     seedData: () => invoke('demo:seed-data'),
     resetAndSeed: () => invoke('demo:reset-and-seed')
   }),
+  backup: Object.freeze({
+    createNow: () => invoke('backup:create-now')
+  }),
   dashboard: Object.freeze({
     getSummary: () => invoke('dashboard:get-summary'),
     getRecentActivities: () => invoke('dashboard:get-recent-activities')

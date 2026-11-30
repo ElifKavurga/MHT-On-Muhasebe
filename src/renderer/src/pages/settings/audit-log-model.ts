@@ -56,7 +56,8 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   [AUDIT_ACTIONS.COLLECTION_CREATE]: 'Tahsilat alındı',
   [AUDIT_ACTIONS.PAYMENT_CREATE]: 'Ödeme yapıldı',
   [AUDIT_ACTIONS.CASH_TRANSFER]: 'Hesaplar arası virman yapıldı',
-  [AUDIT_ACTIONS.INVOICE_PAYMENT_CREATE]: 'Fatura tahsilatı veya ödemesi girildi'
+  [AUDIT_ACTIONS.INVOICE_PAYMENT_CREATE]: 'Fatura tahsilatı veya ödemesi girildi',
+  [AUDIT_ACTIONS.BACKUP_MANUAL_CREATE]: 'Elle yedek alındı'
 }
 
 export function actionLabel(action: string): string {

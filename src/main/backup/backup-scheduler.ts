@@ -17,6 +17,13 @@ export const SHUTDOWN_TIMEOUT_MS = 20 * 1000
 
 export type ShutdownResult = 'created' | 'skipped' | 'failed' | 'timeout'
 
+export interface BackupRunOptions {
+  /** Değişiklik olmasa da yedek alınır (elle yedek). */
+  force?: boolean
+  /** Yedek başarılıysa senkron çalışır (ör. denetim kaydı); yazmaları değişiklik sayılmaz. */
+  onCreated?: (record: BackupLogRecord) => void
+}
+
 export type BackupRunResult =
   { status: 'created'; record: BackupLogRecord } | { status: 'skipped' } | { status: 'busy' }
 
@@ -127,10 +134,10 @@ export class BackupScheduler {
    * Yedek alır. `force` verilmezse değişiklik yoksa atlar. Başka bir yedek sürüyorsa yenisini
    * başlatmaz ('busy'). Yedek hatası çağırana iletilir; değişiklik bekliyor olarak kalır.
    */
-  async run(kind: BackupKind, options: { force?: boolean } = {}): Promise<BackupRunResult> {
+  async run(kind: BackupKind, options: BackupRunOptions = {}): Promise<BackupRunResult> {
     if (this.running || this.closed) return { status: 'busy' }
     if (!options.force && !this.hasUnsavedChanges()) return { status: 'skipped' }
-    const task = this.execute(kind)
+    const task = this.execute(kind, options.onCreated)
     this.running = task
     try {
       return await task
@@ -139,7 +146,10 @@ export class BackupScheduler {
     }
   }
 
-  private async execute(kind: BackupKind): Promise<BackupRunResult> {
+  private async execute(
+    kind: BackupKind,
+    onCreated?: (record: BackupLogRecord) => void
+  ): Promise<BackupRunResult> {
     // VACUUM INTO, createLocalBackup çağrısının senkron kısmında çalışır; anlık görüntü bu sayaçtaki
     // durumu içerir. Sıkıştırma sırasında yapılan yeni yazmalar bir sonraki yedeğe kalır.
     const before = this.totalChanges()
@@ -148,11 +158,15 @@ export class BackupScheduler {
     // sayaç bunu aşar ve değişiklik bekliyor görünür.
     this.baseline = before + LOG_INSERT_CHANGES
     this.pendingFromPreviousSession = false
-    // Saklama temizliği senkrondur (araya başka yazma giremez); yaptığı BackupLog güncellemeleri
-    // veri değişikliği sayılmaz.
-    const beforeRetention = this.totalChanges()
-    this.backups.applyRetention()
-    this.baseline += this.totalChanges() - beforeRetention
+    // Saklama temizliği ve çağıranın kayıt işi (ör. denetim kaydı) senkrondur, araya başka yazma
+    // giremez; yaptıkları yazmalar yedeğin kendi kaydı sayılır, veri değişikliği sayılmaz.
+    const beforeBookkeeping = this.totalChanges()
+    try {
+      this.backups.applyRetention()
+      onCreated?.(record)
+    } finally {
+      this.baseline += this.totalChanges() - beforeBookkeeping
+    }
     return { status: 'created', record }
   }
 
