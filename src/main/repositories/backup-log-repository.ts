@@ -108,6 +108,17 @@ export class BackupLogRepository {
     return row ? toRecord(row) : null
   }
 
+  /** Bu sağlama toplamına sahip en yeni başarılı kayıt (yerel yedek veya klasör kopyası). */
+  findOkBySha256(sha256: string): BackupLogRecord | null {
+    const row = this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM BackupLog WHERE sha256 = ? AND status = 'OK'
+         ORDER BY created_at DESC, id DESC LIMIT 1`
+      )
+      .get(sha256) as Row | undefined
+    return row ? toRecord(row) : null
+  }
+
   /** Dosyası hâlâ duran (silinmemiş) başarılı yedekler; saklama kuralı bunlara uygulanır. */
   listRetained(target: BackupTarget): BackupLogRecord[] {
     const rows = this.db

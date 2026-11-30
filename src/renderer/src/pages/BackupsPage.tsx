@@ -8,6 +8,7 @@ import { Alert, Button, Select, Space, Table, Tag, Tooltip, Typography, message 
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
+import { RestoreConfirmModal } from '@renderer/components/backups/RestoreConfirmModal'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
@@ -40,9 +41,16 @@ import {
   shortSha,
   summarizeStatus
 } from './backups/backups-list-model'
+import {
+  type RestoreCandidate,
+  canRestore,
+  candidateFromRecord,
+  runPickRestoreFile,
+  runRestore
+} from './backups/restore-model'
 
 /** Çalışan işlem: yeni yedek, klasöre kaydetme (yeni) veya listedeki bir yedeğin kaydı. */
-type Running = { kind: 'now' } | { kind: 'folder'; backupId?: number } | null
+type Running = { kind: 'now' } | { kind: 'folder'; backupId?: number } | { kind: 'pick' } | null
 
 function StatusCell({ record }: { record: BackupLogRecord }): React.JSX.Element {
   const status = rowStatus(record)
@@ -83,6 +91,9 @@ export function BackupsPage(): React.JSX.Element {
   const [status, setStatus] = useState<{ key: number; state: StatusState } | null>(null)
   const [running, setRunning] = useState<Running>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [restoreCandidate, setRestoreCandidate] = useState<RestoreCandidate | null>(null)
+  const [restoring, setRestoring] = useState(false)
+  const [restoreError, setRestoreError] = useState<string | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
 
   const requestKey = JSON.stringify([filters, reloadKey])
@@ -136,7 +147,31 @@ export function BackupsPage(): React.JSX.Element {
     [messageApi, reload]
   )
 
-  const busy = running !== null
+  const openRestore = useCallback((candidate: RestoreCandidate) => {
+    setRestoreError(null)
+    setRestoreCandidate(candidate)
+  }, [])
+
+  const pickRestoreFile = useCallback(async (): Promise<void> => {
+    setRunning({ kind: 'pick' })
+    setActionError(null)
+    const result = await runPickRestoreFile(window.api.backup, formatDateTime)
+    setRunning(null)
+    if (!result.ok) setActionError(result.message)
+    else if (result.candidate) openRestore(result.candidate)
+  }, [openRestore])
+
+  const confirmRestore = useCallback(async (candidate: RestoreCandidate): Promise<void> => {
+    setRestoring(true)
+    setRestoreError(null)
+    const result = await runRestore(window.api.backup, candidate.request)
+    setRestoring(false)
+    // Başarılı geri yüklemede uygulama yeniden başlar; buraya yalnızca hata durumunda gelinir.
+    if (!result.ok) setRestoreError(result.message)
+  }, [])
+
+  const busy = running !== null || restoring
+  const savingNewToFolder = running?.kind === 'folder' && running.backupId === undefined
 
   const columns: ColumnsType<BackupLogRecord> = [
     {
@@ -166,7 +201,7 @@ export function BackupsPage(): React.JSX.Element {
     {
       title: 'Dosya',
       dataIndex: 'fileName',
-      width: 200,
+      width: 150,
       ellipsis: true,
       render: (v: string | null) => v ?? '—'
     },
@@ -193,21 +228,36 @@ export function BackupsPage(): React.JSX.Element {
     {
       title: 'İşlemler',
       key: 'actions',
-      width: 115,
-      render: (_: unknown, record) =>
-        canSaveToFolder(record) ? (
-          <Button
-            size="small"
-            type="link"
-            disabled={busy}
-            loading={running?.kind === 'folder' && running.backupId === record.id}
-            onClick={() => {
-              void saveToFolder(record.id)
-            }}
-          >
-            Klasöre kaydet
-          </Button>
-        ) : null
+      width: 170,
+      render: (_: unknown, record) => (
+        <Space size={0} wrap>
+          {canRestore(record) ? (
+            <Button
+              size="small"
+              type="link"
+              disabled={busy}
+              onClick={() => {
+                openRestore(candidateFromRecord(record, formatDateTime))
+              }}
+            >
+              Geri yükle
+            </Button>
+          ) : null}
+          {canSaveToFolder(record) ? (
+            <Button
+              size="small"
+              type="link"
+              disabled={busy}
+              loading={running?.kind === 'folder' && running.backupId === record.id}
+              onClick={() => {
+                void saveToFolder(record.id)
+              }}
+            >
+              Klasöre kaydet
+            </Button>
+          ) : null}
+        </Space>
+      )
     }
   ]
 
@@ -238,7 +288,7 @@ export function BackupsPage(): React.JSX.Element {
       <Button
         type="primary"
         loading={running?.kind === 'now'}
-        disabled={busy && running.kind !== 'now'}
+        disabled={busy && running?.kind !== 'now'}
         onClick={() => {
           void backupNow()
         }}
@@ -247,8 +297,8 @@ export function BackupsPage(): React.JSX.Element {
       </Button>
       <Tooltip title={SAVE_TO_FOLDER_HELP}>
         <Button
-          loading={running?.kind === 'folder' && running.backupId === undefined}
-          disabled={busy && !(running.kind === 'folder' && running.backupId === undefined)}
+          loading={savingNewToFolder}
+          disabled={busy && !savingNewToFolder}
           onClick={() => {
             void saveToFolder()
           }}
@@ -256,6 +306,15 @@ export function BackupsPage(): React.JSX.Element {
           Yeni yedeği klasöre / USB’ye kaydet
         </Button>
       </Tooltip>
+      <Button
+        loading={running?.kind === 'pick'}
+        disabled={busy && running?.kind !== 'pick'}
+        onClick={() => {
+          void pickRestoreFile()
+        }}
+      >
+        Dosyadan geri yükle
+      </Button>
       <div style={{ flex: 1 }} />
       <Select
         aria-label="Yedek hedefi"
@@ -342,6 +401,18 @@ export function BackupsPage(): React.JSX.Element {
   return (
     <TableSurface>
       {messageHolder}
+      <RestoreConfirmModal
+        candidate={restoreCandidate}
+        running={restoring}
+        error={restoreError}
+        onConfirm={(candidate) => {
+          void confirmRestore(candidate)
+        }}
+        onClose={() => {
+          setRestoreCandidate(null)
+          setRestoreError(null)
+        }}
+      />
       <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
         <Typography.Title level={4} style={{ margin: 0 }}>
           Yedekleme

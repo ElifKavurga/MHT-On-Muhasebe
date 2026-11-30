@@ -41,6 +41,32 @@ export const backupStatusSchema = z.object({
   lastLocalFailure: backupLogRecordSchema.nullable()
 })
 
+/** Geri yükleme için diskten seçilen dosyanın main süreçteki kimliği (yol arayüze gitmez). */
+export const restoreFileTokenSchema = z.string().regex(/^[0-9a-f]{32}$/)
+
+export const backupPickRestoreFileResponseSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('picked'),
+    token: restoreFileTokenSchema,
+    fileName: z.string(),
+    sizeBytes: z.number().int().nonnegative(),
+    /** Dosyanın son değiştirilme zamanı (UTC ISO). */
+    modifiedAt: z.string(),
+    /** Sağlama toplamı bu bilgisayarın yedek geçmişinde kayıtlı mı. */
+    checksumKnown: z.boolean()
+  }),
+  z.object({ status: z.literal('cancelled') })
+])
+
+/** Geri yüklenecek kaynak: listedeki yerel yedek veya diskten seçilen dosya. */
+export const backupRestoreRequestSchema = z.discriminatedUnion('source', [
+  z.object({ source: z.literal('backup'), backupId: z.number().int().positive() }).strict(),
+  z.object({ source: z.literal('file'), token: restoreFileTokenSchema }).strict()
+])
+
+/** Geri yükleme başarılıysa uygulama yeniden başlar; arayüz bu yanıtı nadiren görür. */
+export const backupRestoreResponseSchema = z.object({ status: z.literal('restarting') })
+
 /** `backupId` verilmezse yeni elle yedek alınıp kaydedilir. */
 export const backupSaveToFolderRequestSchema = z
   .object({ backupId: z.number().int().positive().optional() })

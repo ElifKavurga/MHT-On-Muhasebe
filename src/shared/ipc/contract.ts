@@ -32,6 +32,9 @@ import {
   backupListRequestSchema,
   backupListResponseSchema,
   backupLogRecordSchema,
+  backupPickRestoreFileResponseSchema,
+  backupRestoreRequestSchema,
+  backupRestoreResponseSchema,
   backupStatusSchema,
   backupSaveToFolderRequestSchema,
   backupSaveToFolderResponseSchema
@@ -285,6 +288,13 @@ export const ipcContract = {
   'backup:create-now': { request: z.undefined(), response: backupLogRecordSchema },
   'backup:list': { request: backupListRequestSchema, response: backupListResponseSchema },
   'backup:get-status': { request: z.undefined(), response: backupStatusSchema },
+  /** Geri yükleme için diskten/USB'den .db.gz dosyası seçtirir (pencere main süreçte). */
+  'backup:pick-restore-file': {
+    request: z.undefined(),
+    response: backupPickRestoreFileResponseSchema
+  },
+  /** Seçilen yedeği geri yükler; önce mevcut veri yedeklenir, uygulama yeniden başlar. */
+  'backup:restore': { request: backupRestoreRequestSchema, response: backupRestoreResponseSchema },
   /** Yedeği kullanıcının seçtiği klasöre/USB'ye kopyalar ve doğrular. */
   'backup:save-to-folder': {
     request: backupSaveToFolderRequestSchema,

@@ -29,6 +29,20 @@ async function chooseBackupFolder(): Promise<string | null> {
   return result.canceled ? null : (result.filePaths[0] ?? null)
 }
 
+/** Geri yüklenecek yedek dosyasını kullanıcıya seçtirir; vazgeçerse null. */
+async function chooseRestoreFile(): Promise<string | null> {
+  const options: Electron.OpenDialogOptions = {
+    title: 'Geri yüklenecek yedek dosyasını seçin',
+    buttonLabel: 'Bu yedeği seç',
+    properties: ['openFile'],
+    filters: [{ name: 'MHT yedeği (.db.gz)', extensions: ['gz'] }]
+  }
+  const result = mainWindow
+    ? await dialog.showOpenDialog(mainWindow, options)
+    : await dialog.showOpenDialog(options)
+  return result.canceled ? null : (result.filePaths[0] ?? null)
+}
+
 /** Saatlik yerel yedeği başlatır; yedek kurulamazsa uygulama çalışmaya devam eder. */
 function startBackupScheduler(db: Database.Database): void {
   const log = getLogger('backup')
@@ -100,7 +114,12 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       return
     }
     startBackupScheduler(db)
-    registerIpcHandlers(db, { backupScheduler, backupService, chooseBackupFolder })
+    registerIpcHandlers(db, {
+      backupScheduler,
+      backupService,
+      chooseBackupFolder,
+      chooseRestoreFile
+    })
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

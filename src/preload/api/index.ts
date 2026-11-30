@@ -132,6 +132,8 @@ export const api: Api = Object.freeze({
     list: (request: IpcRequest<'backup:list'>) => invoke('backup:list', request),
     getStatus: () => invoke('backup:get-status'),
     createNow: () => invoke('backup:create-now'),
+    pickRestoreFile: () => invoke('backup:pick-restore-file'),
+    restore: (request: IpcRequest<'backup:restore'>) => invoke('backup:restore', request),
     saveToFolder: (request: IpcRequest<'backup:save-to-folder'>) =>
       invoke('backup:save-to-folder', request)
   }),

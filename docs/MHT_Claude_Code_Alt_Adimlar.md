@@ -200,7 +200,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 2.4 Yedekleme sayfası iskeleti (liste, durum) — menüde "Yedekleme" (`BackupsPage`): durum özeti (son yerel yedek, son hata, zamanlayıcı çalışmıyor), "Şimdi yedekle", "Yeni yedeği klasöre/USB'ye kaydet", satırdan "Klasöre kaydet"; `backup:list` (hedef süzgeci, sunucu tarafı sayfalama 25/50/100) ve `backup:get-status`; yükleniyor/boş/hata durumları. Ayarlar'daki geçici sekme kaldırıldı. Yeni kısayol eklenmedi
 
 ### S5-A3 Geri yükleme
-- [ ] 3.1 Yedek listesi ve seçim
+- [x] 3.1 Yedek listesi ve seçim — Yedekleme sayfasında satırdan "Geri yükle" ve "Dosyadan geri yükle" (`backup:pick-restore-file`, dosya yolu main'de kalır, arayüze kimlik gider), onay penceresi (tarih/tür/boyut, açıklama, kayıtsız dosyada uyarı, Esc kapatır). `backup:restore` tanımlı; şimdilik yalnızca kaynağı doğrular ve "henüz etkin değil" döner. Karar: sağlama toplamı kayıtlı olmayan dosya uyarıyla kabul edilir (S5-A3.2'de bütünlük kontrolüyle)
 - [ ] 3.2 Bütünlük kontrolü (sağlama toplamı + SQLite integrity_check)
 - [ ] 3.3 Mevcut veriyi otomatik yedekleme, değiştirme, yeniden başlatma
 - [ ] 3.4 Geri yükleme testleri (bozuk yedek reddedilir)

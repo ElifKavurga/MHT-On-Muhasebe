@@ -98,6 +98,8 @@ export interface Api {
     readonly list: Call<'backup:list'>
     readonly getStatus: Call<'backup:get-status'>
     readonly createNow: Call<'backup:create-now'>
+    readonly pickRestoreFile: Call<'backup:pick-restore-file'>
+    readonly restore: Call<'backup:restore'>
     readonly saveToFolder: Call<'backup:save-to-folder'>
   }
   readonly dashboard: {

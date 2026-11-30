@@ -25,6 +25,7 @@ import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
 import { ManualBackupService } from '../services/manual-backup-service'
 import { BackupQueryService } from '../services/backup-query-service'
+import { type ChooseFile, RestoreService } from '../services/restore-service'
 import { type ChooseFolder, FolderBackupService } from '../services/folder-backup-service'
 import type { BackupService } from '../services/backup-service'
 import type { BackupScheduler } from '../backup/backup-scheduler'
@@ -42,6 +43,8 @@ export interface IpcDependencies {
   backupService: BackupService | null
   /** Main süreçte klasör seçme penceresi; testte sahtesi verilir. */
   chooseBackupFolder: ChooseFolder
+  /** Main süreçte geri yüklenecek .db.gz dosyasını seçtiren pencere. */
+  chooseRestoreFile: ChooseFile
 }
 
 /** IPC -> servis -> repository zincirini kurar; servisler bağlantıyı parametre olarak alır. */
@@ -74,6 +77,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     getLogger('backup')
   )
   const backupQueries = new BackupQueryService(db, session, deps.backupScheduler !== null)
+  const restore = new RestoreService(db, session, deps.backupService, deps.chooseRestoreFile)
   const folderBackup = new FolderBackupService(
     db,
     session,
@@ -167,5 +171,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('backup:list', (request) => backupQueries.list(request))
   handleIpc('backup:get-status', () => backupQueries.getStatus())
   handleIpc('backup:create-now', () => manualBackup.createNow())
+  handleIpc('backup:pick-restore-file', () => restore.pickFile())
+  handleIpc('backup:restore', (request) => restore.restore(request))
   handleIpc('backup:save-to-folder', (request) => folderBackup.saveToFolder(request))
 }
