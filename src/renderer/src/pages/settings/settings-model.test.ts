@@ -17,7 +17,6 @@ describe('Ayarlar sekmeleri', () => {
       { key: 'company', label: 'Firma bilgileri' },
       { key: 'security', label: 'Güvenlik' },
       { key: 'stock', label: 'Stok' },
-      { key: 'backup', label: 'Yedekleme' },
       { key: 'audit', label: 'Denetim kayıtları' }
     ])
   })

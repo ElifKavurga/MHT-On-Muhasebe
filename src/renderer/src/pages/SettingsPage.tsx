@@ -4,7 +4,6 @@ import { AppPanelCard } from '@renderer/components/AppPanelCard'
 import { PanelSurface } from '@renderer/components/PanelSurface'
 import { CompanyInfoForm } from '@renderer/components/company/CompanyInfoForm'
 import { AuditLogTab } from '@renderer/components/settings/AuditLogTab'
-import { BackupTab } from '@renderer/components/settings/BackupTab'
 import { StockSettingsTab } from '@renderer/components/settings/StockSettingsTab'
 import { SecurityTab } from '@renderer/components/security/SecurityTab'
 import { ErrorState } from '@renderer/components/common/ErrorState'
@@ -96,12 +95,6 @@ export function SettingsPage(): React.JSX.Element {
             <SecurityTab />
           ) : tab === 'stock' ? (
             <StockSettingsTab
-              onSaved={(notice) => {
-                void messageApi.success(notice)
-              }}
-            />
-          ) : tab === 'backup' ? (
-            <BackupTab
               onSaved={(notice) => {
                 void messageApi.success(notice)
               }}

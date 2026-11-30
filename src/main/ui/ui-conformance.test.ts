@@ -53,7 +53,15 @@ describe('form etiketleri', () => {
 })
 
 describe('ana sayfalar: durumlar ve sayfalama', () => {
-  const pages = ['Invoices', 'Customers', 'Products', 'CashAccounts', 'Reports', 'Dashboard']
+  const pages = [
+    'Invoices',
+    'Customers',
+    'Products',
+    'CashAccounts',
+    'Reports',
+    'Dashboard',
+    'Backups'
+  ]
 
   it.each(pages)('%sPage yükleniyor, boş ve hata durumlarını kullanır', (name) => {
     const src = read(`pages/${name}Page.tsx`)
@@ -62,7 +70,7 @@ describe('ana sayfalar: durumlar ve sayfalama', () => {
     expect(src).toMatch(/<ErrorState\b/)
   })
 
-  it.each(['Invoices', 'Customers', 'Products', 'CashAccounts'])(
+  it.each(['Invoices', 'Customers', 'Products', 'CashAccounts', 'Backups'])(
     '%sPage tabloyu sunucu tarafı sayfalamayla gösterir',
     (name) => {
       const src = read(`pages/${name}Page.tsx`)

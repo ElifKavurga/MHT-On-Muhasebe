@@ -29,7 +29,10 @@ import {
 } from '../schemas/account'
 import { auditLogListRequestSchema, auditLogListResponseSchema } from '../schemas/audit-log'
 import {
+  backupListRequestSchema,
+  backupListResponseSchema,
   backupLogRecordSchema,
+  backupStatusSchema,
   backupSaveToFolderRequestSchema,
   backupSaveToFolderResponseSchema
 } from '../schemas/backup'
@@ -280,6 +283,8 @@ export const ipcContract = {
   'dashboard:get-recent-activities': { request: z.undefined(), response: recentActivitiesSchema },
   /** Elle (MANUAL) yerel yedek; değişiklik olmasa da alınır. */
   'backup:create-now': { request: z.undefined(), response: backupLogRecordSchema },
+  'backup:list': { request: backupListRequestSchema, response: backupListResponseSchema },
+  'backup:get-status': { request: z.undefined(), response: backupStatusSchema },
   /** Yedeği kullanıcının seçtiği klasöre/USB'ye kopyalar ve doğrular. */
   'backup:save-to-folder': {
     request: backupSaveToFolderRequestSchema,

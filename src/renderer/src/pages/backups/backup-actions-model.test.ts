@@ -6,7 +6,7 @@ import {
   formatBytes,
   runBackupNow,
   runSaveToFolder
-} from './backup-now-model'
+} from './backup-actions-model'
 
 const record: BackupLogRecord = {
   id: 3,

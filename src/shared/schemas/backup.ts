@@ -16,6 +16,31 @@ export const backupLogRecordSchema = z.object({
   prunedAt: z.string().nullable()
 })
 
+export const BACKUP_PAGE_SIZE_OPTIONS = [25, 50, 100] as const
+
+export const backupListRequestSchema = z
+  .object({
+    target: z.enum([...Object.values(BackupTarget), 'all']).default('all'),
+    page: z.number().int().min(1).default(1),
+    pageSize: z.union(BACKUP_PAGE_SIZE_OPTIONS.map((n) => z.literal(n))).default(50)
+  })
+  .strict()
+
+export const backupListResponseSchema = z.object({
+  items: z.array(backupLogRecordSchema),
+  total: z.number().int().nonnegative()
+})
+
+/** Yedekleme sayfasının üstündeki durum özeti. */
+export const backupStatusSchema = z.object({
+  /** Yedek zamanlayıcısı çalışıyor mu (açılışta kurulamadıysa false). */
+  available: z.boolean(),
+  /** En son başarılı yerel yedek. */
+  lastLocalOk: backupLogRecordSchema.nullable(),
+  /** En son yerel yedek denemesi başarısızsa o kayıt (sonrasında başarılı yedek yoksa). */
+  lastLocalFailure: backupLogRecordSchema.nullable()
+})
+
 /** `backupId` verilmezse yeni elle yedek alınıp kaydedilir. */
 export const backupSaveToFolderRequestSchema = z
   .object({ backupId: z.number().int().positive().optional() })

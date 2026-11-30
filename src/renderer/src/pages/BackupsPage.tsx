@@ -1,0 +1,363 @@
+import {
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  DeleteOutlined,
+  ReloadOutlined
+} from '@ant-design/icons'
+import { Alert, Button, Select, Space, Table, Tag, Tooltip, Typography, message } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import { useCallback, useEffect, useState } from 'react'
+import { AppTableCard } from '@renderer/components/AppTableCard'
+import { TableSurface } from '@renderer/components/TableSurface'
+import { EmptyState } from '@renderer/components/common/EmptyState'
+import { ErrorState } from '@renderer/components/common/ErrorState'
+import { LoadingState } from '@renderer/components/common/LoadingState'
+import { tableScroll } from '@renderer/utils/table'
+import type { BackupLogRecord } from '@shared/constants/backup'
+import { formatDateTime } from '@shared/utils/date'
+import {
+  BACKUP_NOW_HELP,
+  SAVE_TO_FOLDER_HELP,
+  formatBytes,
+  runBackupNow,
+  runSaveToFolder
+} from './backups/backup-actions-model'
+import {
+  type BackupListFilters,
+  INITIAL_FILTERS,
+  KIND_LABELS,
+  type ListState,
+  PAGE_SIZE_OPTIONS,
+  ROW_STATUS_TEXT,
+  type StatusState,
+  TARGET_FILTER_OPTIONS,
+  TARGET_LABELS,
+  canSaveToFolder,
+  failureLabel,
+  loadBackupStatus,
+  loadBackups,
+  rowStatus,
+  shortSha,
+  summarizeStatus
+} from './backups/backups-list-model'
+
+/** Çalışan işlem: yeni yedek, klasöre kaydetme (yeni) veya listedeki bir yedeğin kaydı. */
+type Running = { kind: 'now' } | { kind: 'folder'; backupId?: number } | null
+
+function StatusCell({ record }: { record: BackupLogRecord }): React.JSX.Element {
+  const status = rowStatus(record)
+  if (status === 'ok') {
+    return (
+      <Tag color="success" icon={<CheckCircleOutlined />}>
+        {ROW_STATUS_TEXT.ok}
+      </Tag>
+    )
+  }
+  if (status === 'pruned') {
+    return (
+      <Tooltip title="Saklama kuralıyla dosyası silindi">
+        <Tag icon={<DeleteOutlined />}>{ROW_STATUS_TEXT.pruned}</Tag>
+      </Tooltip>
+    )
+  }
+  // Neden etiketin altında düz metin olarak yazılır; dar sütunda satıra bölünebilir.
+  return (
+    <div>
+      <Tag color="error" icon={<CloseCircleOutlined />}>
+        {ROW_STATUS_TEXT.failed}
+      </Tag>
+      <div>
+        <Typography.Text type="danger" style={{ fontSize: 12 }}>
+          {failureLabel(record.errorCode)}
+        </Typography.Text>
+      </div>
+    </div>
+  )
+}
+
+/** Yedekleme sayfası (tablo stili): durum özeti, elle yedek, klasöre kaydetme ve yedek geçmişi. */
+export function BackupsPage(): React.JSX.Element {
+  const [filters, setFilters] = useState<BackupListFilters>(INITIAL_FILTERS)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [loaded, setLoaded] = useState<{ key: string; state: ListState } | null>(null)
+  const [status, setStatus] = useState<{ key: number; state: StatusState } | null>(null)
+  const [running, setRunning] = useState<Running>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [messageApi, messageHolder] = message.useMessage()
+
+  const requestKey = JSON.stringify([filters, reloadKey])
+  const listState: ListState = loaded?.key === requestKey ? loaded.state : { status: 'loading' }
+  const statusState: StatusState = status?.key === reloadKey ? status.state : { status: 'loading' }
+
+  useEffect(() => {
+    let cancelled = false
+    void loadBackups(window.api.backup, filters).then((next) => {
+      if (!cancelled) setLoaded({ key: requestKey, state: next })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [filters, requestKey])
+
+  useEffect(() => {
+    let cancelled = false
+    void loadBackupStatus(window.api.backup).then((next) => {
+      if (!cancelled) setStatus({ key: reloadKey, state: next })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [reloadKey])
+
+  const reload = useCallback(() => {
+    setReloadKey((n) => n + 1)
+  }, [])
+
+  const backupNow = useCallback(async (): Promise<void> => {
+    setRunning({ kind: 'now' })
+    setActionError(null)
+    const result = await runBackupNow(window.api.backup)
+    setRunning(null)
+    if (result.ok) void messageApi.success(result.notice)
+    else setActionError(result.message)
+    reload()
+  }, [messageApi, reload])
+
+  const saveToFolder = useCallback(
+    async (backupId?: number): Promise<void> => {
+      setRunning({ kind: 'folder', backupId })
+      setActionError(null)
+      const result = await runSaveToFolder(window.api.backup, backupId)
+      setRunning(null)
+      if (!result.ok) setActionError(result.message)
+      else if (result.notice) void messageApi.success(result.notice)
+      reload()
+    },
+    [messageApi, reload]
+  )
+
+  const busy = running !== null
+
+  const columns: ColumnsType<BackupLogRecord> = [
+    {
+      title: 'Tarih',
+      dataIndex: 'createdAt',
+      width: 125,
+      render: (v: string) => formatDateTime(v)
+    },
+    {
+      title: 'Tür',
+      dataIndex: 'kind',
+      width: 95,
+      render: (k: BackupLogRecord['kind']) => KIND_LABELS[k]
+    },
+    {
+      title: 'Hedef',
+      dataIndex: 'target',
+      width: 100,
+      render: (t: BackupLogRecord['target']) => TARGET_LABELS[t]
+    },
+    {
+      title: 'Durum',
+      key: 'status',
+      width: 140,
+      render: (_: unknown, record) => <StatusCell record={record} />
+    },
+    {
+      title: 'Dosya',
+      dataIndex: 'fileName',
+      width: 200,
+      ellipsis: true,
+      render: (v: string | null) => v ?? '—'
+    },
+    {
+      title: 'Boyut',
+      dataIndex: 'sizeBytes',
+      width: 80,
+      align: 'right',
+      render: (v: number | null) => (v === null ? '—' : formatBytes(v))
+    },
+    {
+      title: 'Sağlama toplamı',
+      dataIndex: 'sha256',
+      width: 120,
+      render: (v: string | null) =>
+        v ? (
+          <Tooltip title={v}>
+            <Typography.Text code>{shortSha(v)}</Typography.Text>
+          </Tooltip>
+        ) : (
+          '—'
+        )
+    },
+    {
+      title: 'İşlemler',
+      key: 'actions',
+      width: 115,
+      render: (_: unknown, record) =>
+        canSaveToFolder(record) ? (
+          <Button
+            size="small"
+            type="link"
+            disabled={busy}
+            loading={running?.kind === 'folder' && running.backupId === record.id}
+            onClick={() => {
+              void saveToFolder(record.id)
+            }}
+          >
+            Klasöre kaydet
+          </Button>
+        ) : null
+    }
+  ]
+
+  let statusBlock: React.JSX.Element
+  switch (statusState.status) {
+    case 'loading':
+      statusBlock = <LoadingState message="Yedek durumu yükleniyor" />
+      break
+    case 'error':
+      statusBlock = <ErrorState message={statusState.message} onRetry={reload} />
+      break
+    case 'ready': {
+      const summary = summarizeStatus(statusState.data, new Date(), formatDateTime)
+      statusBlock = (
+        <Alert
+          type={summary.tone}
+          showIcon
+          title={summary.title}
+          description={summary.detail ?? undefined}
+        />
+      )
+      break
+    }
+  }
+
+  const toolbar = (
+    <div className="mht-list-toolbar">
+      <Button
+        type="primary"
+        loading={running?.kind === 'now'}
+        disabled={busy && running.kind !== 'now'}
+        onClick={() => {
+          void backupNow()
+        }}
+      >
+        {running?.kind === 'now' ? 'Yedek alınıyor' : 'Şimdi yedekle'}
+      </Button>
+      <Tooltip title={SAVE_TO_FOLDER_HELP}>
+        <Button
+          loading={running?.kind === 'folder' && running.backupId === undefined}
+          disabled={busy && !(running.kind === 'folder' && running.backupId === undefined)}
+          onClick={() => {
+            void saveToFolder()
+          }}
+        >
+          Yeni yedeği klasöre / USB’ye kaydet
+        </Button>
+      </Tooltip>
+      <div style={{ flex: 1 }} />
+      <Select
+        aria-label="Yedek hedefi"
+        value={filters.target}
+        options={TARGET_FILTER_OPTIONS.map((o) => ({ ...o }))}
+        onChange={(target) => {
+          setFilters((c) => ({ ...c, target, page: 1 }))
+        }}
+        style={{ width: 160 }}
+      />
+      <Tooltip title="Yenile">
+        <Button aria-label="Listeyi yenile" icon={<ReloadOutlined />} onClick={reload} />
+      </Tooltip>
+    </div>
+  )
+
+  let body: React.JSX.Element
+  switch (listState.status) {
+    case 'loading':
+      body = <LoadingState message="Yedekler yükleniyor" />
+      break
+    case 'error':
+      body = (
+        <div style={{ padding: 12 }}>
+          <ErrorState
+            message={listState.message}
+            hint="Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın."
+            onRetry={reload}
+          />
+        </div>
+      )
+      break
+    case 'empty':
+      body = listState.hasFilters ? (
+        <EmptyState
+          title="Bu hedefte yedek kaydı yok"
+          description="Hedef süzgecini değiştirin"
+          action={
+            <Button
+              onClick={() => {
+                setFilters(INITIAL_FILTERS)
+              }}
+            >
+              Süzgeci temizle
+            </Button>
+          }
+        />
+      ) : (
+        <EmptyState
+          title="Henüz yedek alınmadı"
+          description="Otomatik ve elle alınan yedekler burada listelenir"
+        />
+      )
+      break
+    case 'ready':
+      body = (
+        <Table<BackupLogRecord>
+          size="small"
+          rowKey="id"
+          scroll={tableScroll(columns)}
+          columns={columns}
+          dataSource={listState.items}
+          pagination={{
+            current: filters.page,
+            pageSize: filters.pageSize,
+            total: listState.total,
+            showSizeChanger: true,
+            pageSizeOptions: [...PAGE_SIZE_OPTIONS],
+            showTotal: (total) => `Toplam ${String(total)} kayıt`
+          }}
+          onChange={(pagination) => {
+            const size = pagination.pageSize
+            setFilters((c) => ({
+              ...c,
+              page: pagination.current ?? 1,
+              pageSize: size === 25 || size === 50 || size === 100 ? size : c.pageSize
+            }))
+          }}
+        />
+      )
+      break
+  }
+
+  return (
+    <TableSurface>
+      {messageHolder}
+      <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+        <Typography.Title level={4} style={{ margin: 0 }}>
+          Yedekleme
+        </Typography.Title>
+        {statusBlock}
+        <AppTableCard>
+          {toolbar}
+          {actionError ? (
+            <div style={{ padding: '0 12px 12px' }}>
+              <ErrorState message={actionError} />
+            </div>
+          ) : null}
+          {body}
+        </AppTableCard>
+        <Typography.Text type="secondary">{BACKUP_NOW_HELP}</Typography.Text>
+      </Space>
+    </TableSurface>
+  )
+}

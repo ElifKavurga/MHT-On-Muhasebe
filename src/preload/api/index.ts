@@ -129,6 +129,8 @@ export const api: Api = Object.freeze({
     resetAndSeed: () => invoke('demo:reset-and-seed')
   }),
   backup: Object.freeze({
+    list: (request: IpcRequest<'backup:list'>) => invoke('backup:list', request),
+    getStatus: () => invoke('backup:get-status'),
     createNow: () => invoke('backup:create-now'),
     saveToFolder: (request: IpcRequest<'backup:save-to-folder'>) =>
       invoke('backup:save-to-folder', request)

@@ -76,15 +76,36 @@ export class BackupLogRepository {
     return row ? toRecord(row) : null
   }
 
-  /** En yeni kayıt önce. */
-  list(page: number, pageSize: number): { items: BackupLogRecord[]; total: number } {
-    const total = (this.db.prepare('SELECT COUNT(*) AS n FROM BackupLog').get() as { n: number }).n
+  /** En yeni kayıt önce; `target` verilirse yalnızca o hedef. */
+  list(
+    page: number,
+    pageSize: number,
+    target?: BackupTarget
+  ): { items: BackupLogRecord[]; total: number } {
+    const where = target ? 'WHERE target = @target' : ''
+    const params = { target: target ?? null, limit: pageSize, offset: (page - 1) * pageSize }
+    const total = (
+      this.db.prepare(`SELECT COUNT(*) AS n FROM BackupLog ${where}`).get(params) as { n: number }
+    ).n
     const rows = this.db
       .prepare(
-        `SELECT ${COLUMNS} FROM BackupLog ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`
+        `SELECT ${COLUMNS} FROM BackupLog ${where}
+         ORDER BY created_at DESC, id DESC LIMIT @limit OFFSET @offset`
       )
-      .all(pageSize, (page - 1) * pageSize) as Row[]
+      .all(params) as Row[]
     return { items: rows.map(toRecord), total }
+  }
+
+  /** Hedefteki en yeni kayıt; `status` verilirse yalnızca o durumdaki. */
+  latest(target: BackupTarget, status?: BackupStatus): BackupLogRecord | null {
+    const row = this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM BackupLog
+         WHERE target = @target AND (@status IS NULL OR status = @status)
+         ORDER BY created_at DESC, id DESC LIMIT 1`
+      )
+      .get({ target, status: status ?? null }) as Row | undefined
+    return row ? toRecord(row) : null
   }
 
   /** Dosyası hâlâ duran (silinmemiş) başarılı yedekler; saklama kuralı bunlara uygulanır. */

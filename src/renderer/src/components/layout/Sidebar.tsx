@@ -1,6 +1,7 @@
 import {
   BankOutlined,
   BarChartOutlined,
+  CloudUploadOutlined,
   DashboardOutlined,
   FileTextOutlined,
   InboxOutlined,
@@ -22,6 +23,7 @@ const ICONS: Record<NavKey, ReactNode> = {
   'kasa-banka': <BankOutlined />,
   'cek-senet': <WalletOutlined />,
   raporlar: <BarChartOutlined />,
+  yedekleme: <CloudUploadOutlined />,
   ayarlar: <SettingOutlined />
 }
 

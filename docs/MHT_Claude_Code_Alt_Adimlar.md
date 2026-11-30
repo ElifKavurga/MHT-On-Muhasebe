@@ -197,7 +197,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 2.1 Saklama politikası (7 gün saatlik, 8 hafta haftalık) ve temizlik — `backup/retention.ts` (saf fonksiyon), her yedekten sonra yerel temizlik; MANUAL silinmez, PRE_RESTORE son 5; satır silinmez, `pruned_at` (migration 013); gün/hafta `backup.retention_days`/`backup.retention_weeks` ayarlarından (arayüzü henüz yok)
 - [x] 2.2 "Şimdi yedekle" düğmesi — `backup:create-now` (Zod, oturum, denetim kaydı `BACKUP_MANUAL_CREATE`), zamanlayıcı kilidiyle MANUAL yedek; düğme geçici olarak Ayarlar > Yedekleme sekmesinde
 - [x] 2.3 USB/klasöre yedek kaydetme — `backup:save-to-folder` (seçilen yedek veya yeni elle yedek), klasör penceresi main süreçte; kopya SHA-256 ile doğrulanır, BackupLog'a FOLDER satırı (yol yazılmaz). Düğme geçici olarak Ayarlar > Yedekleme'de. Windows klasör penceresinin kendisi otomatik testte taklit edildi
-- [ ] 2.4 Yedekleme sayfası iskeleti (liste, durum)
+- [x] 2.4 Yedekleme sayfası iskeleti (liste, durum) — menüde "Yedekleme" (`BackupsPage`): durum özeti (son yerel yedek, son hata, zamanlayıcı çalışmıyor), "Şimdi yedekle", "Yeni yedeği klasöre/USB'ye kaydet", satırdan "Klasöre kaydet"; `backup:list` (hedef süzgeci, sunucu tarafı sayfalama 25/50/100) ve `backup:get-status`; yükleniyor/boş/hata durumları. Ayarlar'daki geçici sekme kaldırıldı. Yeni kısayol eklenmedi
 
 ### S5-A3 Geri yükleme
 - [ ] 3.1 Yedek listesi ve seçim

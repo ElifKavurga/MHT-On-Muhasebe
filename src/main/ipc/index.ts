@@ -24,6 +24,7 @@ import { StockMovementService } from '../services/stock-movement-service'
 import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
 import { ManualBackupService } from '../services/manual-backup-service'
+import { BackupQueryService } from '../services/backup-query-service'
 import { type ChooseFolder, FolderBackupService } from '../services/folder-backup-service'
 import type { BackupService } from '../services/backup-service'
 import type { BackupScheduler } from '../backup/backup-scheduler'
@@ -72,6 +73,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     deps.backupScheduler,
     getLogger('backup')
   )
+  const backupQueries = new BackupQueryService(db, session, deps.backupScheduler !== null)
   const folderBackup = new FolderBackupService(
     db,
     session,
@@ -162,6 +164,8 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
   handleIpc('dashboard:get-summary', () => dashboard.getSummaryStats())
   handleIpc('dashboard:get-recent-activities', () => dashboard.getRecentActivities())
+  handleIpc('backup:list', (request) => backupQueries.list(request))
+  handleIpc('backup:get-status', () => backupQueries.getStatus())
   handleIpc('backup:create-now', () => manualBackup.createNow())
   handleIpc('backup:save-to-folder', (request) => folderBackup.saveToFolder(request))
 }
