@@ -188,7 +188,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S5-A1 Yerel yedek motoru
 - [x] 1.1 `VACUUM INTO` ile anlık görüntü; sıkıştırma ve SHA-256 — `src/main/backup/backup-engine.ts` (gzip, `.db.gz` özeti, `Yedekler` klasörü); henüz zamanlayıcıya/arayüze bağlı değil
-- [ ] 1.2 `BackupLog` migration ve kayıt
+- [x] 1.2 `BackupLog` migration ve kayıt — `012_backup_log.sql`, `BackupLogRepository`, `BackupService.createLocalBackup` (başarılı/başarısız her deneme kaydedilir; klasör ve Drive kopyaları ayrı satır)
 - [ ] 1.3 Saatlik zamanlayıcı, "veri değişti mi" kontrolü
 - [ ] 1.4 Kapanışta yedek
 - [ ] 1.5 Testler (açılabilir ve doğrulanabilir yedek)

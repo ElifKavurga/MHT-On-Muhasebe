@@ -12,6 +12,7 @@ import {
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { createGzip } from 'node:zlib'
+import { BackupFailureReason } from '@shared/constants/backup'
 import { AppErrorCode } from '@shared/constants/error-codes'
 import { AppError } from '../errors/app-error'
 import { type Logger, noopLogger } from '../logging/file-logger'
@@ -67,22 +68,33 @@ export async function sha256File(path: string): Promise<string> {
   return hash.digest('hex')
 }
 
-function toBackupError(err: unknown): AppError {
+/** Yedek alınamadığında fırlatılır; `reason` BackupLog'a yazılacak genel neden kodudur. */
+export class BackupFailedError extends AppError {
+  readonly reason: BackupFailureReason
+
+  constructor(reason: BackupFailureReason, message: string) {
+    super(AppErrorCode.BACKUP_FAILED, message)
+    this.name = 'BackupFailedError'
+    this.reason = reason
+  }
+}
+
+function toBackupError(err: unknown): BackupFailedError {
   const code =
     typeof err === 'object' && err !== null ? (err as { code?: unknown }).code : undefined
   if (code === 'ENOSPC' || code === 'SQLITE_FULL') {
-    return new AppError(
-      AppErrorCode.BACKUP_FAILED,
+    return new BackupFailedError(
+      BackupFailureReason.DISK_FULL,
       'Yedek alınamadı: diskte yer yok. Yer açıp tekrar deneyin.'
     )
   }
   if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS' || code === 'SQLITE_CANTOPEN') {
-    return new AppError(
-      AppErrorCode.BACKUP_FAILED,
+    return new BackupFailedError(
+      BackupFailureReason.NO_ACCESS,
       'Yedek alınamadı: yedek klasörüne yazılamıyor. Klasör izinlerini kontrol edip tekrar deneyin.'
     )
   }
-  return new AppError(AppErrorCode.BACKUP_FAILED, 'Yedek alınamadı. Tekrar deneyin.')
+  return new BackupFailedError(BackupFailureReason.UNKNOWN, 'Yedek alınamadı. Tekrar deneyin.')
 }
 
 /**
