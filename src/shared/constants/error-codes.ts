@@ -10,6 +10,8 @@ export const AppErrorCode = {
   ALREADY_EXISTS: 'ALREADY_EXISTS',
   /** İş kuralı işlemi engelliyor (ör. kapalı dönemde kayıt, yetersiz stok). */
   BUSINESS_RULE: 'BUSINESS_RULE',
+  /** Yedek dosyası oluşturulamadı (ör. disk dolu, klasöre yazılamıyor). */
+  BACKUP_FAILED: 'BACKUP_FAILED',
   /** Beklenmeyen hata; ayrıntı arayüze verilmez. */
   INTERNAL_ERROR: 'INTERNAL_ERROR'
 } as const

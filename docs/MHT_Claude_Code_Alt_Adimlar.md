@@ -187,7 +187,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ## Sprint 5 — Yedekleme ve kurtarma sayfası
 
 ### S5-A1 Yerel yedek motoru
-- [ ] 1.1 `VACUUM INTO` ile anlık görüntü; sıkıştırma ve SHA-256
+- [x] 1.1 `VACUUM INTO` ile anlık görüntü; sıkıştırma ve SHA-256 — `src/main/backup/backup-engine.ts` (gzip, `.db.gz` özeti, `Yedekler` klasörü); henüz zamanlayıcıya/arayüze bağlı değil
 - [ ] 1.2 `BackupLog` migration ve kayıt
 - [ ] 1.3 Saatlik zamanlayıcı, "veri değişti mi" kontrolü
 - [ ] 1.4 Kapanışta yedek
@@ -195,22 +195,22 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S5-A2 Saklama ve elle yedek
 - [ ] 2.1 Saklama politikası (7 gün saatlik, 8 hafta haftalık) ve temizlik
-- [x] 2.2 "Şimdi yedekle" düğmesi
-- [x] 2.3 USB/klasöre yedek kaydetme
-- [x] 2.4 Yedekleme sayfası iskeleti (liste, durum)
+- [ ] 2.2 "Şimdi yedekle" düğmesi
+- [ ] 2.3 USB/klasöre yedek kaydetme
+- [ ] 2.4 Yedekleme sayfası iskeleti (liste, durum)
 
 ### S5-A3 Geri yükleme
-- [x] 3.1 Yedek listesi ve seçim
+- [ ] 3.1 Yedek listesi ve seçim
 - [ ] 3.2 Bütünlük kontrolü (sağlama toplamı + SQLite integrity_check)
-- [x] 3.3 Mevcut veriyi otomatik yedekleme, değiştirme, yeniden başlatma
-- [x] 3.4 Geri yükleme testleri (bozuk yedek reddedilir)
+- [ ] 3.3 Mevcut veriyi otomatik yedekleme, değiştirme, yeniden başlatma
+- [ ] 3.4 Geri yükleme testleri (bozuk yedek reddedilir)
 
 ### S5-A4 Google bağlantısı
 - [ ] 4.1 Google Cloud projesi, OAuth Desktop istemcisi, drive.file kapsamı (hesap sahipliği notu)
-- [x] 4.2 Loopback + PKCE giriş akışı
+- [ ] 4.2 Loopback + PKCE giriş akışı
 - [ ] 4.3 Belirteçlerin safeStorage ile saklanması, yenileme
-- [x] 4.4 Bağlantı durumu ve bağlantıyı kesme ekranı
-- [x] 4.5 OAuth ekranını Production moda alma ve test
+- [ ] 4.4 Bağlantı durumu ve bağlantıyı kesme ekranı
+- [ ] 4.5 OAuth ekranını Production moda alma ve test
 
 ### S5-A5 Drive yükleme
 - [ ] 5.1 "MHT Yedekleri" klasörü oluşturma/bulma
