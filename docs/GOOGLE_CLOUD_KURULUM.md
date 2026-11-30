@@ -22,11 +22,13 @@ Google bağlantısı **isteğe bağlıdır**. İstemci kimliği tanımlanmamış
 | Proje | `MHT On Muhasebe` (proje kimliği `mht-on-muhasebe`) |
 | Proje sahibi | Geliştiricinin Google hesabı; teslimde işletme sahibine devredilecek (S8-A5.4) |
 | Drive API | Etkin |
-| İzin ekranı | External, uygulama adı "MHT Ön Muhasebe", yayın durumu **Testing** |
+| İzin ekranı | External, uygulama adı "MHT Ön Muhasebe", yayın durumu **In production** (30.11.2026) |
 | Kapsam | Yalnızca `drive.file` (hassas olmayan kapsamlar listesinde) |
 | OAuth istemcisi | Desktop app, "MHT Ön Muhasebe masaüstü"; kimlik geliştirme bilgisayarındaki `.env` dosyasında |
 | Client secret | Kullanılıyor (karar B, aşağıya bak); geliştirme bilgisayarındaki `.env`'de, depoda yok |
-| Test kullanıcısı | Geliştiricinin hesabı (1 kişi) |
+| Ana sayfa / gizlilik | `https://github.com/ElifKavurga/MHT-On-Muhasebe` ve `docs/GIZLILIK_POLITIKASI.md`; yetkili alan adı `github.com` |
+| Doğrulama | Gerekmiyor (yalnızca hassas olmayan kapsam); marka (ad/logo) doğrulanmadı, izin ekranında ad yerine alan adı görünür |
+| Test kullanıcısı | Geliştiricinin hesabı (Production'da artık gerekmiyor) |
 | Faturalandırma | Yok (gerekmiyor; ücretsiz deneme başlatılmadı) |
 
 ## Hesap sahipliği
@@ -86,7 +88,36 @@ Yönlendirme adresi (redirect URI) girmek gerekmez: Desktop istemcilerde `http:/
 Proje ilk açıldığında yayın durumu **Testing**'dir. Bu durumda yalnızca **Audience → Test users** listesine eklenen hesaplar giriş yapabilir ve yenileme belirteci **7 gün** sonra geçersiz olur.
 
 - Geliştirme sırasında: işletme sahibinin ve geliştiricinin Google hesaplarını test kullanıcısı olarak ekle.
-- Gerçek kullanım için: **Production**'a alınmalıdır. Bu adım S5-A4.5'te bu belgeye eklenecek.
+- Gerçek kullanım için: **Production**'a alınmalıdır (aşağıdaki 7. adım).
+
+### 7. Production'a alma (S5-A4.5)
+
+Testing durumunda yalnızca test kullanıcıları bağlanabilir ve bağlantı 7 günde düşer. İşletmede kullanım için uygulama Production'a alınır.
+
+1. **Branding** sayfasında "App domain" alanlarını doldur (Google, Production için bunları istiyor; doldurulmadan **Publish app** pasif kalır):
+   - Application home page: `https://github.com/ElifKavurga/MHT-On-Muhasebe`
+   - Application privacy policy link: `https://github.com/ElifKavurga/MHT-On-Muhasebe/blob/main/docs/GIZLILIK_POLITIKASI.md`
+   - Authorized domains: `github.com`
+   - **Save** ("Branding changes saved!" görünmeli). Not: alanlara klavyeyle yazılmalı; değer yapıştırıldıktan sonra Save etkin değilse alana bir karakter yazıp silmek yeterlidir.
+   - Depo **public** olmalıdır; gizlilik politikası herkesçe açılabilmelidir.
+2. **Audience → Publish app → Confirm.** Google'ın onay penceresi: doğrulama yalnızca 10'dan fazla alan adı, logo veya hassas/kısıtlı kapsam varsa gerekir. Bizde hiçbiri yok.
+3. Durum **In production** olur. **Verification Center**: "Verification is not required since your app is not requesting any sensitive or restricted scopes."
+4. Logo yükleme: logo yüklenirse marka doğrulaması gerekir; yüklenmez. İzin ekranında uygulama adı yerine alan adı gösterilir.
+5. Google, ayarın yayılmasının "5 dakika ile birkaç saat" sürebileceğini söyler. Yayından hemen sonra giriş denemesinde Google'ın kendi sayfasında **"500. Bu bir hata"** görüldü; birkaç dakika bekleyip yeniden denenir.
+
+### Elle test listesi (Production)
+
+| # | Adım | Beklenen |
+|---|---|---|
+| 1 | Yedekleme → Google Drive → **Google hesabını bağla**, tarayıcıda hesabı seç | "Google bu uygulamayı doğrulamadı" uyarısı **çıkmaz** (hassas olmayan kapsam); Drive izni sorulur |
+| 2 | İzni onayla | Uygulamada "Google Drive bağlı — Bağlantı tarihi: …" |
+| 3 | Uygulamayı kapatıp aç, giriş yap, Yedekleme sayfası | Google girişi istenmeden "Google Drive bağlı" |
+| 4 | Test kullanıcısı olmayan başka bir Google hesabıyla bağlan | Bağlanır (Production'da kullanıcı listesi sınırı yok) |
+| 5 | **Bağlantıyı kes → Bağlantıyı kes** | "Google bağlantısı kesildi"; Google hesabı → Güvenlik → Üçüncü taraf erişimi listesinde uygulama kalmaz |
+| 6 | Wi-Fi kapalıyken uygulamayı aç, tüm sayfaları gez | Uygulama tam çalışır; Google bölümü durumu gösterir, hata vermez |
+| 7 | Wi-Fi kapalıyken bağlıysa **Bağlantıyı kes** | Bu bilgisayardan kaldırılır; "Google'a ulaşılamadığı için izin hesabınızda duruyor olabilir" bildirimi |
+
+Test sonucu: aşağıdaki "Test sonucu" bölümüne tarihle yazılır.
 
 ## Client secret kararı
 
@@ -129,6 +160,12 @@ Değer **derleme zamanında** bir ortam değişkeninden okunur ve paketlenen uyg
 - Değişken boşsa veya biçimi `<sayı>-<kod>.apps.googleusercontent.com` değilse Google özellikleri kapalı kabul edilir ve uygulama normal çalışır (`src/main/google/google-config.ts`). Açılışta günlüğe yalnızca durum yazılır, kimliğin kendisi yazılmaz. Yedekleme sayfasındaki "Google bağlantısı bu kurulumda kapalı" metni S5-A4.4'te gelecek.
 - Google kütüphanesi olarak `googleapis` yerine aynı ekibin resmî API başına paketi `@googleapis/drive` (ve `google-auth-library`) kullanılır: `googleapis` açılmış haliyle yaklaşık 246 MB, `@googleapis/drive` yaklaşık 2,5 MB.
 - `npm run dist` ile kurulum dosyası üretilirken `.env` dosyası aynı bilgisayarda bulunmalıdır.
+
+## Test sonucu
+
+**30.11.2026 (Testing):** Bağlan → kapat/aç (giriş istenmedi) → bağlantıyı kes adımları gerçek hesapla geçti (S5-A4.2–A4.4).
+
+**30.11.2026 (Production):** Uygulama Production'a alındı. Hemen ardından yapılan giriş denemesinde Google'ın onay sayfası "500. Bu bir hata" gösterdi (yayılım bekleniyor). Yeniden deneme sonucu buraya yazılacak.
 
 ## Sonraki adımlar
 
