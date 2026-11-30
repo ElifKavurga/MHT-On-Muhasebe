@@ -216,6 +216,29 @@ export class DriveClient {
     return (await res.json()) as DriveUploadedFile
   }
 
+  /**
+   * Klasördeki, çöpte olmayan ve bu uygulamanın görebildiği tüm dosyalar (sayfa sayfa okunur).
+   * `drive.file` kapsamında kullanıcının klasöre elle koyduğu dosyalar burada görünmez.
+   */
+  async listFolderFiles(folderId: string): Promise<DriveUploadedFile[]> {
+    const files: DriveUploadedFile[] = []
+    let pageToken: string | undefined
+    do {
+      const params = new URLSearchParams({
+        q: `${quoteQuery(folderId)} in parents and trashed=false`,
+        spaces: 'drive',
+        fields: `nextPageToken,files(${UPLOAD_FIELDS})`,
+        pageSize: '200'
+      })
+      if (pageToken) params.set('pageToken', pageToken)
+      const res = await this.request(`${DRIVE_API}/files?${params.toString()}`)
+      const body = (await res.json()) as { files?: DriveUploadedFile[]; nextPageToken?: string }
+      files.push(...(body.files ?? []))
+      pageToken = body.nextPageToken
+    } while (pageToken)
+    return files
+  }
+
   /** Dosyayı Drive çöp kutusuna taşır (kalıcı silmez). */
   async trashFile(id: string): Promise<void> {
     await this.request(`${DRIVE_API}/files/${encodeURIComponent(id)}?fields=id`, {

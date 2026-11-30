@@ -23,7 +23,7 @@ import { BackupLogRepository } from '../repositories/backup-log-repository'
 import { SettingRepository } from '../repositories/setting-repository'
 
 /** Uygulamanın ürettiği yedek dosyası adı; temizlik yalnızca bu kalıba uyan dosyaları siler. */
-const BACKUP_FILE_PATTERN = /^mht-\d{8}-\d{4}-[0-9A-Za-z.+-]+\.db\.gz$/
+export const BACKUP_FILE_PATTERN = /^mht-\d{8}-\d{4}-[0-9A-Za-z.+-]+\.db\.gz$/
 
 export interface BackupServiceOptions {
   backupDir: string

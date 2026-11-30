@@ -73,6 +73,11 @@ export interface DriveUploadDeps {
   bookkeeping?: <T>(fn: () => T) => T
   now?: () => Date
   log?: Logger
+  /**
+   * Yükleme turu bittiğinde (en az bir dosya gönderildiyse) Drive'daki eski yedekleri temizler
+   * (S5-A5.3). Hata fırlatmamalıdır; temizlik yüklemeyi engellemez.
+   */
+  retention?: { apply(): Promise<unknown> }
 }
 
 /**
@@ -185,12 +190,19 @@ export class DriveUploadService {
   }
 
   private async drain(): Promise<void> {
+    let uploaded = false
     while (!this.stopped && this.db.open && this.deps.isConnected()) {
       this.rerun = false
       const item = this.queue.nextDue(this.iso())
-      if (!item) return
+      if (!item) break
       const keepGoing = await this.uploadOne(item.id, item.backupLogId, item.attempts)
       if (!keepGoing) return
+      if (this.queue.getById(item.id)?.status === DriveUploadStatus.UPLOADED) uploaded = true
+    }
+    if (uploaded && !this.stopped && this.db.open && this.deps.retention) {
+      await this.deps.retention.apply().catch((err: unknown) => {
+        this.log.warn('Drive temizliği başarısız', { error: err })
+      })
     }
   }
 

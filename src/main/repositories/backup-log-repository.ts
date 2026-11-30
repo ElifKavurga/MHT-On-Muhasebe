@@ -153,6 +153,17 @@ export class BackupLogRepository {
     return rows.map(toRecord)
   }
 
+  /** Drive'dan temizlenen dosyanın DRIVE/OK satırlarını işaretler (dosya adı ve sağlama toplamıyla). */
+  markDrivePruned(fileName: string, sha256: string, prunedAt: string): void {
+    this.db
+      .prepare(
+        `UPDATE BackupLog SET pruned_at = ?
+         WHERE target = 'DRIVE' AND status = 'OK' AND file_name = ? AND sha256 = ?
+           AND pruned_at IS NULL`
+      )
+      .run(prunedAt, fileName, sha256)
+  }
+
   markPruned(id: number, prunedAt: string): void {
     this.db
       .prepare('UPDATE BackupLog SET pruned_at = ? WHERE id = ? AND pruned_at IS NULL')

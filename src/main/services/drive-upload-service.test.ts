@@ -75,7 +75,10 @@ function backupService(): BackupService {
   })
 }
 
-function uploader(scheduler?: BackupScheduler): DriveUploadService {
+function uploader(
+  scheduler?: BackupScheduler,
+  retention?: { apply(): Promise<unknown> }
+): DriveUploadService {
   const client = new DriveClient(auth, drive.fetch)
   const bookkeeping = scheduler
     ? <T>(fn: () => T): T => scheduler.excludeFromChanges(fn)
@@ -87,6 +90,7 @@ function uploader(scheduler?: BackupScheduler): DriveUploadService {
     appVersion: '0.1.0',
     isConnected: () => connected,
     bookkeeping,
+    retention,
     now: () => new Date(clock)
   })
 }
@@ -378,6 +382,34 @@ describe('DriveUploadService', () => {
     // Drive klasör kimliği ayarı, kuyruk ve DRIVE kaydı veri değişikliği sayılmaz.
     expect(scheduler.hasUnsavedChanges()).toBe(false)
     expect((await scheduler.run(BackupKind.HOURLY)).status).toBe('skipped')
+  })
+
+  it('yükleme turu bitince Drive temizliği bir kez çalışır; temizlik hatası yüklemeyi bozmaz', async () => {
+    const apply = vi.fn(() => Promise.reject(new Error('temizlik hatası')))
+    const s = uploader(undefined, { apply })
+    connected = false
+    const a = await localBackup()
+    const b = await localBackup()
+    queue().enqueue(a.id, new Date(clock).toISOString())
+    queue().enqueue(b.id, new Date(clock).toISOString())
+    connected = true
+    s.kick()
+    await s.whenIdle()
+    expect(apply).toHaveBeenCalledTimes(1)
+    expect(
+      queue()
+        .listAll()
+        .map((q) => q.status)
+    ).toEqual(['UPLOADED', 'UPLOADED'])
+  })
+
+  it('hiçbir dosya gönderilmediyse temizlik çalışmaz', async () => {
+    const apply = vi.fn(() => Promise.resolve())
+    const s = uploader(undefined, { apply })
+    drive.failNext = ['network']
+    s.enqueue(await localBackup())
+    await s.whenIdle()
+    expect(apply).not.toHaveBeenCalled()
   })
 
   it('özet sayıları döndürür', async () => {

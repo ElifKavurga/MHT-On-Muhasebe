@@ -30,6 +30,7 @@ import { GoogleAuthService } from '../services/google-auth-service'
 import { DriveClient } from '../google/drive-client'
 import { DriveFolderService } from '../services/drive-folder-service'
 import { DriveUploadService } from '../services/drive-upload-service'
+import { DriveRetentionService } from '../services/drive-retention-service'
 import type { GoogleConfig } from '../google/google-config'
 import type { GoogleTokenStore } from '../google/token-store'
 import { type ChooseFile, type DatabaseHandle, RestoreService } from '../services/restore-service'
@@ -103,9 +104,18 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     const driveLog = getLogger('drive')
     const client = new DriveClient(googleAuth)
     const bookkeeping = <T>(fn: () => T): T => scheduler.excludeFromChanges(fn)
+    const folders = new DriveFolderService(db, client, driveLog, bookkeeping)
+    const backupService = deps.backupService
     const uploads = new DriveUploadService(db, {
       client,
-      folders: new DriveFolderService(db, client, driveLog, bookkeeping),
+      folders,
+      retention: new DriveRetentionService(db, {
+        client,
+        folders,
+        policy: () => backupService.retentionPolicy(),
+        bookkeeping,
+        log: driveLog
+      }),
       backupDir: deps.backupService.backupDir,
       appVersion: deps.backupService.appVersion,
       isConnected: () => googleAuth.getState() === 'connected',

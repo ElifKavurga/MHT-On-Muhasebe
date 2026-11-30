@@ -91,8 +91,16 @@ export class FakeDrive {
         .filter((f) => (name === undefined ? true : f.name === name))
         .filter((f) => (folderOnly ? f.mimeType === FOLDER_MIME : true))
         .sort((a, b) => a.createdTime.localeCompare(b.createdTime))
+      // Sayfalama: pageSize kadar dosya, devamı için nextPageToken (başlangıç sırası).
+      const size = Number(u.searchParams.get('pageSize') ?? list.length) || list.length
+      const start = Number(u.searchParams.get('pageToken') ?? 0)
+      const page = list.slice(start, start + size)
+      const next = start + size < list.length ? String(start + size) : undefined
       return Promise.resolve(
-        Response.json({ files: list.map((f) => ({ ...pick(f), ...this.uploadInfo(f) })) })
+        Response.json({
+          files: page.map((f) => ({ ...pick(f), ...this.uploadInfo(f) })),
+          ...(next ? { nextPageToken: next } : {})
+        })
       )
     }
     if (method === 'POST' && path === '/files') {
@@ -119,7 +127,7 @@ export class FakeDrive {
     md5Checksum?: string
     appProperties?: Record<string, string>
   } {
-    if (!f.content) return {}
+    if (!f.content) return f.appProperties ? { appProperties: f.appProperties } : {}
     const md5 = createHash('md5').update(f.content).digest('hex')
     return {
       size: String(f.content.byteLength),
