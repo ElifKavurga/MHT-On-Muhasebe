@@ -12,6 +12,11 @@ export const HOURLY_INTERVAL_MS = 60 * 60 * 1000
 /** Başarılı bir yedekten sonra BackupLog'a eklenen tek satırın `total_changes()` artışı. */
 const LOG_INSERT_CHANGES = 1
 
+/** Kapanış yedeği için en fazla beklenecek süre; aşılırsa uygulama yedeksiz kapanır. */
+export const SHUTDOWN_TIMEOUT_MS = 20 * 1000
+
+export type ShutdownResult = 'created' | 'skipped' | 'failed' | 'timeout'
+
 export type BackupRunResult =
   { status: 'created'; record: BackupLogRecord } | { status: 'skipped' } | { status: 'busy' }
 
@@ -34,6 +39,9 @@ export class BackupScheduler {
   private running: Promise<BackupRunResult> | null = null
   private baseline = 0
   private pendingFromPreviousSession = false
+  private shutdownTask: Promise<ShutdownResult> | null = null
+  /** Kapanış yedeğinden sonra yeni yedek başlatılmaz (bağlantı kapanmak üzere). */
+  private closed = false
 
   constructor(
     private readonly db: Database.Database,
@@ -61,6 +69,55 @@ export class BackupScheduler {
     this.timer = null
   }
 
+  /**
+   * Kapanışta bir kez çağrılır: zamanlayıcıyı durdurur, süren yedeği bekler, veri değiştiyse
+   * SHUTDOWN yedeği alır. Yedeklenmemiş değişiklik kalmadıysa "temiz kapandı" işaretini yazar;
+   * yedek başarısız olur veya süre aşılırsa işaret yazılmaz, sonraki açılışta ilk kontrolde yedek alınır.
+   * Hiçbir durumda hata fırlatmaz; kapanış engellenmez. Tekrar çağrılırsa aynı sonucu döndürür.
+   */
+  shutdown(timeoutMs = SHUTDOWN_TIMEOUT_MS): Promise<ShutdownResult> {
+    this.shutdownTask ??= this.runShutdown(timeoutMs)
+    return this.shutdownTask
+  }
+
+  private async runShutdown(timeoutMs: number): Promise<ShutdownResult> {
+    this.stop()
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    const timedOut = new Promise<ShutdownResult>((resolve) => {
+      timeout = setTimeout(() => {
+        resolve('timeout')
+      }, timeoutMs)
+    })
+    const result = await Promise.race([this.backupForShutdown(), timedOut])
+    clearTimeout(timeout)
+    this.closed = true
+
+    if (result === 'timeout') {
+      this.log.warn('Kapanış yedeği süre sınırında bitmedi')
+    } else if (result !== 'failed' && !this.hasUnsavedChanges()) {
+      try {
+        this.settings.set(CLEAN_SHUTDOWN_KEY, '1')
+      } catch (err) {
+        this.log.error('Temiz kapanış işareti yazılamadı', { error: err })
+      }
+    }
+    return result
+  }
+
+  private async backupForShutdown(): Promise<ShutdownResult> {
+    try {
+      // Süren (saatlik veya elle) yedek bitene kadar bekle; ardından değişiklik kaldıysa kapanış yedeği al.
+      for (;;) {
+        if (this.running) await this.running.catch(() => undefined)
+        if (this.closed) return 'timeout'
+        const result = await this.run(BackupKind.SHUTDOWN)
+        if (result.status !== 'busy') return result.status
+      }
+    } catch {
+      return 'failed'
+    }
+  }
+
   /** Son başarılı yedekten (veya açılıştan) sonra yedeklenmemiş değişiklik var mı. */
   hasUnsavedChanges(): boolean {
     return this.pendingFromPreviousSession || this.totalChanges() !== this.baseline
@@ -71,7 +128,7 @@ export class BackupScheduler {
    * başlatmaz ('busy'). Yedek hatası çağırana iletilir; değişiklik bekliyor olarak kalır.
    */
   async run(kind: BackupKind, options: { force?: boolean } = {}): Promise<BackupRunResult> {
-    if (this.running) return { status: 'busy' }
+    if (this.running || this.closed) return { status: 'busy' }
     if (!options.force && !this.hasUnsavedChanges()) return { status: 'skipped' }
     const task = this.execute(kind)
     this.running = task

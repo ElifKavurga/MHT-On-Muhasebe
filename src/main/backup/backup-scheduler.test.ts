@@ -211,6 +211,82 @@ describe('BackupScheduler zamanlayıcı', () => {
   })
 })
 
+describe('BackupScheduler kapanış', () => {
+  const marker = (): string | null => new SettingRepository(db).get(CLEAN_SHUTDOWN_KEY)
+
+  it('veri değiştiyse SHUTDOWN yedeği alır ve temiz kapanış işaretini yazar', async () => {
+    markCleanShutdown()
+    const scheduler = startScheduler()
+    writeSomething()
+    expect(await scheduler.shutdown()).toBe('created')
+    expect(marker()).toBe('1')
+    const { items } = service().list()
+    expect(items[0]).toMatchObject({ kind: 'SHUTDOWN', status: 'OK' })
+  })
+
+  it('değişiklik yoksa yedek almaz, yine de temiz kapanış işaretini yazar', async () => {
+    markCleanShutdown()
+    const scheduler = startScheduler()
+    expect(await scheduler.shutdown()).toBe('skipped')
+    expect(marker()).toBe('1')
+    expect(existsBackups()).toBe(0)
+  })
+
+  it('yedek başarısızsa hata fırlatmaz, işareti yazmaz; sonraki açılışta yedek bekliyor görünür', async () => {
+    markCleanShutdown()
+    const blocked = join(dir, 'dosya-olan-yol')
+    writeFileSync(blocked, 'klasör değil')
+    const scheduler = startScheduler(service(blocked))
+    writeSomething()
+    expect(await scheduler.shutdown()).toBe('failed')
+    expect(marker()).toBe('0')
+
+    const next = startScheduler()
+    next.stop()
+    expect(next.hasUnsavedChanges()).toBe(true)
+  })
+
+  it('süre aşılırsa beklemeden döner ve işareti yazmaz', async () => {
+    markCleanShutdown()
+    const backups = {
+      createLocalBackup: () => new Promise<BackupLogRecord>(() => undefined)
+    } as unknown as BackupService
+    const scheduler = startScheduler(backups)
+    writeSomething()
+    expect(await scheduler.shutdown(20)).toBe('timeout')
+    expect(marker()).toBe('0')
+  })
+
+  it('süren saatlik yedeği bekler, sonra kalan değişiklik için kapanış yedeği alır', async () => {
+    markCleanShutdown()
+    const scheduler = startScheduler()
+    writeSomething()
+    const hourly = scheduler.run('HOURLY')
+    writeSomething('saatlik sırasında')
+    const result = await scheduler.shutdown()
+    expect((await hourly).status).toBe('created')
+    expect(result).toBe('created')
+    expect(
+      service()
+        .list()
+        .items.map((r) => r.kind)
+    ).toEqual(['SHUTDOWN', 'HOURLY'])
+    expect(marker()).toBe('1')
+  })
+
+  it('kapanıştan sonra zamanlayıcı ve yeni yedek çalışmaz; ikinci çağrı aynı sonucu verir', async () => {
+    markCleanShutdown()
+    const scheduler = startScheduler()
+    writeSomething()
+    const first = scheduler.shutdown()
+    expect(scheduler.shutdown()).toBe(first)
+    await first
+    writeSomething('kapanıştan sonra')
+    expect(await scheduler.run('MANUAL', { force: true })).toEqual({ status: 'busy' })
+    expect(existsBackups()).toBe(1)
+  })
+})
+
 function existsBackups(): number {
   try {
     return readdirSync(backupDir).filter((f) => f.endsWith('.db.gz')).length

@@ -5,6 +5,7 @@ import {
   createWriteStream,
   existsSync,
   mkdirSync,
+  readdirSync,
   renameSync,
   rmSync,
   statSync
@@ -59,6 +60,23 @@ function uniqueFileName(dir: string, baseName: string): string {
     fileName = `${baseName}-${n}.db.gz`
   }
   return fileName
+}
+
+const STALE_TEMP_PATTERN = /^(?:\.snapshot-[0-9a-f]+\.db|mht-.+\.db\.gz\.partial)$/
+
+/**
+ * Yarıda kalmış yedekten (zorla kapanma, kapanış süresi aşımı) kalan geçici dosyaları siler.
+ * Yalnızca bu modülün ürettiği adlara dokunur; tamamlanmış `.db.gz` dosyaları silinmez.
+ */
+export function removeStaleTempFiles(backupDir: string): number {
+  if (!existsSync(backupDir)) return 0
+  let removed = 0
+  for (const name of readdirSync(backupDir)) {
+    if (!STALE_TEMP_PATTERN.test(name)) continue
+    rmSync(join(backupDir, name), { force: true })
+    removed++
+  }
+  return removed
 }
 
 /** Dosyanın SHA-256 özetini akışla hesaplar (büyük dosyayı belleğe almaz). */

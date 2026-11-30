@@ -8,7 +8,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppErrorCode } from '@shared/constants/error-codes'
 import { openDatabase } from '../db/open-database'
 import { AppError } from '../errors/app-error'
-import { backupBaseName, createBackupSnapshot, sha256File } from './backup-engine'
+import {
+  backupBaseName,
+  createBackupSnapshot,
+  removeStaleTempFiles,
+  sha256File
+} from './backup-engine'
 
 let dir: string
 let backupDir: string
@@ -49,6 +54,26 @@ describe('backupBaseName', () => {
 
   it('dosya adına uygun olmayan sürüm yazılmaz', () => {
     expect(backupBaseName(FIXED, '../../x')).toBe('mht-20261130-0905-surumsuz')
+  })
+})
+
+describe('removeStaleTempFiles', () => {
+  it('yarım kalmış geçici dosyaları siler, tamamlanmış yedeğe ve başka dosyalara dokunmaz', async () => {
+    const snap = await createBackupSnapshot(db, {
+      backupDir,
+      appVersion: '0.1.0',
+      now: () => FIXED
+    })
+    writeFileSync(join(backupDir, '.snapshot-abc123.db'), 'x')
+    writeFileSync(join(backupDir, 'mht-20261130-1000-0.1.0.db.gz.partial'), 'x')
+    writeFileSync(join(backupDir, 'notlar.txt'), 'x')
+
+    expect(removeStaleTempFiles(backupDir)).toBe(2)
+    expect(readdirSync(backupDir).sort()).toEqual([snap.fileName, 'notlar.txt'].sort())
+  })
+
+  it('klasör yoksa hata vermez', () => {
+    expect(removeStaleTempFiles(join(dir, 'yok'))).toBe(0)
   })
 })
 

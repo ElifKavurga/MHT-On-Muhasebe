@@ -2,8 +2,9 @@ import type Database from 'better-sqlite3'
 import { app, BrowserWindow, dialog } from 'electron'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
-import { BACKUP_DIR_NAME } from '@main/backup/backup-engine'
+import { BACKUP_DIR_NAME, removeStaleTempFiles } from '@main/backup/backup-engine'
 import { BackupScheduler } from '@main/backup/backup-scheduler'
+import { registerShutdownBackup } from '@main/backup/shutdown-backup'
 import { BackupService } from '@main/services/backup-service'
 import { checkSqlite } from '@main/db/sqlite-check'
 import { closeDb, openDb } from '@main/db'
@@ -18,8 +19,10 @@ let backupScheduler: BackupScheduler | null = null
 function startBackupScheduler(db: Database.Database): void {
   const log = getLogger('backup')
   try {
+    const backupDir = join(app.getPath('userData'), BACKUP_DIR_NAME)
+    removeStaleTempFiles(backupDir)
     const service = new BackupService(db, {
-      backupDir: join(app.getPath('userData'), BACKUP_DIR_NAME),
+      backupDir,
       appVersion: app.getVersion(),
       log
     })
@@ -91,6 +94,9 @@ if (ensureSingleInstance(app, () => mainWindow)) {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
   })
+
+  // Kapanırken veri değiştiyse SHUTDOWN yedeği alınır; en fazla SHUTDOWN_TIMEOUT_MS beklenir.
+  registerShutdownBackup(app, () => backupScheduler)
 
   app.on('will-quit', () => {
     backupScheduler?.stop()
