@@ -28,6 +28,7 @@ import {
   resetPasswordWithRecoveryCodeSchema
 } from '../schemas/account'
 import { auditLogListRequestSchema, auditLogListResponseSchema } from '../schemas/audit-log'
+import { googleCancelConnectResponseSchema, googleConnectResponseSchema } from '../schemas/google'
 import {
   backupListRequestSchema,
   backupListResponseSchema,
@@ -295,6 +296,10 @@ export const ipcContract = {
   },
   /** Seçilen yedeği geri yükler; önce mevcut veri yedeklenir, uygulama yeniden başlar. */
   'backup:restore': { request: backupRestoreRequestSchema, response: backupRestoreResponseSchema },
+  /** Google hesabını bağlar: sistem tarayıcısında giriş (loopback + PKCE). */
+  'google:connect': { request: z.undefined(), response: googleConnectResponseSchema },
+  /** Süren Google girişinden vazgeçer. */
+  'google:cancel-connect': { request: z.undefined(), response: googleCancelConnectResponseSchema },
   /** Yedeği kullanıcının seçtiği klasöre/USB'ye kopyalar ve doğrular. */
   'backup:save-to-folder': {
     request: backupSaveToFolderRequestSchema,

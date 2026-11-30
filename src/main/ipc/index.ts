@@ -26,6 +26,8 @@ import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
 import { ManualBackupService } from '../services/manual-backup-service'
 import { BackupQueryService } from '../services/backup-query-service'
+import { GoogleAuthService } from '../services/google-auth-service'
+import type { GoogleConfig } from '../google/google-config'
 import { type ChooseFile, type DatabaseHandle, RestoreService } from '../services/restore-service'
 import { type ChooseFolder, FolderBackupService } from '../services/folder-backup-service'
 import type { BackupService } from '../services/backup-service'
@@ -48,6 +50,9 @@ export interface IpcDependencies {
   chooseRestoreFile: ChooseFile
   /** Geri yüklemede bağlantıyı kapatma ve yeniden başlatma. */
   database: DatabaseHandle | null
+  google: GoogleConfig
+  /** Adresi sistem tarayıcısında açar. */
+  openExternal: (url: string) => Promise<void>
 }
 
 /** IPC -> servis -> repository zincirini kurar; servisler bağlantıyı parametre olarak alır. */
@@ -79,6 +84,10 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     deps.backupScheduler,
     getLogger('backup')
   )
+  const googleAuth = new GoogleAuthService(db, session, deps.google, {
+    openExternal: deps.openExternal,
+    log: getLogger('google')
+  })
   const backupQueries = new BackupQueryService(db, session, deps.backupScheduler !== null)
   const restore = new RestoreService(db, session, deps.backupService, deps.chooseRestoreFile, {
     appSchemaVersion: Math.max(0, ...loadMigrations().map((m) => m.version)),
@@ -176,6 +185,8 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
   handleIpc('dashboard:get-summary', () => dashboard.getSummaryStats())
   handleIpc('dashboard:get-recent-activities', () => dashboard.getRecentActivities())
+  handleIpc('google:connect', () => googleAuth.connect())
+  handleIpc('google:cancel-connect', () => googleAuth.cancel())
   handleIpc('backup:list', (request) => backupQueries.list(request))
   handleIpc('backup:get-status', () => backupQueries.getStatus())
   handleIpc('backup:create-now', () => manualBackup.createNow())

@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, shell } from 'electron'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
 import { BACKUP_DIR_NAME, removeStaleTempFiles } from '@main/backup/backup-engine'
@@ -43,6 +43,12 @@ async function chooseRestoreFile(): Promise<string | null> {
     ? await dialog.showOpenDialog(mainWindow, options)
     : await dialog.showOpenDialog(options)
   return result.canceled ? null : (result.filePaths[0] ?? null)
+}
+
+/** Yalnızca Google giriş adresi sistem tarayıcısında açılır; başka adres reddedilir. */
+async function openGoogleSignIn(url: string): Promise<void> {
+  if (!url.startsWith('https://accounts.google.com/')) throw new Error('beklenmeyen adres')
+  await shell.openExternal(url)
 }
 
 /** Geri yüklemeden sonra: yanıt arayüze ulaşsın diye kısa bekleyip uygulamayı yeniden başlatır. */
@@ -111,7 +117,8 @@ if (ensureSingleInstance(app, () => mainWindow)) {
   void app.whenReady().then(() => {
     initLogging()
     getLogger('app').info('Uygulama başlatıldı')
-    getLogger('google').info(describeGoogleConfig(getGoogleConfig()))
+    const googleConfig = getGoogleConfig()
+    getLogger('google').info(describeGoogleConfig(googleConfig))
     checkSqlite()
     console.log('SQLite hazır: SELECT 1 başarılı')
     let db: ReturnType<typeof openDb>
@@ -137,7 +144,9 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       backupService,
       chooseBackupFolder,
       chooseRestoreFile,
-      database: { dbPath: getDbPath(), close: closeDb, relaunch: relaunchSoon }
+      database: { dbPath: getDbPath(), close: closeDb, relaunch: relaunchSoon },
+      google: googleConfig,
+      openExternal: openGoogleSignIn
     })
     createWindow()
     app.on('activate', () => {

@@ -15,6 +15,20 @@ Google bağlantısı **isteğe bağlıdır**. İstemci kimliği tanımlanmamış
 | Yayın durumu | Production (Üretim); "Testing" durumunda belirteç 7 günde geçersiz olur |
 | Proje sahibi | İşletme sahibinin Google hesabı (veya sahiplik ona devredilir) |
 
+## Mevcut kurulum (30.11.2026)
+
+| Ayar | Değer |
+|---|---|
+| Proje | `MHT On Muhasebe` (proje kimliği `mht-on-muhasebe`) |
+| Proje sahibi | Geliştiricinin Google hesabı; teslimde işletme sahibine devredilecek (S8-A5.4) |
+| Drive API | Etkin |
+| İzin ekranı | External, uygulama adı "MHT Ön Muhasebe", yayın durumu **Testing** |
+| Kapsam | Yalnızca `drive.file` (hassas olmayan kapsamlar listesinde) |
+| OAuth istemcisi | Desktop app, "MHT Ön Muhasebe masaüstü"; kimlik geliştirme bilgisayarındaki `.env` dosyasında |
+| Client secret | Kullanılıyor (karar B, aşağıya bak); geliştirme bilgisayarındaki `.env`'de, depoda yok |
+| Test kullanıcısı | Geliştiricinin hesabı (1 kişi) |
+| Faturalandırma | Yok (gerekmiyor; ücretsiz deneme başlatılmadı) |
+
 ## Hesap sahipliği
 
 SRS: proje **işletme sahibinin hesabıyla açılır** ya da sahiplik sonradan devredilir. Nedeni: ders bittikten sonra uygulama işletmede kullanılmaya devam edecek; geliştiricinin hesabı kapanırsa veya proje silinirse Drive bağlantısı çalışmaz.
@@ -63,7 +77,7 @@ Başka kapsam ekleme. `gmail.send` Sprint 8'de (S8-A2.2) eklenecek.
 2. Application type: **Desktop app**.
 3. Name: `MHT Ön Muhasebe masaüstü`.
 4. **Create**. Açılan pencerede **Client ID** (ve **Client secret**) görünür. JSON'u indirmen gerekmez.
-5. **Client ID**'yi geliştiriciye ilet. Client secret ile ne yapılacağı aşağıdaki "Client secret kararı" bölümüne bağlıdır; karar verilmeden kimseyle paylaşma ve hiçbir dosyaya yazma.
+5. **Client ID**'yi ve **Client secret**'ı proje kökündeki `.env` dosyasına yaz (aşağıya bak). İkisi de depoya girmez. Google, pencere kapandıktan sonra sırrı bir daha göstermez; kaybolursa istemci sayfasında **Add secret** ile yenisi eklenir.
 
 Yönlendirme adresi (redirect URI) girmek gerekmez: Desktop istemcilerde `http://127.0.0.1:<port>` loopback adresi Google tarafından kabul edilir.
 
@@ -93,7 +107,11 @@ Seçenekler:
 | **B. Sırrı derleme zamanında göm** | `client_secret` da derleme ortam değişkeninden okunup pakete gömülür. | Her durumda çalışır. | Kural 7'nin harfiyle çelişir (Google bu değeri gizli saymasa da). CLAUDE.md'de kurala "masaüstü istemcinin gizli sayılmayan client_secret'ı hariç" notu gerekir. |
 | C. Ara sunucu | Belirteç değişimi bir sunucu üzerinden yapılır, sır sunucuda kalır. | Sır pakette olmaz. | Uygulama artık "offline, tek bilgisayar" değil; sunucu kurulumu ve bakımı gerekir. Kapsam dışı. |
 
-Karar verilene kadar Client secret hiçbir dosyaya yazılmaz.
+**Karar (30.11.2026): A.** Uygulama yalnızca Client ID ve PKCE ile çalışır; `client_secret` hiçbir dosyaya yazılmaz ve kullanılmaz. S5-A4.2'de gerçek istemci kimliğiyle denenecek; Google belirteç isteğini sırsız reddederse sonuç bu bölüme yazılacak ve B seçeneği yeniden değerlendirilecek.
+
+**Deneme sonucu (30.11.2026, S5-A4.2):** Gerçek Google hesabıyla giriş ve onay tamamlandı, ancak belirteç uç noktası (`oauth2.googleapis.com/token`) sırsız isteği reddetti: `invalid_request`, "client_secret is missing". Yani belgede "Optional" yazmasına rağmen Desktop istemcilerinde Google sırrı istiyor. A seçeneği bu haliyle çalışmıyor.
+
+**Karar (30.11.2026): B.** İstemci sırrı `MAIN_VITE_GOOGLE_CLIENT_SECRET` olarak `.env`'de durur, derleme sırasında pakete gömülür; depoya ve günlüğe yazılmaz. PKCE kullanılmaya devam eder. CLAUDE.md kural 7'ye bu tek istisna eklendi. Aynı gün sırla yeniden denendi: giriş tamamlandı, Google erişim ve yenileme belirteci verdi. Her kullanıcı yine kendi Google hesabıyla girer ve yedekler kendi Drive'ına gider; istemci sırrı kullanıcıyı değil uygulamayı tanıtır.
 
 ## İstemci kimliği uygulamaya nasıl verilir
 
@@ -104,6 +122,7 @@ Değer **derleme zamanında** bir ortam değişkeninden okunur ve paketlenen uyg
 
   ```
   MAIN_VITE_GOOGLE_CLIENT_ID=1234567890-abc...apps.googleusercontent.com
+  MAIN_VITE_GOOGLE_CLIENT_SECRET=GOCSPX-...
   ```
 
 - Depoda yalnızca değeri boş bir örnek dosya bulunur: `.env.example` (`.gitignore`'da `!.env.example` istisnasıyla). Depo herkese açık olduğu için istemci kimliği de depoya yazılmaz; Google bu değeri gizli saymasa bile başkalarının aynı kimlikle uygulama yayımlamasını kolaylaştırmamak için `.env`'de tutulur.

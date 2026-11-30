@@ -14,6 +14,8 @@ export const AppErrorCode = {
   BACKUP_FAILED: 'BACKUP_FAILED',
   /** Geri yüklenecek yedek doğrulamadan geçmedi (bozuk, değiştirilmiş, yeni sürüm); geri yüklenmez. */
   BACKUP_INVALID: 'BACKUP_INVALID',
+  /** Google girişi tamamlanamadı (zaman aşımı, ret, ağ, belirteç); mesaj nedeni söyler. */
+  GOOGLE_AUTH_FAILED: 'GOOGLE_AUTH_FAILED',
   /** Beklenmeyen hata; ayrıntı arayüze verilmez. */
   INTERNAL_ERROR: 'INTERNAL_ERROR'
 } as const
