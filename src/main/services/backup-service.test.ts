@@ -1,13 +1,15 @@
 import type Database from 'better-sqlite3'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { BACKUP_RETENTION_DAYS_KEY, BACKUP_RETENTION_WEEKS_KEY } from '@shared/constants/backup'
 import { AppErrorCode } from '@shared/constants/error-codes'
 import { sha256File } from '../backup/backup-engine'
 import { openDatabase } from '../db/open-database'
 import { loadMigrations } from '../db/migrations-loader'
 import { AppError } from '../errors/app-error'
+import { SettingRepository } from '../repositories/setting-repository'
 import { BackupService } from './backup-service'
 
 let dir: string
@@ -83,5 +85,77 @@ describe('BackupService.createLocalBackup', () => {
     expect(first.total).toBe(3)
     expect(first.items.map((r) => r.kind)).toEqual(['SHUTDOWN', 'MANUAL'])
     expect(s.list(2, 2).items.map((r) => r.kind)).toEqual(['HOURLY'])
+  })
+})
+
+describe('BackupService.applyRetention', () => {
+  const backupDir = (): string => join(dir, 'Yedekler')
+  const DAY = 24 * 60 * 60 * 1000
+  const NOW = new Date(2026, 10, 30, 12, 0)
+
+  /** NOW'dan `days` gün önce yedek alır. */
+  async function backupAt(days: number, kind: 'HOURLY' | 'MANUAL' | 'SHUTDOWN' = 'HOURLY') {
+    clock = new Date(NOW.getTime() - days * DAY)
+    return service().createLocalBackup(kind)
+  }
+
+  it('kurala göre eski dosyaları siler, BackupLog satırını silmeden işaretler', async () => {
+    const veryOld = await backupAt(70)
+    const oldManual = await backupAt(100, 'MANUAL')
+    const weekOlder = await backupAt(10)
+    const weekNewest = await backupAt(8, 'SHUTDOWN')
+    const recent = await backupAt(1)
+    clock = NOW
+
+    expect(service().applyRetention()).toEqual({ removed: 2 })
+
+    expect(readdirSync(backupDir()).sort()).toEqual(
+      [oldManual, weekNewest, recent].map((r) => r.fileName).sort()
+    )
+    const { items, total } = service().list()
+    expect(total).toBe(5)
+    const pruned = items.filter((r) => r.prunedAt !== null).map((r) => r.id)
+    expect(pruned.sort()).toEqual([veryOld.id, weekOlder.id].sort())
+    expect(items.find((r) => r.id === veryOld.id)?.prunedAt).toBe(NOW.toISOString())
+  })
+
+  it('ikinci çalıştırmada silinecek bir şey kalmaz', async () => {
+    await backupAt(70)
+    await backupAt(1)
+    clock = NOW
+    expect(service().applyRetention()).toEqual({ removed: 1 })
+    expect(service().applyRetention()).toEqual({ removed: 0 })
+  })
+
+  it('kullanıcının elle sildiği dosya da işaretlenir, hata vermez', async () => {
+    const old = await backupAt(70)
+    await backupAt(1)
+    rmSync(join(backupDir(), old.fileName as string))
+    clock = NOW
+    expect(service().applyRetention()).toEqual({ removed: 1 })
+  })
+
+  it('Yedekler klasöründeki başka dosyalara ve başarısız kayıtlara dokunmaz', async () => {
+    await backupAt(70)
+    await backupAt(1)
+    writeFileSync(join(backupDir(), 'notlar.txt'), 'x')
+    clock = NOW
+    service().applyRetention()
+    expect(readdirSync(backupDir())).toContain('notlar.txt')
+  })
+
+  it('ayarlardaki saklama süresi kullanılır, geçersiz ayarda varsayılana döner', async () => {
+    const settings = new SettingRepository(db)
+    settings.set(BACKUP_RETENTION_DAYS_KEY, '2')
+    settings.set(BACKUP_RETENTION_WEEKS_KEY, '0')
+    expect(service().retentionPolicy()).toMatchObject({ keepAllDays: 2, keepWeeklyWeeks: 0 })
+
+    await backupAt(5)
+    await backupAt(1)
+    clock = NOW
+    expect(service().applyRetention()).toEqual({ removed: 1 })
+
+    settings.set(BACKUP_RETENTION_DAYS_KEY, 'çok')
+    expect(service().retentionPolicy().keepAllDays).toBe(7)
   })
 })

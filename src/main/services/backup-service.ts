@@ -1,5 +1,9 @@
 import type Database from 'better-sqlite3'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
 import {
+  BACKUP_RETENTION_DAYS_KEY,
+  BACKUP_RETENTION_WEEKS_KEY,
   type BackupKind,
   type BackupLogRecord,
   BackupFailureReason,
@@ -7,8 +11,18 @@ import {
   BackupTarget
 } from '@shared/constants/backup'
 import { BackupFailedError, createBackupSnapshot } from '../backup/backup-engine'
+import {
+  DEFAULT_RETENTION,
+  parseRetentionSetting,
+  planRetention,
+  type RetentionPolicy
+} from '../backup/retention'
 import { type Logger, noopLogger } from '../logging/file-logger'
 import { BackupLogRepository } from '../repositories/backup-log-repository'
+import { SettingRepository } from '../repositories/setting-repository'
+
+/** Uygulamanın ürettiği yedek dosyası adı; temizlik yalnızca bu kalıba uyan dosyaları siler. */
+const BACKUP_FILE_PATTERN = /^mht-\d{8}-\d{4}-[0-9A-Za-z.+-]+\.db\.gz$/
 
 export interface BackupServiceOptions {
   backupDir: string
@@ -23,6 +37,7 @@ export interface BackupServiceOptions {
  */
 export class BackupService {
   private readonly repo: BackupLogRepository
+  private readonly settings: SettingRepository
   private readonly now: () => Date
   private readonly log: Logger
 
@@ -32,6 +47,7 @@ export class BackupService {
     repo = new BackupLogRepository(db)
   ) {
     this.repo = repo
+    this.settings = new SettingRepository(db)
     this.now = options.now ?? (() => new Date())
     this.log = options.log ?? noopLogger
   }
@@ -64,6 +80,60 @@ export class BackupService {
 
   list(page = 1, pageSize = 50): { items: BackupLogRecord[]; total: number } {
     return this.repo.list(page, pageSize)
+  }
+
+  /** Setting tablosundaki saklama ayarları; geçersiz değerde varsayılan. */
+  retentionPolicy(): RetentionPolicy {
+    return {
+      keepAllDays: parseRetentionSetting(
+        this.settings.get(BACKUP_RETENTION_DAYS_KEY),
+        DEFAULT_RETENTION.keepAllDays,
+        1,
+        365
+      ),
+      keepWeeklyWeeks: parseRetentionSetting(
+        this.settings.get(BACKUP_RETENTION_WEEKS_KEY),
+        DEFAULT_RETENTION.keepWeeklyWeeks,
+        0,
+        104
+      ),
+      keepPreRestore: DEFAULT_RETENTION.keepPreRestore
+    }
+  }
+
+  /**
+   * Yerel yedeklere saklama kuralını uygular: silinecek dosyaları Yedekler klasöründen kaldırır ve
+   * BackupLog satırını silmeden `pruned_at` ile işaretler. Senkrondur; hata fırlatmaz (yedeği bozmaz).
+   * Yalnızca bu uygulamanın ürettiği adlara uyan dosyalara dokunur.
+   */
+  applyRetention(): { removed: number } {
+    let removed = 0
+    try {
+      const entries = this.repo.listRetained(BackupTarget.LOCAL)
+      const plan = planRetention(
+        entries.map((e) => ({ id: e.id, kind: e.kind, createdAt: new Date(e.createdAt) })),
+        this.now(),
+        this.retentionPolicy()
+      )
+      const byId = new Map(entries.map((e) => [e.id, e]))
+      const prunedAt = this.now().toISOString()
+      for (const id of plan.remove) {
+        const fileName = byId.get(id)?.fileName
+        if (!fileName || !BACKUP_FILE_PATTERN.test(fileName)) continue
+        try {
+          rmSync(join(this.options.backupDir, fileName), { force: true })
+          this.repo.markPruned(id, prunedAt)
+          removed++
+        } catch (err) {
+          // Dosya kullanımdaysa (ör. kopyalanıyor) bir sonraki temizlikte yeniden denenir.
+          this.log.warn('Eski yedek silinemedi', { error: err })
+        }
+      }
+      if (removed > 0) this.log.info(`Saklama kuralıyla ${removed} eski yedek silindi`)
+    } catch (err) {
+      this.log.error('Saklama kuralı uygulanamadı', { error: err })
+    }
+    return { removed }
   }
 
   private recordFailure(kind: BackupKind, err: unknown): void {

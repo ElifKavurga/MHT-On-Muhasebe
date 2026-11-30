@@ -148,6 +148,11 @@ export class BackupScheduler {
     // sayaç bunu aşar ve değişiklik bekliyor görünür.
     this.baseline = before + LOG_INSERT_CHANGES
     this.pendingFromPreviousSession = false
+    // Saklama temizliği senkrondur (araya başka yazma giremez); yaptığı BackupLog güncellemeleri
+    // veri değişikliği sayılmaz.
+    const beforeRetention = this.totalChanges()
+    this.backups.applyRetention()
+    this.baseline += this.totalChanges() - beforeRetention
     return { status: 'created', record }
   }
 

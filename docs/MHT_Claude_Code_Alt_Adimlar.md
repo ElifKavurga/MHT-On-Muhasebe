@@ -194,7 +194,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 1.5 Testler (açılabilir ve doğrulanabilir yedek) — `backup-verification.test.ts`: örnek veriyle dolu veritabanı; sağlama toplamı, integrity_check, foreign_key_check, şema ve tüm tablolar birebir; commit edilmemiş yazma yedeğe girmez
 
 ### S5-A2 Saklama ve elle yedek
-- [ ] 2.1 Saklama politikası (7 gün saatlik, 8 hafta haftalık) ve temizlik
+- [x] 2.1 Saklama politikası (7 gün saatlik, 8 hafta haftalık) ve temizlik — `backup/retention.ts` (saf fonksiyon), her yedekten sonra yerel temizlik; MANUAL silinmez, PRE_RESTORE son 5; satır silinmez, `pruned_at` (migration 013); gün/hafta `backup.retention_days`/`backup.retention_weeks` ayarlarından (arayüzü henüz yok)
 - [ ] 2.2 "Şimdi yedekle" düğmesi
 - [ ] 2.3 USB/klasöre yedek kaydetme
 - [ ] 2.4 Yedekleme sayfası iskeleti (liste, durum)

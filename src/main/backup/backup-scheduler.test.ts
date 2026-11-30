@@ -14,6 +14,7 @@ let dir: string
 let backupDir: string
 let db: Database.Database
 let minute = 0
+const noRetention = (): { removed: number } => ({ removed: 0 })
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'mht-backup-scheduler-'))
@@ -120,7 +121,8 @@ describe('BackupScheduler değişiklik kontrolü', () => {
         const pending = real.createLocalBackup(kind)
         writeSomething('yedek sırasında')
         return pending
-      }
+      },
+      applyRetention: noRetention
     } as unknown as BackupService
     const scheduler = startScheduler(backups)
     try {
@@ -169,9 +171,13 @@ describe('BackupScheduler zamanlayıcı', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     markCleanShutdown()
     const createLocalBackup = vi.fn(() => Promise.resolve({ id: 1 } as BackupLogRecord))
-    const scheduler = new BackupScheduler(db, { createLocalBackup } as unknown as BackupService, {
-      intervalMs: 1000
-    })
+    const scheduler = new BackupScheduler(
+      db,
+      { createLocalBackup, applyRetention: noRetention } as unknown as BackupService,
+      {
+        intervalMs: 1000
+      }
+    )
     scheduler.start()
     try {
       await vi.advanceTimersByTimeAsync(1000)
@@ -196,15 +202,42 @@ describe('BackupScheduler zamanlayıcı', () => {
       .fn()
       .mockRejectedValueOnce(new Error('disk'))
       .mockResolvedValue({ id: 2 })
-    const scheduler = new BackupScheduler(db, { createLocalBackup } as unknown as BackupService, {
-      intervalMs: 1000
-    })
+    const scheduler = new BackupScheduler(
+      db,
+      { createLocalBackup, applyRetention: noRetention } as unknown as BackupService,
+      {
+        intervalMs: 1000
+      }
+    )
     scheduler.start()
     try {
       writeSomething()
       await vi.advanceTimersByTimeAsync(1000)
       await vi.advanceTimersByTimeAsync(1000)
       expect(createLocalBackup).toHaveBeenCalledTimes(2)
+    } finally {
+      scheduler.stop()
+    }
+  })
+})
+
+describe('BackupScheduler saklama temizliği', () => {
+  it('her yedekten sonra eski yedekler silinir; temizlik değişiklik sayılmaz', async () => {
+    const now = new Date(2026, 10, 30, 12, 0)
+    let clock = new Date(now.getTime() - 70 * 24 * 60 * 60 * 1000)
+    const backups = new BackupService(db, { backupDir, appVersion: '0.1.0', now: () => clock })
+    await backups.createLocalBackup('HOURLY')
+    clock = now
+
+    markCleanShutdown()
+    const scheduler = startScheduler(backups)
+    try {
+      writeSomething()
+      expect((await scheduler.run('HOURLY')).status).toBe('created')
+      expect(existsBackups()).toBe(1)
+      expect(backups.list().items.filter((r) => r.prunedAt !== null)).toHaveLength(1)
+      expect(scheduler.hasUnsavedChanges()).toBe(false)
+      expect(await scheduler.run('HOURLY')).toEqual({ status: 'skipped' })
     } finally {
       scheduler.stop()
     }
@@ -249,7 +282,8 @@ describe('BackupScheduler kapanış', () => {
   it('süre aşılırsa beklemeden döner ve işareti yazmaz', async () => {
     markCleanShutdown()
     const backups = {
-      createLocalBackup: () => new Promise<BackupLogRecord>(() => undefined)
+      createLocalBackup: () => new Promise<BackupLogRecord>(() => undefined),
+      applyRetention: noRetention
     } as unknown as BackupService
     const scheduler = startScheduler(backups)
     writeSomething()

@@ -29,6 +29,7 @@ interface Row {
   error_code: string | null
   app_version: string
   created_at: string
+  pruned_at: string | null
 }
 
 function toRecord(row: Row): BackupLogRecord {
@@ -42,12 +43,13 @@ function toRecord(row: Row): BackupLogRecord {
     sha256: row.sha256,
     errorCode: row.error_code,
     appVersion: row.app_version,
-    createdAt: row.created_at
+    createdAt: row.created_at,
+    prunedAt: row.pruned_at
   }
 }
 
 const COLUMNS =
-  'id, kind, target, status, file_name, size_bytes, sha256, error_code, app_version, created_at'
+  'id, kind, target, status, file_name, size_bytes, sha256, error_code, app_version, created_at, pruned_at'
 
 /** `BackupLog` tablosuna yalnızca SQL erişimi. Kayıtlar eklenir, silinmez. */
 export class BackupLogRepository {
@@ -83,5 +85,23 @@ export class BackupLogRepository {
       )
       .all(pageSize, (page - 1) * pageSize) as Row[]
     return { items: rows.map(toRecord), total }
+  }
+
+  /** Dosyası hâlâ duran (silinmemiş) başarılı yedekler; saklama kuralı bunlara uygulanır. */
+  listRetained(target: BackupTarget): BackupLogRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM BackupLog
+         WHERE target = ? AND status = 'OK' AND pruned_at IS NULL
+         ORDER BY created_at DESC, id DESC`
+      )
+      .all(target) as Row[]
+    return rows.map(toRecord)
+  }
+
+  markPruned(id: number, prunedAt: string): void {
+    this.db
+      .prepare('UPDATE BackupLog SET pruned_at = ? WHERE id = ? AND pruned_at IS NULL')
+      .run(prunedAt, id)
   }
 }

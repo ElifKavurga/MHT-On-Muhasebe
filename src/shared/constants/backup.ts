@@ -29,6 +29,10 @@ export const BackupFailureReason = {
 } as const
 export type BackupFailureReason = (typeof BackupFailureReason)[keyof typeof BackupFailureReason]
 
+/** Saklama ayarları (Setting tablosu). Geçersiz veya boş değerde varsayılan kullanılır. */
+export const BACKUP_RETENTION_DAYS_KEY = 'backup.retention_days'
+export const BACKUP_RETENTION_WEEKS_KEY = 'backup.retention_weeks'
+
 export interface BackupLogRecord {
   id: number
   kind: BackupKind
@@ -40,4 +44,6 @@ export interface BackupLogRecord {
   errorCode: string | null
   appVersion: string
   createdAt: string
+  /** Saklama politikasıyla dosyası silindiyse zamanı; yoksa null. */
+  prunedAt: string | null
 }
