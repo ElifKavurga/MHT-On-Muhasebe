@@ -206,7 +206,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 3.4 Geri yükleme testleri (bozuk yedek reddedilir) — `restore-integration.test.ts` (örnek veri → yedek → yeni fatura/tahsilat → geri yükleme → cari bakiyeleri, stok, kasa, fatura numaraları, kullanıcı birebir; USB kopyasından da; 5 bozulma türü + yeni sürüm reddi, veri değişmez) ve `tests/e2e/restore.spec.ts` (arayüzden yedek, bozuk dosya reddi, geri yükleme, yeniden açılışta veri ve denetim kaydı). Playwright altında `app.relaunch` yeni süreç açmadığı için E2E uygulamayı kendisi yeniden açar
 
 ### S5-A4 Google bağlantısı
-- [ ] 4.1 Google Cloud projesi, OAuth Desktop istemcisi, drive.file kapsamı (hesap sahipliği notu)
+- [ ] 4.1 Google Cloud projesi, OAuth Desktop istemcisi, drive.file kapsamı (hesap sahipliği notu) — kısmen: `docs/GOOGLE_CLOUD_KURULUM.md` rehberi, `src/main/google/google-config.ts` (istemci kimliği derleme zamanında `MAIN_VITE_GOOGLE_CLIENT_ID`'den, yoksa Drive kapalı), `.env.example`, `@googleapis/drive` + `google-auth-library`. Bekleyen: konsolda projenin açılması (kullanıcı) ve client_secret kararı (A: sırsız dene / B: göm)
 - [ ] 4.2 Loopback + PKCE giriş akışı
 - [ ] 4.3 Belirteçlerin safeStorage ile saklanması, yenileme
 - [ ] 4.4 Bağlantı durumu ve bağlantıyı kesme ekranı

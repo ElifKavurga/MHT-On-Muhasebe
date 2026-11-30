@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "Küçük işletmeler için offline masaüstü ön muhasebe uygulaması",
   "private": true,
+  "license": "UNLICENSED",
   "main": "./out/main/index.js",
   "engines": {
     "node": ">=24"
@@ -46,10 +47,12 @@
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
+    "@googleapis/drive": "^27.1.0",
     "@hookform/resolvers": "^7.0.2",
     "antd": "^6.7.0",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.0.3",
+    "google-auth-library": "^11.3.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.91.0",

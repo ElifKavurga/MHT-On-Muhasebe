@@ -13,9 +13,14 @@ test-results/
 *.log
 npm-debug.log*
 
-# ortam ve gizli bilgiler
+# ortam ve gizli bilgiler (örnek dosya hariç)
 .env
 .env.*
+!.env.example
+*.pem
+*.key
+*.p12
+client_secret*.json
 
 # yerel veri ve yedekler
 *.db
@@ -26,11 +31,18 @@ npm-debug.log*
 *.sqlite-wal
 *.sqlite-shm
 *.bak
+*.db.gz
+*.db.gz.partial
+Yedekler/
+restore-pending.json
 
 # editör ve araç yerel ayarları
 .vscode/
 .idea/
 .claude/settings.local.json
+
+# geçici elle doğrulama betikleri
+*.tmp.mjs
 
 # graphify çıktısı
 graphify-out/

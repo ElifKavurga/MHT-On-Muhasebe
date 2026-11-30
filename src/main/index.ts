@@ -9,6 +9,7 @@ import { registerShutdownBackup } from '@main/backup/shutdown-backup'
 import { BackupService } from '@main/services/backup-service'
 import { checkSqlite } from '@main/db/sqlite-check'
 import { closeDb, getDbPath, openDb } from '@main/db'
+import { describeGoogleConfig, getGoogleConfig } from '@main/google/google-config'
 import { registerIpcHandlers } from '@main/ipc'
 import { getLogger, initLogging } from '@main/logging'
 import { ensureSingleInstance } from '@main/single-instance'
@@ -110,6 +111,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
   void app.whenReady().then(() => {
     initLogging()
     getLogger('app').info('Uygulama başlatıldı')
+    getLogger('google').info(describeGoogleConfig(getGoogleConfig()))
     checkSqlite()
     console.log('SQLite hazır: SELECT 1 başarılı')
     let db: ReturnType<typeof openDb>

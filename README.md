@@ -8,7 +8,7 @@ Bu proje Yazılım Mühendisliğinde Gelişmeler III dersi kapsamında geliştir
 
 ## Durum
 
-Sprint 1 sürüyor. Şu an çalışan: boş bir Electron penceresi, TypeScript strict derlemesi, ESLint ve Prettier. Veritabanı, giriş ve ekranlar sonraki adımlarda eklenecek. İlerleme `docs/MHT_Claude_Code_Alt_Adimlar.md` dosyasında işaretlenir.
+Final dönemi, Sprint 5 (yedekleme ve kurtarma) sürüyor. Çalışan: kurulum ve giriş, cari, ürün/stok, satış ve alış faturası, tahsilat/ödeme, kasa/banka ve virman, cari ekstresi, temel raporlar, yerel yedekleme (saatlik, kapanışta, elle, USB/klasöre) ve yedekten geri yükleme. Google Drive yedeği geliştirme aşamasında. İlerleme `docs/MHT_Claude_Code_Alt_Adimlar.md` dosyasında işaretlenir.
 
 ## Mimari özeti
 
@@ -46,6 +46,10 @@ npm install
 ```
 
 `npm install` Electron ikili dosyasını da indirmelidir. İndirilmediyse bkz. [Teknik notlar](#teknik-notlar).
+
+### Google Drive yedeği (isteğe bağlı)
+
+Drive yedeği için bir Google Cloud OAuth istemci kimliği gerekir; kurulum adımları `docs/GOOGLE_CLOUD_KURULUM.md` içindedir. Kimlik proje kökündeki `.env` dosyasına yazılır (örnek: `.env.example`). `.env` yoksa uygulama Drive olmadan tam çalışır.
 
 ## Komutlar
 
@@ -105,3 +109,13 @@ node node_modules/electron/install.js
 - `@types/node` 24 sürümündedir; Electron'un içindeki Node sürümüyle eşleşir.
 
 Bu bağımlılıkları yükseltmeden önce ilgili eklentilerin desteğini kontrol edin.
+
+## Gizli bilgiler ve veri
+
+- Depoda parola, API anahtarı, istemci sırrı veya gerçek işletme verisi bulunmaz. `.env`, veritabanı (`*.db`), yedek (`*.db.gz`) ve günlük dosyaları `.gitignore` ile dışlanır.
+- Testlerdeki ad, telefon, IBAN ve e-posta değerleri örnek veridir.
+- Uygulama verisi kullanıcının bilgisayarında (`%APPDATA%\MHT Ön Muhasebe`) ve isteğe bağlı olarak kullanıcının kendi Google Drive'ında durur.
+
+## Lisans
+
+Lisans verilmemiştir; tüm hakları saklıdır. Kod incelenebilir, ancak sahibinin yazılı izni olmadan kopyalanamaz, değiştirilemez veya dağıtılamaz.
