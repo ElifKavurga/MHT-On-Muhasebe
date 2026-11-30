@@ -96,6 +96,7 @@ export interface Api {
   }
   readonly backup: {
     readonly createNow: Call<'backup:create-now'>
+    readonly saveToFolder: Call<'backup:save-to-folder'>
   }
   readonly dashboard: {
     readonly getSummary: Call<'dashboard:get-summary'>

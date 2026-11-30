@@ -1,4 +1,4 @@
-import type { IpcResponse } from '@shared/ipc/contract'
+import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import type { IpcResult } from '@shared/types/ipc'
 
 export const BACKUP_NOW_ERROR = 'Yedek alınamadı. Tekrar deneyin.'
@@ -20,6 +20,38 @@ export function formatBytes(bytes: number): string {
 
 interface BackupApi {
   createNow: () => Promise<IpcResult<IpcResponse<'backup:create-now'>>>
+}
+
+export const SAVE_TO_FOLDER_ERROR = 'Yedek klasöre kaydedilemedi. Tekrar deneyin.'
+export const SAVE_TO_FOLDER_HELP =
+  'Yeni bir yedek alınır ve seçtiğiniz klasöre veya USB belleğe kopyalanır; kopya sağlama toplamıyla doğrulanır.'
+
+interface FolderBackupApi {
+  saveToFolder: (
+    request: IpcRequest<'backup:save-to-folder'>
+  ) => Promise<IpcResult<IpcResponse<'backup:save-to-folder'>>>
+}
+
+export type SaveToFolderResult =
+  { ok: true; notice: string } | { ok: true; notice: null } | { ok: false; message: string }
+
+/** "Klasöre kaydet": vazgeçilirse bildirim yoktur (`notice: null`). */
+export async function runSaveToFolder(
+  api: FolderBackupApi,
+  backupId?: number
+): Promise<SaveToFolderResult> {
+  try {
+    const result = await api.saveToFolder(backupId === undefined ? {} : { backupId })
+    if (!result.ok) return { ok: false, message: result.message }
+    if (result.data.status === 'cancelled') return { ok: true, notice: null }
+    const { folder, fileName, sizeBytes } = result.data
+    return {
+      ok: true,
+      notice: `Yedek klasöre kaydedildi: ${folder} — ${fileName} (${formatBytes(sizeBytes)})`
+    }
+  } catch {
+    return { ok: false, message: SAVE_TO_FOLDER_ERROR }
+  }
 }
 
 export type BackupNowResult = { ok: true; notice: string } | { ok: false; message: string }

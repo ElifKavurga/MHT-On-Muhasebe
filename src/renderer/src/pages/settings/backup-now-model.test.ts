@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { BackupLogRecord } from '@shared/constants/backup'
-import { BACKUP_NOW_ERROR, formatBytes, runBackupNow } from './backup-now-model'
+import {
+  BACKUP_NOW_ERROR,
+  SAVE_TO_FOLDER_ERROR,
+  formatBytes,
+  runBackupNow,
+  runSaveToFolder
+} from './backup-now-model'
 
 const record: BackupLogRecord = {
   id: 3,
@@ -58,5 +64,51 @@ describe('runBackupNow', () => {
   it('istisnada genel hata metni döner', async () => {
     const result = await runBackupNow({ createNow: () => Promise.reject(new Error('ipc')) })
     expect(result).toEqual({ ok: false, message: BACKUP_NOW_ERROR })
+  })
+})
+
+describe('runSaveToFolder', () => {
+  it('kaydedilince klasör, dosya adı ve boyutla bildirim döner; seçilen yedeği iletir', async () => {
+    const saveToFolder = vi.fn(() =>
+      Promise.resolve({
+        ok: true as const,
+        data: {
+          status: 'saved' as const,
+          folder: 'E:\\Yedek',
+          fileName: 'mht-20261130-0905-0.1.0.db.gz',
+          sizeBytes: 2048
+        }
+      })
+    )
+    expect(await runSaveToFolder({ saveToFolder }, 7)).toEqual({
+      ok: true,
+      notice: 'Yedek klasöre kaydedildi: E:\\Yedek — mht-20261130-0905-0.1.0.db.gz (2 KB)'
+    })
+    expect(saveToFolder).toHaveBeenCalledWith({ backupId: 7 })
+  })
+
+  it('id verilmezse boş istek gönderir; vazgeçilirse bildirim yok', async () => {
+    const saveToFolder = vi.fn(() =>
+      Promise.resolve({ ok: true as const, data: { status: 'cancelled' as const } })
+    )
+    expect(await runSaveToFolder({ saveToFolder })).toEqual({ ok: true, notice: null })
+    expect(saveToFolder).toHaveBeenCalledWith({})
+  })
+
+  it('hata mesajını iletir; istisnada genel metin döner', async () => {
+    expect(
+      await runSaveToFolder({
+        saveToFolder: () =>
+          Promise.resolve({
+            ok: false,
+            code: 'BACKUP_FAILED',
+            message: 'Seçilen klasörde yer yok.'
+          })
+      })
+    ).toEqual({ ok: false, message: 'Seçilen klasörde yer yok.' })
+    expect(await runSaveToFolder({ saveToFolder: () => Promise.reject(new Error('x')) })).toEqual({
+      ok: false,
+      message: SAVE_TO_FOLDER_ERROR
+    })
   })
 })

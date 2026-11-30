@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import { rmSync } from 'node:fs'
+import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   BACKUP_RETENTION_DAYS_KEY,
@@ -17,6 +17,7 @@ import {
   planRetention,
   type RetentionPolicy
 } from '../backup/retention'
+import { AppError } from '../errors/app-error'
 import { type Logger, noopLogger } from '../logging/file-logger'
 import { BackupLogRepository } from '../repositories/backup-log-repository'
 import { SettingRepository } from '../repositories/setting-repository'
@@ -80,6 +81,65 @@ export class BackupService {
 
   list(page = 1, pageSize = 50): { items: BackupLogRecord[]; total: number } {
     return this.repo.list(page, pageSize)
+  }
+
+  /**
+   * Yedekler klasöründeki başarılı ve silinmemiş yerel yedeğin kaydını ve dosya yolunu döndürür.
+   * Kayıt yoksa, yerel değilse, saklama kuralıyla silindiyse veya dosya yoksa NOT_FOUND fırlatır.
+   */
+  resolveLocalBackup(id: number): { record: BackupLogRecord; path: string } {
+    const record = this.repo.getById(id)
+    const fileName = record?.fileName
+    if (
+      !record ||
+      !fileName ||
+      record.target !== BackupTarget.LOCAL ||
+      record.status !== BackupStatus.OK ||
+      record.prunedAt !== null ||
+      !BACKUP_FILE_PATTERN.test(fileName)
+    ) {
+      throw AppError.notFound('Yedek bulunamadı. Listeyi yenileyip başka bir yedek seçin.')
+    }
+    const path = join(this.options.backupDir, fileName)
+    if (!existsSync(path)) {
+      throw AppError.notFound(
+        'Yedek dosyası Yedekler klasöründe bulunamadı. Listeyi yenileyip başka bir yedek seçin.'
+      )
+    }
+    return { record, path }
+  }
+
+  /**
+   * Yedeğin klasöre/USB'ye kopyalanma sonucunu FOLDER satırı olarak yazar. Hedef klasörün yolu
+   * yazılmaz (kişisel veri içerebilir); dosya adı ve sağlama toplamı kaynakla aynıdır.
+   */
+  recordFolderCopy(
+    source: BackupLogRecord,
+    result: { ok: true; fileName: string; sizeBytes: number } | { ok: false; reason: string }
+  ): BackupLogRecord {
+    const base = {
+      kind: source.kind,
+      target: BackupTarget.FOLDER,
+      appVersion: this.options.appVersion,
+      createdAt: this.now().toISOString()
+    }
+    return result.ok
+      ? this.repo.insert({
+          ...base,
+          status: BackupStatus.OK,
+          fileName: result.fileName,
+          sizeBytes: result.sizeBytes,
+          sha256: source.sha256,
+          errorCode: null
+        })
+      : this.repo.insert({
+          ...base,
+          status: BackupStatus.FAILED,
+          fileName: source.fileName,
+          sizeBytes: null,
+          sha256: null,
+          errorCode: result.reason
+        })
   }
 
   /** Setting tablosundaki saklama ayarları; geçersiz değerde varsayılan. */

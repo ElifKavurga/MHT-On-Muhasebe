@@ -25,6 +25,12 @@ export type BackupStatus = (typeof BackupStatus)[keyof typeof BackupStatus]
 export const BackupFailureReason = {
   DISK_FULL: 'DISK_FULL',
   NO_ACCESS: 'NO_ACCESS',
+  /** Hedef klasör/USB bulunamadı veya çıkarıldı. */
+  TARGET_MISSING: 'TARGET_MISSING',
+  /** Kopyanın sağlama toplamı kaynakla tutmadı. */
+  CHECKSUM_MISMATCH: 'CHECKSUM_MISMATCH',
+  /** Kaynak yedek dosyası bulunamadı (silinmiş veya taşınmış). */
+  SOURCE_MISSING: 'SOURCE_MISSING',
   UNKNOWN: 'UNKNOWN'
 } as const
 export type BackupFailureReason = (typeof BackupFailureReason)[keyof typeof BackupFailureReason]

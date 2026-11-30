@@ -15,3 +15,19 @@ export const backupLogRecordSchema = z.object({
   createdAt: z.string(),
   prunedAt: z.string().nullable()
 })
+
+/** `backupId` verilmezse yeni elle yedek alınıp kaydedilir. */
+export const backupSaveToFolderRequestSchema = z
+  .object({ backupId: z.number().int().positive().optional() })
+  .strict()
+
+export const backupSaveToFolderResponseSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('saved'),
+    /** Kullanıcının seçtiği klasör; yalnızca arayüzde gösterilir, günlüğe ve BackupLog'a yazılmaz. */
+    folder: z.string(),
+    fileName: z.string(),
+    sizeBytes: z.number().int().nonnegative()
+  }),
+  z.object({ status: z.literal('cancelled') })
+])

@@ -125,6 +125,19 @@ export class BackupScheduler {
     }
   }
 
+  /**
+   * Yedeğin kendi kaydı gibi (ör. klasöre kopya satırı) senkron yazmaları çalıştırır; bu yazmalar
+   * veri değişikliği sayılmaz. Daha önce bekleyen değişiklikler bekliyor olarak kalır.
+   */
+  excludeFromChanges<T>(fn: () => T): T {
+    const before = this.totalChanges()
+    try {
+      return fn()
+    } finally {
+      this.baseline += this.totalChanges() - before
+    }
+  }
+
   /** Son başarılı yedekten (veya açılıştan) sonra yedeklenmemiş değişiklik var mı. */
   hasUnsavedChanges(): boolean {
     return this.pendingFromPreviousSession || this.totalChanges() !== this.baseline

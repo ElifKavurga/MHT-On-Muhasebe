@@ -28,7 +28,11 @@ import {
   resetPasswordWithRecoveryCodeSchema
 } from '../schemas/account'
 import { auditLogListRequestSchema, auditLogListResponseSchema } from '../schemas/audit-log'
-import { backupLogRecordSchema } from '../schemas/backup'
+import {
+  backupLogRecordSchema,
+  backupSaveToFolderRequestSchema,
+  backupSaveToFolderResponseSchema
+} from '../schemas/backup'
 import {
   accountPartyIdRequestSchema,
   accountPartyInputSchema,
@@ -276,6 +280,11 @@ export const ipcContract = {
   'dashboard:get-recent-activities': { request: z.undefined(), response: recentActivitiesSchema },
   /** Elle (MANUAL) yerel yedek; değişiklik olmasa da alınır. */
   'backup:create-now': { request: z.undefined(), response: backupLogRecordSchema },
+  /** Yedeği kullanıcının seçtiği klasöre/USB'ye kopyalar ve doğrular. */
+  'backup:save-to-folder': {
+    request: backupSaveToFolderRequestSchema,
+    response: backupSaveToFolderResponseSchema
+  },
   'stock-movement:list': {
     request: stockMovementListRequestSchema,
     response: stockMovementListResponseSchema

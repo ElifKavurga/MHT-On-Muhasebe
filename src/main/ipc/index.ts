@@ -24,6 +24,8 @@ import { StockMovementService } from '../services/stock-movement-service'
 import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
 import { ManualBackupService } from '../services/manual-backup-service'
+import { type ChooseFolder, FolderBackupService } from '../services/folder-backup-service'
+import type { BackupService } from '../services/backup-service'
 import type { BackupScheduler } from '../backup/backup-scheduler'
 import { createIpcHandler, type IpcHandlerFn } from './handler'
 
@@ -36,6 +38,9 @@ export function handleIpc<C extends IpcChannel>(channel: C, handler: IpcHandlerF
 export interface IpcDependencies {
   /** Açılışta kurulamadıysa null; yedek kanalları anlaşılır hata döner. */
   backupScheduler: BackupScheduler | null
+  backupService: BackupService | null
+  /** Main süreçte klasör seçme penceresi; testte sahtesi verilir. */
+  chooseBackupFolder: ChooseFolder
 }
 
 /** IPC -> servis -> repository zincirini kurar; servisler bağlantıyı parametre olarak alır. */
@@ -65,6 +70,19 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     db,
     session,
     deps.backupScheduler,
+    getLogger('backup')
+  )
+  const folderBackup = new FolderBackupService(
+    db,
+    session,
+    deps.backupScheduler && deps.backupService
+      ? {
+          backups: deps.backupService,
+          scheduler: deps.backupScheduler,
+          manual: manualBackup,
+          chooseFolder: deps.chooseBackupFolder
+        }
+      : null,
     getLogger('backup')
   )
 
@@ -145,4 +163,5 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('dashboard:get-summary', () => dashboard.getSummaryStats())
   handleIpc('dashboard:get-recent-activities', () => dashboard.getRecentActivities())
   handleIpc('backup:create-now', () => manualBackup.createNow())
+  handleIpc('backup:save-to-folder', (request) => folderBackup.saveToFolder(request))
 }

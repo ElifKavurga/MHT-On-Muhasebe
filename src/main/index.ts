@@ -14,6 +14,20 @@ import { ensureSingleInstance } from '@main/single-instance'
 
 let mainWindow: BrowserWindow | null = null
 let backupScheduler: BackupScheduler | null = null
+let backupService: BackupService | null = null
+
+/** Yedeğin kopyalanacağı klasörü kullanıcıya seçtirir; vazgeçerse null. */
+async function chooseBackupFolder(): Promise<string | null> {
+  const options: Electron.OpenDialogOptions = {
+    title: 'Yedeğin kaydedileceği klasörü seçin',
+    buttonLabel: 'Bu klasöre kaydet',
+    properties: ['openDirectory', 'createDirectory']
+  }
+  const result = mainWindow
+    ? await dialog.showOpenDialog(mainWindow, options)
+    : await dialog.showOpenDialog(options)
+  return result.canceled ? null : (result.filePaths[0] ?? null)
+}
 
 /** Saatlik yerel yedeği başlatır; yedek kurulamazsa uygulama çalışmaya devam eder. */
 function startBackupScheduler(db: Database.Database): void {
@@ -29,6 +43,7 @@ function startBackupScheduler(db: Database.Database): void {
     const scheduler = new BackupScheduler(db, service, { log })
     scheduler.start()
     backupScheduler = scheduler
+    backupService = service
   } catch (err) {
     log.error('Yedek zamanlayıcısı başlatılamadı', { error: err })
   }
@@ -85,7 +100,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       return
     }
     startBackupScheduler(db)
-    registerIpcHandlers(db, { backupScheduler })
+    registerIpcHandlers(db, { backupScheduler, backupService, chooseBackupFolder })
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
