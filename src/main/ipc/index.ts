@@ -174,7 +174,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     log: getLogger('notification')
   })
   const exports = new ExportService(db, session, {
-    exporters: createListExporters({ accountParties, products, reports, aging }),
+    exporters: createListExporters({ accountParties, products, reports, aging, cashflow }),
     chooseSavePath: deps.chooseExportPath,
     log: getLogger('export')
   })

@@ -130,6 +130,8 @@ export class ExportService {
         return prepare(this.deps.exporters['party-summary'], request.filters)
       case 'product-summary':
         return prepare(this.deps.exporters['product-summary'], request.filters)
+      case 'cashflow':
+        return prepare(this.deps.exporters.cashflow, request.filters)
     }
   }
 }

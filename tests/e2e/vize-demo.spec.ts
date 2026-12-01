@@ -292,6 +292,40 @@ test('vize demo senaryosu', async () => {
     await page.keyboard.press('Escape')
   })
 
+  await test.step('rapor: nakit akışı, eksi bakiye uyarısı, faturaya geçiş ve dışa aktarma', async () => {
+    await page.getByRole('tab', { name: 'Nakit akışı' }).click()
+    // Kasa 6.000,00; bugün vadeli satış kalanı 2.900,00 ve alış 9.600,00: gün sonu -700,00.
+    await expect(page.getByText('Bugünkü mevcut')).toBeVisible()
+    await expect(page.getByText('6.000,00 ₺').first()).toBeVisible()
+    await expect(page.getByText('Bakiye bugün gün sonunda eksiye düşüyor')).toBeVisible()
+    const today = page.getByRole('row', { name: /\(bugün\)/ })
+    await expect(today).toContainText('2.900,00 ₺')
+    await expect(today).toContainText('9.600,00 ₺')
+    await expect(today).toContainText('-700,00 ₺')
+    await today.getByRole('button').first().click()
+    // Açılan gün satırı içteki fatura tablosunu da kapsar: en içteki satır alınır.
+    await expect(page.getByRole('row', { name: /Toptan Elektronik/ }).last()).toContainText('Ödeme')
+    await page
+      .getByRole('row', { name: /Ahmet Yılmaz/ })
+      .last()
+      .getByRole('button', { name: 'Faturayı aç' })
+      .click()
+    await expect(page.getByRole('dialog')).toContainText('Ahmet Yılmaz')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+
+    const file = join(userDataDir, 'nakit-akisi.csv')
+    await app.evaluate(({ dialog }, target) => {
+      dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath: target })
+    }, file)
+    await page.getByRole('button', { name: /Dışa aktar/ }).click()
+    await page.getByText('CSV (.csv)').click()
+    await expect(page.getByText(/satır kaydedildi: nakit-akisi\.csv/)).toBeVisible()
+    const csv = readFileSync(file).subarray(3).toString('utf8')
+    expect(csv).toContain(';Gün;;;6000,00;2900,00;9600,00;-700,00')
+    expect(csv).toContain(';Tahsilat (vade yok);')
+  })
+
   await test.step('bildirim merkezi: gerekçeli uyarı, kayda gitme, okundu', async () => {
     // Vadesiz satış faturası (kalan 2.900,00) ve alış faturası bugün vadeli: iki "yaklaşan" bildirim.
     const bell = page.getByRole('button', { name: /^Bildirimler: \d+ okunmamış/ })

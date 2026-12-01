@@ -12,6 +12,7 @@ import { loadMigrations } from '../db/migrations-loader'
 import { createIpcHandler } from '../ipc/handler'
 import { AccountPartyService } from '../services/account-party-service'
 import { AgingService } from '../services/aging-service'
+import { CashflowService } from '../services/cashflow-service'
 import { ProductService } from '../services/product-service'
 import { ReportService } from '../services/report-service'
 import {
@@ -59,7 +60,8 @@ function service(): ExportService {
       accountParties: parties,
       products,
       reports,
-      aging: new AgingService(db, session)
+      aging: new AgingService(db, session),
+      cashflow: new CashflowService(db, session, () => new Date('2026-12-01T09:00:00Z'))
     }),
     chooseSavePath: choose,
     now: () => new Date(2026, 10, 30, 10, 0)
@@ -342,6 +344,52 @@ describe('ExportService', () => {
     const handler = createIpcHandler('export:list', (r) => service().exportList(r))
     expect(await handler(payload)).toMatchObject({ ok: false, code: AppErrorCode.VALIDATION_ERROR })
     expect(choose).not.toHaveBeenCalled()
+  })
+
+  it('nakit akışı: gün satırları, altında faturalar, en altta gecikmişler; süzgeç kabul etmez', async () => {
+    db.prepare(
+      "INSERT INTO AccountParty (name, type, code) VALUES ('Nakit Müşteri', 'CUSTOMER', 'N1')"
+    ).run()
+    const party = (
+      db.prepare("SELECT id FROM AccountParty WHERE code = 'N1'").get() as { id: number }
+    ).id
+    db.prepare("INSERT INTO CashAccount (name, type) VALUES ('Kasa', 'CASH')").run()
+    db.prepare(
+      "INSERT INTO CashMovement (cash_account_id, type, amount, date, is_opening) VALUES (1, 'IN', 10000, '2026-11-01', 1)"
+    ).run()
+    const sale = (no: string, due: string, total: number): void => {
+      db.prepare(
+        "INSERT INTO Invoice (invoice_number, type, account_party_id, issue_date, due_date, subtotal, vat_total, grand_total, status) VALUES (?, 'SALES', ?, '2026-11-01', ?, ?, 0, ?, 'ISSUED')"
+      ).run(no, party, due, total, total)
+      db.prepare(
+        "INSERT INTO AccountMovement (account_party_id, invoice_id, movement_type, debit_amount, credit_amount, date) VALUES (?, (SELECT id FROM Invoice WHERE invoice_number = ?), 'INVOICE_SALES', ?, 0, '2026-11-01')"
+      ).run(party, no, total)
+    }
+    sale('N-1', '2026-12-03', 2500)
+    sale('N-2', '2026-11-20', 700) // vadesi geçmiş
+    const screen = new CashflowService(
+      db,
+      session,
+      () => new Date('2026-12-01T09:00:00Z')
+    ).getProjection()
+    chosen = join(dir, 'nakit.csv')
+    const r = await service().exportList({ list: 'cashflow', format: 'csv', filters: {} })
+    // 31 gün + 1 fatura + gecikmiş tahsilat + "gerçekleşirse"
+    expect(r).toMatchObject({ status: 'saved', rowCount: screen.days.length + 3 })
+    const lines = readFileSync(chosen).subarray(3).toString('utf8').split('\r\n')
+    expect(lines[0]).toBe(
+      'Tarih;Satır;Fatura no;Cari;Gün başı;Planlı tahsilat;Planlı ödeme;Gün sonu'
+    )
+    expect(lines[1]).toBe('01.12.2026;Gün;;;100,00;0,00;0,00;100,00')
+    expect(lines).toContain('03.12.2026;Gün;;;100,00;25,00;0,00;125,00')
+    expect(lines).toContain('03.12.2026;Tahsilat;N-1;Nakit Müşteri;;25,00;;')
+    expect(lines).toContain(';Vadesi geçmiş tahsilat (1 fatura);;;;7,00;;')
+    expect(lines).toContain('31.12.2026;Gecikmişler gerçekleşirse;;;;;;132,00')
+
+    const run = createIpcHandler('export:list', (request) => service().exportList(request))
+    expect(
+      await run({ list: 'cashflow', format: 'csv', filters: { asOfDate: '2026-12-01' } })
+    ).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' })
   })
 
   it('önerilen dosya adı', () => {

@@ -8,9 +8,11 @@ import { MAX_PAGE_SIZE } from '@shared/schemas/account-party'
 import type { AccountPartyService } from '../services/account-party-service'
 import type { ProductService } from '../services/product-service'
 import type { AgingService } from '../services/aging-service'
+import type { CashflowService } from '../services/cashflow-service'
 import type { ReportService } from '../services/report-service'
 import type { ExportColumn } from './export-format'
 import { AGING_COLUMNS, type AgingExportRow, agingExportRows } from './aging-rows'
+import { CASHFLOW_COLUMNS, type CashflowExportRow, cashflowExportRows } from './cashflow-rows'
 import { PARTY_SUMMARY_COLUMNS } from './party-summary-rows'
 import { PRODUCT_SUMMARY_COLUMNS } from './product-summary-rows'
 import { REPORT_LINE_COLUMNS, type ReportLine, periodReportLines } from './report-lines'
@@ -79,6 +81,7 @@ export interface ListServices {
   products: Pick<ProductService, 'list'>
   reports: Pick<ReportService, 'getPeriodReport' | 'getPartySummary' | 'getProductSummary'>
   aging: Pick<AgingService, 'getAging'>
+  cashflow: Pick<CashflowService, 'getProjection'>
 }
 
 interface RowOf {
@@ -88,6 +91,7 @@ interface RowOf {
   aging: AgingExportRow
   'party-summary': PartySummaryRow
   'product-summary': ProductSummaryRow
+  cashflow: CashflowExportRow
 }
 
 export type ListExporters = {
@@ -130,6 +134,11 @@ export function createListExporters(services: ListServices): ListExporters {
       title: 'Ürün özeti',
       columns: PRODUCT_SUMMARY_COLUMNS,
       fetchAll: (filters) => services.reports.getProductSummary(filters).rows
+    },
+    cashflow: {
+      title: 'Nakit akışı',
+      columns: CASHFLOW_COLUMNS,
+      fetchAll: () => cashflowExportRows(services.cashflow.getProjection())
     }
   }
 }

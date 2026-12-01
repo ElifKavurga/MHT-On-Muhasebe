@@ -51,6 +51,12 @@ export const exportListRequestSchema = z.discriminatedUnion('list', [
     list: z.literal('product-summary'),
     format,
     filters: productSummaryRequestSchema
+  }),
+  /** 30 günlük nakit akışı (gün ve fatura satırları); süzgeç yok, her zaman bugünden başlar. */
+  z.strictObject({
+    list: z.literal('cashflow'),
+    format,
+    filters: z.strictObject({})
   })
 ])
 

@@ -12,6 +12,7 @@ import type { PeriodReport } from '@shared/schemas/report'
 import { formatTL } from '@shared/utils/currency'
 import './dashboard/dashboard.css'
 import { AgingTab } from './reports/AgingTab'
+import { CashflowTab } from './reports/CashflowTab'
 import { PartySummaryTab } from './reports/PartySummaryTab'
 import { PeriodBar, useReportRange } from './reports/PeriodBar'
 import { ProductSummaryTab } from './reports/ProductSummaryTab'
@@ -209,13 +210,13 @@ function PeriodReportTab(): React.JSX.Element {
   )
 }
 
-type ReportTab = 'period' | 'party' | 'product' | 'aging'
+type ReportTab = 'period' | 'party' | 'product' | 'aging' | 'cashflow'
 let rememberedTab: ReportTab = 'period'
 
 /**
- * Raporlar (özet stili): dönem raporu (FR-43), cari ve ürün özeti (FR-49) ve alacak/borç yaşlandırma (FR-44)
- * sekmeleri. Seçili
- * sekme ve her sekmenin seçimi uygulama açıkken korunur.
+ * Raporlar (özet stili): dönem raporu (FR-43), cari ve ürün özeti (FR-49), alacak/borç yaşlandırma
+ * (FR-44) ve 30 günlük nakit akışı (FR-46) sekmeleri. Seçili sekme ve her sekmenin seçimi uygulama
+ * açıkken korunur.
  */
 export function ReportsPage(): React.JSX.Element {
   const [tab, setTab] = useState<ReportTab>(rememberedTab)
@@ -236,7 +237,8 @@ export function ReportsPage(): React.JSX.Element {
             { key: 'period', label: 'Dönem raporu', children: <PeriodReportTab /> },
             { key: 'party', label: 'Cari özeti', children: <PartySummaryTab /> },
             { key: 'product', label: 'Ürün özeti', children: <ProductSummaryTab /> },
-            { key: 'aging', label: 'Yaşlandırma', children: <AgingTab /> }
+            { key: 'aging', label: 'Yaşlandırma', children: <AgingTab /> },
+            { key: 'cashflow', label: 'Nakit akışı', children: <CashflowTab /> }
           ]}
         />
       </Space>

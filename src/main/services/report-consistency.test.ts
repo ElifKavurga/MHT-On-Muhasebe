@@ -18,6 +18,7 @@ import { InvoicePaymentService } from './invoice-payment-service'
 import { InvoiceService } from './invoice-service'
 import { ProductService } from './product-service'
 import { AgingService } from './aging-service'
+import { CashflowService } from './cashflow-service'
 import { ReportService } from './report-service'
 
 /**
@@ -290,7 +291,8 @@ describe('dışa aktarılan rapor ekrandakiyle aynıdır', () => {
         accountParties: new AccountPartyService(db, session),
         products: new ProductService(db, session),
         reports,
-        aging: new AgingService(db, session)
+        aging: new AgingService(db, session),
+        cashflow: new CashflowService(db, session)
       }),
       chooseSavePath: () => Promise.resolve(file)
     })
