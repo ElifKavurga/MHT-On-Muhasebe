@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { accountPartyListRequestSchema } from './account-party'
 import { productListRequestSchema } from './product'
+import { periodReportRequestSchema } from './report'
 
 /** Dışa aktarma biçimi: Excel çalışma kitabı veya CSV (UTF-8 BOM, ";" ayırıcı). */
 export const EXPORT_FORMATS = ['xlsx', 'csv'] as const
@@ -23,6 +24,12 @@ export const exportListRequestSchema = z.discriminatedUnion('list', [
     list: z.literal('product'),
     format,
     filters: productListRequestSchema.omit({ page: true, pageSize: true })
+  }),
+  /** Dönem raporu (Raporlar sayfası): süzgeç ekrandaki tarih aralığıdır. */
+  z.strictObject({
+    list: z.literal('period-report'),
+    format,
+    filters: periodReportRequestSchema
   })
 ])
 

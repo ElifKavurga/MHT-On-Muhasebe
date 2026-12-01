@@ -1,10 +1,6 @@
 import type Database from 'better-sqlite3'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
-import {
-  periodReportRequestSchema,
-  profitLossRequestSchema,
-  type ProfitLossRequest
-} from '@shared/schemas/report'
+import { periodReportRequestSchema } from '@shared/schemas/report'
 import type { SessionStore } from '../auth/session-store'
 import { ReportRepository } from '../repositories/report-repository'
 
@@ -15,20 +11,6 @@ export class ReportService {
     private readonly session: SessionStore,
     private readonly repo = new ReportRepository(db)
   ) {}
-
-  /** Brüt kar = satış - alış (KDV dahil genel toplamlar); KDV farkı = hesaplanan - indirilecek. */
-  getProfitLossReport(request: ProfitLossRequest): IpcResponse<'report:get-profit-loss'> {
-    this.session.require()
-    const range = profitLossRequestSchema.parse(request)
-    const t = this.repo.totals(range)
-    return {
-      startDate: range.startDate,
-      endDate: range.endDate,
-      ...t,
-      netVatPosition: t.totalVatCollected - t.totalVatPaid,
-      grossProfit: t.totalSales - t.totalPurchases
-    }
-  }
 
   /**
    * Dönem raporu (FR-43): gelir (onaylı satış), gider (onaylı alış), KDV hariç fark, KDV durumu ve

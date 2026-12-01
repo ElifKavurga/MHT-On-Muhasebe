@@ -163,7 +163,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     log: getLogger('backup')
   })
   const exports = new ExportService(db, session, {
-    exporters: createListExporters({ accountParties, products }),
+    exporters: createListExporters({ accountParties, products, reports }),
     chooseSavePath: deps.chooseExportPath,
     log: getLogger('export')
   })
@@ -266,7 +266,6 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('invoice-payment:list-by-invoice', (request) => invoicePayments.listByInvoice(request))
   handleIpc('cash-movement:transfer', (request) => cashMovements.transferBetweenAccounts(request))
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
-  handleIpc('report:get-profit-loss', (request) => reports.getProfitLossReport(request))
   handleIpc('report:get-period', (request) => reports.getPeriodReport(request))
   handleIpc('demo:seed-data', () => demo.seedData())
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())

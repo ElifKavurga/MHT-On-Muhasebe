@@ -11,7 +11,7 @@ export const dateOnly = (message: string) =>
     }, message)
 
 /** Rapor aralığı: iki uç da dahil, "YYYY-AA-GG". */
-export const profitLossRequestSchema = z
+export const periodReportRequestSchema = z
   .strictObject({
     startDate: dateOnly('Başlangıç tarihi geçerli bir tarih olmalı'),
     endDate: dateOnly('Bitiş tarihi geçerli bir tarih olmalı')
@@ -20,29 +20,6 @@ export const profitLossRequestSchema = z
     path: ['endDate'],
     message: 'Bitiş tarihi başlangıç tarihinden önce olamaz'
   })
-
-/** Tüm tutarlar tam sayı kuruştur; kar/zarar ve KDV farkı negatif olabilir. */
-export const profitLossReportSchema = z.object({
-  startDate: z.string(),
-  endDate: z.string(),
-  totalSales: z.number().int().nonnegative(),
-  totalPurchases: z.number().int().nonnegative(),
-  totalVatCollected: z.number().int().nonnegative(),
-  totalVatPaid: z.number().int().nonnegative(),
-  netVatPosition: z.number().int(),
-  totalCollections: z.number().int().nonnegative(),
-  totalPayments: z.number().int().nonnegative(),
-  grossProfit: z.number().int(),
-  /** Aralıktaki onaylı fatura ve nakit hareketi sayısı; 0 ise rapor boştur. */
-  invoiceCount: z.number().int().nonnegative(),
-  cashMovementCount: z.number().int().nonnegative()
-})
-
-export type ProfitLossRequest = z.output<typeof profitLossRequestSchema>
-export type ProfitLossReport = z.output<typeof profitLossReportSchema>
-
-/** Dönem raporu isteği: kâr/zarar raporuyla aynı aralık kuralı (uçlar dahil). */
-export const periodReportRequestSchema = profitLossRequestSchema
 
 const cents = z.number().int()
 const nonNegative = z.number().int().nonnegative()

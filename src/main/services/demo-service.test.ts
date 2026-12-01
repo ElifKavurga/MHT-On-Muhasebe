@@ -135,12 +135,12 @@ describe('örnek veri yükleme', () => {
 
   it('tahsilat raporda görünür, Yılmaz faturası kısmi ödenmiştir', () => {
     demo.seedData()
-    const report = new ReportService(db, session).getProfitLossReport({
+    const report = new ReportService(db, session).getPeriodReport({
       startDate: '2000-01-01',
       endDate: '2099-12-31'
     })
-    expect(report.totalCollections).toBe(2_000_000)
-    expect(report.totalPayments).toBe(0)
+    expect(report.cash.inflow).toBe(2_000_000)
+    expect(report.cash.outflow).toBe(0)
     const detail = new AccountMovementService(db, session).getAccountPartyDetailWithSummary({
       accountPartyId: 1
     })

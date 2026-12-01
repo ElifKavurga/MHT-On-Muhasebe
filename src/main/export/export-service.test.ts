@@ -12,6 +12,7 @@ import { loadMigrations } from '../db/migrations-loader'
 import { createIpcHandler } from '../ipc/handler'
 import { AccountPartyService } from '../services/account-party-service'
 import { ProductService } from '../services/product-service'
+import { ReportService } from '../services/report-service'
 import {
   type ChooseSavePath,
   defaultExportName,
@@ -27,6 +28,7 @@ let dir: string
 let session: SessionStore
 let parties: AccountPartyService
 let products: ProductService
+let reports: ReportService
 let chosen: string | null
 let choose: ReturnType<typeof vi.fn<ChooseSavePath>>
 
@@ -40,6 +42,7 @@ beforeEach(() => {
   session.start(1, 'elif')
   parties = new AccountPartyService(db, session)
   products = new ProductService(db, session)
+  reports = new ReportService(db, session)
   chosen = join(dir, 'Cariler.xlsx')
   choose = vi.fn<ChooseSavePath>(() => Promise.resolve(chosen))
 })
@@ -51,7 +54,7 @@ afterEach(() => {
 
 function service(): ExportService {
   return new ExportService(db, session, {
-    exporters: createListExporters({ accountParties: parties, products }),
+    exporters: createListExporters({ accountParties: parties, products, reports }),
     chooseSavePath: choose,
     now: () => new Date(2026, 10, 30, 10, 0)
   })
@@ -133,6 +136,45 @@ describe('ExportService', () => {
     const lines = readFileSync(join(dir, 'urun.csv')).subarray(3).toString('utf8').split('\r\n')
     expect(lines[0]).toContain('Satış fiyatı')
     expect(lines[1]).toContain('15,50')
+  })
+
+  it('dönem raporu: bölüm/kalem/tutar satırları; tutarlar ekrandaki raporla aynı (.xlsx ve CSV)', async () => {
+    db.prepare("INSERT INTO CashAccount (name, type) VALUES ('Ana kasa', 'CASH')").run()
+    db.prepare(
+      "INSERT INTO CashMovement (cash_account_id, type, amount, date, is_opening) VALUES (1, 'IN', 150000, '2026-11-02', 0)"
+    ).run()
+    const range = { startDate: '2026-11-01', endDate: '2026-11-30' }
+    const report = reports.getPeriodReport(range)
+    chosen = join(dir, 'rapor.xlsx')
+    const r = await service().exportList({ list: 'period-report', format: 'xlsx', filters: range })
+    expect(r).toMatchObject({ status: 'saved', fileName: 'rapor.xlsx' })
+    expect(choose).toHaveBeenCalledWith('Dönem raporu-2026-11-30.xlsx', 'xlsx')
+    const wb = new ExcelJS.Workbook()
+    await wb.xlsx.load(readFileSync(join(dir, 'rapor.xlsx')) as unknown as ArrayBuffer)
+    const sheet = wb.getWorksheet('Dönem raporu')
+    const values = (sheet?.getSheetValues() ?? []) as unknown[][]
+    const rows = values.filter(Boolean).map((v) => [v[1], v[2], v[3], v[4]])
+    expect(rows[0]).toEqual(['Bölüm', 'Kalem', 'Tutar', 'Adet'])
+    expect(rows).toContainEqual(['Dönem', '01.11.2026 – 30.11.2026', undefined, undefined])
+    expect(rows).toContainEqual(['Nakit (toplam)', 'Giriş', report.cash.inflow / 100, undefined])
+    expect(rows).toContainEqual(['Kasa: Ana kasa', 'Dönem sonu', 1500, undefined])
+
+    chosen = join(dir, 'rapor.csv')
+    await service().exportList({ list: 'period-report', format: 'csv', filters: range })
+    const csv = readFileSync(join(dir, 'rapor.csv')).subarray(3).toString('utf8')
+    expect(csv).toContain('Nakit (toplam);Giriş;1500,00;')
+    expect(csv).toContain('Gelir;Satış (KDV hariç);0,00;0')
+  })
+
+  it('dönem raporu ters aralıkla dışa aktarılamaz', async () => {
+    const run = createIpcHandler('export:list', (r) => service().exportList(r))
+    const result = await run({
+      list: 'period-report',
+      format: 'csv',
+      filters: { startDate: '2026-11-30', endDate: '2026-11-01' }
+    })
+    expect(result).toMatchObject({ ok: false, code: AppErrorCode.VALIDATION_ERROR })
+    expect(choose).not.toHaveBeenCalled()
   })
 
   it('denetim kaydı: liste, biçim, satır sayısı; dosya yolu ve veri yazılmaz', async () => {

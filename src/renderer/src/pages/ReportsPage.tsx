@@ -7,19 +7,25 @@ import { PanelSurface } from '@renderer/components/PanelSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
-import type { ProfitLossReport } from '@shared/schemas/report'
+import { ExportButton } from '@renderer/components/export/ExportButton'
+import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
+import type { PeriodReport } from '@shared/schemas/report'
 import { formatTL } from '@shared/utils/currency'
 import './dashboard/dashboard.css'
 import {
+  type CashRow,
+  type InvoiceSideRow,
   type PeriodKey,
   PERIOD_OPTIONS,
   PROFIT_LABELS,
+  PROFIT_NOTE,
   type RangeSelection,
   type ReportState,
-  cashBalance,
+  cashNet,
+  cashRows,
   getRememberedSelection,
-  loadProfitLoss,
+  invoiceSideRows,
+  loadPeriodReport,
   profitTone,
   rangeLabel,
   rememberSelection,
@@ -31,29 +37,29 @@ import {
 const DATE_FORMAT = 'DD.MM.YYYY'
 const PROFIT_TAG_COLOR = { profit: 'success', loss: 'error', neutral: 'default' } as const
 
-interface BalanceRow {
-  key: string
-  label: string
-  amount: number
-}
+const money = (v: number): string => formatTL(v)
 
-const BALANCE_COLUMNS: ColumnsType<BalanceRow> = [
-  { title: 'Kalem', dataIndex: 'label' },
-  {
-    title: 'Tutar',
-    dataIndex: 'amount',
-    ...MONEY_COLUMN,
-    render: (v: number) => formatTL(v)
-  }
+const INVOICE_COLUMNS: ColumnsType<InvoiceSideRow> = [
+  { title: 'Kalem', dataIndex: 'label', width: TEXT_COLUMN_WIDTH },
+  { title: 'KDV hariç', dataIndex: 'net', ...MONEY_COLUMN, render: money },
+  { title: 'KDV', dataIndex: 'vat', ...MONEY_COLUMN, render: money },
+  { title: 'KDV dahil', dataIndex: 'gross', ...MONEY_COLUMN, render: money },
+  { title: 'Fatura', dataIndex: 'invoiceCount', width: 80, align: 'right' }
 ]
 
-function balanceRows(r: ProfitLossReport): BalanceRow[] {
-  return [
-    { key: 'in', label: 'Toplam tahsilat', amount: r.totalCollections },
-    { key: 'out', label: 'Toplam ödeme', amount: r.totalPayments },
-    { key: 'net', label: 'Fark (tahsilat - ödeme)', amount: cashBalance(r) }
-  ]
-}
+/** Nakit tablosu dar tutar sütunlarıyla: 1440 pikselde "Dönem sonu" kaydırmadan görünür. */
+const CASH_MONEY = { ...MONEY_COLUMN, width: 125, render: money } as const
+
+const CASH_COLUMNS: ColumnsType<CashRow> = [
+  { title: 'Hesap', dataIndex: 'name', width: 200, ellipsis: true },
+  { title: 'Tür', dataIndex: 'typeLabel', width: 64 },
+  { title: 'Dönem başı', dataIndex: 'opening', ...CASH_MONEY },
+  { title: 'Açılış', dataIndex: 'openingEntries', ...CASH_MONEY },
+  { title: 'Giriş', dataIndex: 'inflow', ...CASH_MONEY },
+  { title: 'Çıkış', dataIndex: 'outflow', ...CASH_MONEY },
+  { title: 'Virman (net)', dataIndex: 'transferNet', ...CASH_MONEY },
+  { title: 'Dönem sonu', dataIndex: 'closing', ...CASH_MONEY }
+]
 
 /** Büyük tutar: kart daralırsa kısalır, tam değer üzerine gelince görünür. */
 function KpiValue({ value }: { value: string }): React.JSX.Element {
@@ -66,11 +72,17 @@ function KpiValue({ value }: { value: string }): React.JSX.Element {
   )
 }
 
-function KpiCard(props: { label: string; value: string; hint: string }): React.JSX.Element {
+function KpiCard(props: {
+  label: string
+  value: string
+  hint: string
+  tag?: React.ReactNode
+}): React.JSX.Element {
   return (
     <AppPanelCard size="small">
       <Typography.Text type="secondary">{props.label}</Typography.Text>
       <KpiValue value={props.value} />
+      {props.tag}
       <Typography.Text type="secondary" className="mht-kpi-hint">
         {props.hint}
       </Typography.Text>
@@ -78,44 +90,65 @@ function KpiCard(props: { label: string; value: string; hint: string }): React.J
   )
 }
 
-function ReportBody({ report }: { report: ProfitLossReport }): React.JSX.Element {
-  const tone = profitTone(report.grossProfit)
+/** Gelir, gider, satış−alış farkı, KDV ve nakit bölümleri; hepsi aynı tarih aralığını kullanır. */
+function ReportBody({ report }: { report: PeriodReport }): React.JSX.Element {
+  const tone = profitTone(report.profit)
   // Üst sayfanın Space'i bu bileşeni tek öğe sayar; bölümler arası boşluk burada verilir.
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <Typography.Text type="secondary">
         {rangeLabel(report)} arası onaylı faturalar ve nakit hareketleri
       </Typography.Text>
-      <section aria-label="Kar ve zarar özeti" className="mht-dash-kpis">
+      <section aria-label="Dönem özeti" className="mht-dash-kpis">
         <KpiCard
-          label="Net satışlar"
-          value={formatTL(report.totalSales)}
-          hint="Onaylı satış faturaları"
+          label="Gelir (KDV hariç)"
+          value={formatTL(report.income.net)}
+          hint={`${String(report.income.invoiceCount)} satış faturası`}
         />
         <KpiCard
-          label="Toplam alışlar"
-          value={formatTL(report.totalPurchases)}
-          hint="Onaylı alış faturaları"
+          label="Gider (KDV hariç)"
+          value={formatTL(report.expense.net)}
+          hint={`${String(report.expense.invoiceCount)} alış faturası`}
         />
-        <AppPanelCard size="small">
-          <Typography.Text type="secondary">Brüt kar/zarar</Typography.Text>
-          <KpiValue value={formatTL(report.grossProfit)} />
-          <Tag color={PROFIT_TAG_COLOR[tone]}>{PROFIT_LABELS[tone]}</Tag>
-        </AppPanelCard>
         <KpiCard
-          label="Net KDV pozisyonu"
-          value={formatTL(report.netVatPosition)}
-          hint={`${vatLabel(report.netVatPosition)} · hesaplanan ${formatTL(report.totalVatCollected)} · indirilecek ${formatTL(report.totalVatPaid)}`}
+          label="Satış − alış farkı"
+          value={formatTL(report.profit)}
+          tag={<Tag color={PROFIT_TAG_COLOR[tone]}>{PROFIT_LABELS[tone]}</Tag>}
+          hint={PROFIT_NOTE}
+        />
+        <KpiCard
+          label="KDV durumu"
+          value={formatTL(report.vat.net)}
+          hint={`${vatLabel(report.vat.net)} · hesaplanan ${formatTL(report.vat.collected)} · indirilecek ${formatTL(report.vat.paid)}`}
         />
       </section>
-      <AppPanelCard title="Tahsilat ve ödeme dengesi">
-        <Table<BalanceRow>
+      <AppPanelCard title="Gelir ve gider">
+        <Table<InvoiceSideRow>
           size="small"
           rowKey="key"
           pagination={false}
-          columns={BALANCE_COLUMNS}
-          scroll={tableScroll(BALANCE_COLUMNS)}
-          dataSource={balanceRows(report)}
+          columns={INVOICE_COLUMNS}
+          scroll={tableScroll(INVOICE_COLUMNS)}
+          dataSource={invoiceSideRows(report)}
+        />
+      </AppPanelCard>
+      <AppPanelCard
+        title="Nakit"
+        extra={
+          <Typography.Text type="secondary">
+            Dönemde net {cashNet(report) >= 0 ? 'giriş' : 'çıkış'}{' '}
+            {formatTL(Math.abs(cashNet(report)))} · virman ve açılış hariç
+          </Typography.Text>
+        }
+      >
+        <Table<CashRow>
+          size="small"
+          rowKey="key"
+          pagination={false}
+          columns={CASH_COLUMNS}
+          scroll={tableScroll(CASH_COLUMNS)}
+          dataSource={cashRows(report)}
+          rowClassName={(row) => (row.isTotal ? 'mht-report-total' : '')}
         />
       </AppPanelCard>
     </Space>
@@ -131,7 +164,7 @@ type PickerValue = RangePickerProps['value']
 let rememberedPickerValue: PickerValue = null
 
 /**
- * Raporlar (özet stili): dönem seçimi ve kâr/zarar raporu. Dönem değişince rapor kendiliğinden
+ * Raporlar (özet stili): dönem seçimi ve dönem raporu (FR-43). Dönem değişince rapor kendiliğinden
  * yenilenir; seçim sayfadan çıkıp dönünce korunur ve sayfadaki tüm bölümler bunu kullanır.
  */
 export function ReportsPage(): React.JSX.Element {
@@ -156,7 +189,7 @@ export function ReportsPage(): React.JSX.Element {
     const [startDate = '', endDate = ''] = rangeKey.split('|')
     const key = `${rangeKey}#${String(reloadKey)}`
     let cancelled = false
-    void loadProfitLoss(window.api.report, { startDate, endDate }).then((next) => {
+    void loadPeriodReport(window.api.report, { startDate, endDate }).then((next) => {
       if (!cancelled) setLoaded({ key, state: next })
     })
     return () => {
@@ -199,6 +232,13 @@ export function ReportsPage(): React.JSX.Element {
           {/* Hazır dönemin hangi günleri kapsadığı; özel aralıkta tarihler seçicide görünür. */}
           {resolved.ok && selection.period !== 'custom' ? (
             <Typography.Text type="secondary">{rangeLabel(resolved.range)}</Typography.Text>
+          ) : null}
+          <div style={{ flex: 1 }} />
+          {resolved.ok ? (
+            <ExportButton
+              target={{ list: 'period-report', filters: resolved.range }}
+              disabled={state.status !== 'ready'}
+            />
           ) : null}
         </section>
         {showCustomHint ? (

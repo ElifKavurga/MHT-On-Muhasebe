@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { ProfitLossReport } from '@shared/schemas/report'
+import type { PeriodReport } from '@shared/schemas/report'
 import {
   CUSTOM_RANGE_REQUIRED,
   CUSTOM_RANGE_REVERSED,
   DEFAULT_SELECTION,
   LOAD_ERROR_MESSAGE,
   PERIOD_OPTIONS,
-  cashBalance,
+  cashNet,
+  cashRows,
+  invoiceSideRows,
   customRange,
   displayDateToIso,
   getRememberedSelection,
-  loadProfitLoss,
+  loadPeriodReport,
   presetRange,
   profitTone,
   rangeLabel,
@@ -22,18 +24,15 @@ import {
 
 const RANGE = { startDate: '2026-01-01', endDate: '2026-12-31' }
 
-const report = (over: Partial<ProfitLossReport> = {}): ProfitLossReport => ({
+const side = { net: 0, vat: 0, gross: 0, invoiceCount: 0 }
+const report = (over: Partial<PeriodReport> = {}): PeriodReport => ({
   ...RANGE,
-  totalSales: 0,
-  totalPurchases: 0,
-  totalVatCollected: 0,
-  totalVatPaid: 0,
-  netVatPosition: 0,
-  totalCollections: 0,
-  totalPayments: 0,
-  grossProfit: 0,
-  invoiceCount: 0,
-  cashMovementCount: 0,
+  income: side,
+  expense: side,
+  profit: 0,
+  vat: { collected: 0, paid: 0, net: 0 },
+  cash: { opening: 0, openingEntries: 0, inflow: 0, outflow: 0, closing: 0, accounts: [] },
+  isEmpty: true,
   ...over
 })
 
@@ -143,45 +142,96 @@ describe('özel aralık', () => {
 
 describe('rapor yükleme', () => {
   it('veri varsa hazır durum döner', async () => {
-    const data = report({ invoiceCount: 1, totalSales: 100 })
-    const state = await loadProfitLoss(
-      { getProfitLoss: () => Promise.resolve({ ok: true, data }) },
+    const data = report({ isEmpty: false, income: { ...side, net: 100, invoiceCount: 1 } })
+    const state = await loadPeriodReport(
+      { getPeriod: () => Promise.resolve({ ok: true, data }) },
       RANGE
     )
     expect(state).toEqual({ status: 'ready', report: data })
   })
 
-  it('yalnızca nakit hareketi varsa da hazırdır', async () => {
-    const data = report({ cashMovementCount: 1 })
-    const state = await loadProfitLoss(
-      { getProfitLoss: () => Promise.resolve({ ok: true, data }) },
-      RANGE
-    )
-    expect(state.status).toBe('ready')
-  })
-
-  it('kayıt yoksa boş durum döner', async () => {
-    const state = await loadProfitLoss(
-      { getProfitLoss: () => Promise.resolve({ ok: true, data: report() }) },
+  it('sunucu boş derse boş durum döner', async () => {
+    const state = await loadPeriodReport(
+      { getPeriod: () => Promise.resolve({ ok: true, data: report() }) },
       RANGE
     )
     expect(state).toEqual({ status: 'empty' })
   })
 
   it('başarısız yanıt ve özel durum hata durumudur', async () => {
-    const failed = await loadProfitLoss(
+    const failed = await loadPeriodReport(
       {
-        getProfitLoss: () =>
+        getPeriod: () =>
           Promise.resolve({ ok: false, code: 'UNAUTHORIZED', message: 'Oturum bulunamadı' })
       },
       RANGE
     )
     expect(failed).toEqual({ status: 'error', message: 'Oturum bulunamadı' })
-    const thrown = await loadProfitLoss(
-      { getProfitLoss: () => Promise.reject(new Error('x')) },
+    const thrown = await loadPeriodReport(
+      { getPeriod: () => Promise.reject(new Error('x')) },
       RANGE
     )
     expect(thrown).toEqual({ status: 'error', message: LOAD_ERROR_MESSAGE })
+  })
+})
+
+describe('tablolar', () => {
+  const data = report({
+    isEmpty: false,
+    income: { net: 10_000, vat: 2_000, gross: 12_000, invoiceCount: 2 },
+    expense: { net: 4_000, vat: 800, gross: 4_800, invoiceCount: 1 },
+    cash: {
+      opening: 1_000,
+      openingEntries: 300,
+      inflow: 500,
+      outflow: 200,
+      closing: 1_600,
+      accounts: [
+        {
+          accountId: 1,
+          name: 'Kasa',
+          type: 'CASH',
+          isActive: true,
+          opening: 1_000,
+          openingEntries: 0,
+          inflow: 500,
+          outflow: 200,
+          transferIn: 0,
+          transferOut: 100,
+          closing: 1_200
+        },
+        {
+          accountId: 2,
+          name: 'Eski banka',
+          type: 'BANK',
+          isActive: false,
+          opening: 0,
+          openingEntries: 300,
+          inflow: 0,
+          outflow: 0,
+          transferIn: 100,
+          transferOut: 0,
+          closing: 400
+        }
+      ]
+    }
+  })
+
+  it('gelir ve gider satırları', () => {
+    expect(invoiceSideRows(data).map((r) => [r.label, r.net, r.gross, r.invoiceCount])).toEqual([
+      ['Gelir (satış faturaları)', 10_000, 12_000, 2],
+      ['Gider (alış faturaları)', 4_000, 4_800, 1]
+    ])
+  })
+
+  it('nakit satırları: hesaplar, pasif işareti, net virman; en altta toplam (virman 0)', () => {
+    const rows = cashRows(data)
+    expect(rows.map((r) => [r.name, r.typeLabel, r.transferNet, r.closing, r.isTotal])).toEqual([
+      ['Kasa', 'Kasa', -100, 1_200, false],
+      ['Eski banka (pasif)', 'Banka', 100, 400, false],
+      ['Toplam', '', 0, 1_600, true]
+    ])
+    expect(cashNet(data)).toBe(300)
   })
 })
 
@@ -196,9 +246,5 @@ describe('gösterim kuralları', () => {
     expect(vatLabel(5)).toBe('Ödenecek KDV')
     expect(vatLabel(-5)).toBe('Devreden KDV')
     expect(vatLabel(0)).toBe('KDV farkı yok')
-  })
-
-  it('tahsilat ödeme farkı işaretlidir', () => {
-    expect(cashBalance({ totalCollections: 500, totalPayments: 800 })).toBe(-300)
   })
 })

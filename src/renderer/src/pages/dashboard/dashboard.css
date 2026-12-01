@@ -310,3 +310,8 @@
   gap: 8px;
   white-space: nowrap;
 }
+
+/* Rapor tablolarında toplam satırı kalın. */
+.mht-report-total > td {
+  font-weight: 600;
+}

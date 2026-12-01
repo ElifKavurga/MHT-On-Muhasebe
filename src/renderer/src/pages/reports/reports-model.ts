@@ -1,7 +1,9 @@
-import type { ProfitLossReport, ProfitLossRequest } from '@shared/schemas/report'
+import type { CashAccountPeriod, PeriodReport, PeriodReportRequest } from '@shared/schemas/report'
 import type { IpcResult } from '@shared/types/ipc'
 import { formatDate, toDateOnly } from '@shared/utils/date'
 import { addDays, monthRange } from '@shared/utils/period'
+
+export type ReportRange = PeriodReportRequest
 
 export type PeriodKey = 'month' | 'lastMonth' | 'year' | 'custom'
 export type PresetKey = Exclude<PeriodKey, 'custom'>
@@ -26,7 +28,7 @@ export function todayInTurkey(now: Date = new Date()): string {
  * Hazır dönemin aralığı (uçlar dahil); `today` "YYYY-AA-GG". Bu ay: ayın ilk ve son günü; geçen ay:
  * önceki takvim ayı; bu yıl: 1 Ocak - 31 Aralık.
  */
-export function presetRange(period: PresetKey, today: string): ProfitLossRequest {
+export function presetRange(period: PresetKey, today: string): ReportRange {
   if (period === 'year') {
     const y = today.slice(0, 4)
     return { startDate: `${y}-01-01`, endDate: `${y}-12-31` }
@@ -43,7 +45,7 @@ export interface RangeSelection {
 
 export const DEFAULT_SELECTION: RangeSelection = { period: 'month', custom: { from: '', to: '' } }
 
-export type ResolvedRange = { ok: true; range: ProfitLossRequest } | { ok: false; message: string }
+export type ResolvedRange = { ok: true; range: ReportRange } | { ok: false; message: string }
 
 /** Seçimi istenen aralığa çevirir; özel aralık eksik veya tersse alan mesajı döner. */
 export function resolveSelection(selection: RangeSelection, today: string): ResolvedRange {
@@ -52,7 +54,7 @@ export function resolveSelection(selection: RangeSelection, today: string): Reso
 }
 
 /** "01.12.2026 – 31.12.2026" */
-export function rangeLabel(range: ProfitLossRequest): string {
+export function rangeLabel(range: ReportRange): string {
   return `${formatDate(range.startDate)} – ${formatDate(range.endDate)}`
 }
 
@@ -84,7 +86,7 @@ export function displayDateToIso(text: string): string | null {
 export function customRange(
   from: string,
   to: string
-): { ok: true; range: ProfitLossRequest } | { ok: false; message: string } {
+): { ok: true; range: ReportRange } | { ok: false; message: string } {
   const startDate = displayDateToIso(from)
   const endDate = displayDateToIso(to)
   if (!startDate || !endDate) return { ok: false, message: CUSTOM_RANGE_REQUIRED }
@@ -96,23 +98,18 @@ export type ReportState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'empty' }
-  | { status: 'ready'; report: ProfitLossReport }
+  | { status: 'ready'; report: PeriodReport }
 
 interface ReportApi {
-  getProfitLoss: (request: ProfitLossRequest) => Promise<IpcResult<ProfitLossReport>>
+  getPeriod: (request: ReportRange) => Promise<IpcResult<PeriodReport>>
 }
 
 /** Aralıkta hiç onaylı fatura veya nakit hareketi yoksa boş durum döner. */
-export async function loadProfitLoss(
-  api: ReportApi,
-  range: ProfitLossRequest
-): Promise<ReportState> {
+export async function loadPeriodReport(api: ReportApi, range: ReportRange): Promise<ReportState> {
   try {
-    const result = await api.getProfitLoss(range)
+    const result = await api.getPeriod(range)
     if (!result.ok) return { status: 'error', message: result.message }
-    const r = result.data
-    if (r.invoiceCount === 0 && r.cashMovementCount === 0) return { status: 'empty' }
-    return { status: 'ready', report: r }
+    return result.data.isEmpty ? { status: 'empty' } : { status: 'ready', report: result.data }
   } catch {
     return { status: 'error', message: LOAD_ERROR_MESSAGE }
   }
@@ -127,19 +124,87 @@ export function profitTone(cents: number): ProfitTone {
 
 /** Durum renge ek olarak yazıyla verilir. */
 export const PROFIT_LABELS: Record<ProfitTone, string> = {
-  profit: 'Kar',
-  loss: 'Zarar',
+  profit: 'Kâr yönünde',
+  loss: 'Zarar yönünde',
   neutral: 'Başa baş'
 }
+
+/** Kâr kartının açıklaması: bu sürümde maliyet değil, fatura farkıdır (SRS FR-18 Sprint 7). */
+export const PROFIT_NOTE =
+  'Satış ve alış faturalarının KDV hariç farkı. Satılan malın maliyeti ve fatura dışı gelir/gider henüz hesaba katılmaz.'
 
 export function vatLabel(cents: number): string {
   if (cents > 0) return 'Ödenecek KDV'
   return cents < 0 ? 'Devreden KDV' : 'KDV farkı yok'
 }
 
-/** Tahsilat - ödeme: dönemde kasaya net giren (+) veya çıkan (-) tutar. */
-export function cashBalance(
-  report: Pick<ProfitLossReport, 'totalCollections' | 'totalPayments'>
-): number {
-  return report.totalCollections - report.totalPayments
+/** Gelir/gider tablosu satırı. */
+export interface InvoiceSideRow {
+  key: 'income' | 'expense'
+  label: string
+  net: number
+  vat: number
+  gross: number
+  invoiceCount: number
+}
+
+export function invoiceSideRows(r: PeriodReport): InvoiceSideRow[] {
+  return [
+    { key: 'income', label: 'Gelir (satış faturaları)', ...r.income },
+    { key: 'expense', label: 'Gider (alış faturaları)', ...r.expense }
+  ]
+}
+
+export const ACCOUNT_TYPE_LABELS: Record<CashAccountPeriod['type'], string> = {
+  CASH: 'Kasa',
+  BANK: 'Banka',
+  POS: 'POS'
+}
+
+/** Nakit tablosu satırı: hesaplar ve en altta toplam (toplamda virman sıfırlanır). */
+export interface CashRow {
+  key: string
+  name: string
+  typeLabel: string
+  opening: number
+  openingEntries: number
+  inflow: number
+  outflow: number
+  /** Virman giriş − çıkış. */
+  transferNet: number
+  closing: number
+  isTotal: boolean
+}
+
+export function cashRows(r: PeriodReport): CashRow[] {
+  const rows: CashRow[] = r.cash.accounts.map((a) => ({
+    key: String(a.accountId),
+    name: a.isActive ? a.name : `${a.name} (pasif)`,
+    typeLabel: ACCOUNT_TYPE_LABELS[a.type],
+    opening: a.opening,
+    openingEntries: a.openingEntries,
+    inflow: a.inflow,
+    outflow: a.outflow,
+    transferNet: a.transferIn - a.transferOut,
+    closing: a.closing,
+    isTotal: false
+  }))
+  rows.push({
+    key: 'total',
+    name: 'Toplam',
+    typeLabel: '',
+    opening: r.cash.opening,
+    openingEntries: r.cash.openingEntries,
+    inflow: r.cash.inflow,
+    outflow: r.cash.outflow,
+    transferNet: 0,
+    closing: r.cash.closing,
+    isTotal: true
+  })
+  return rows
+}
+
+/** Dönemde kasaya net giren (+) veya çıkan (−) tutar; virman ve açılış hariç. */
+export function cashNet(r: PeriodReport): number {
+  return r.cash.inflow - r.cash.outflow
 }

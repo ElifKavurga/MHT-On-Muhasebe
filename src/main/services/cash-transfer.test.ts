@@ -180,10 +180,11 @@ describe('virman raporlara ve ana sayfaya girmez', () => {
       date: '2026-02-10'
     })
     const reports = new ReportService(db, session)
-    const r = reports.getProfitLossReport({ startDate: '2026-01-01', endDate: '2026-12-31' })
-    expect(r.totalCollections).toBe(0)
-    expect(r.totalPayments).toBe(0)
-    expect(r.cashMovementCount).toBe(0)
+    const r = reports.getPeriodReport({ startDate: '2026-01-01', endDate: '2026-12-31' })
+    expect(r.cash.inflow).toBe(0)
+    expect(r.cash.outflow).toBe(0)
+    // Virman hesap bazında görünür ama toplamı değiştirmez.
+    expect(r.cash.closing).toBe(r.cash.opening + r.cash.openingEntries)
     expect(new DashboardService(db, session).getRecentActivities().items).toEqual([])
     // Toplam kasa/banka varlığı virmanla değişmez.
     expect(new DashboardService(db, session).getSummaryStats().cashAssets).toBe(10_500)

@@ -268,11 +268,11 @@ describe('kasa/banka açılış bakiyesi', () => {
   it('açılış hareketi rapordaki tahsilat/ödeme toplamına ve son işlemlere girmez', () => {
     create({ name: 'Kasa', openingBalance: 500_000 })
     create({ name: 'Banka', type: 'BANK', openingBalance: -200_000 })
-    const report = new ReportService(db, session).getProfitLossReport({
+    const report = new ReportService(db, session).getPeriodReport({
       startDate: '2000-01-01',
       endDate: '2099-12-31'
     })
-    expect(report).toMatchObject({ totalCollections: 0, totalPayments: 0, cashMovementCount: 0 })
+    expect(report.cash).toMatchObject({ inflow: 0, outflow: 0, openingEntries: 300_000 })
     expect(new DashboardService(db, session).getRecentActivities()).toEqual({ items: [] })
   })
 

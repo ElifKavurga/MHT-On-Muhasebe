@@ -5,7 +5,9 @@ import type { ExportListName, exportListRequestSchema } from '@shared/schemas/ex
 import { MAX_PAGE_SIZE } from '@shared/schemas/account-party'
 import type { AccountPartyService } from '../services/account-party-service'
 import type { ProductService } from '../services/product-service'
+import type { ReportService } from '../services/report-service'
 import type { ExportColumn } from './export-format'
+import { REPORT_LINE_COLUMNS, type ReportLine, periodReportLines } from './report-lines'
 
 type ExportRequest = z.output<typeof exportListRequestSchema>
 type FiltersOf<L extends ExportListName> = Extract<ExportRequest, { list: L }>['filters']
@@ -69,13 +71,17 @@ export const PRODUCT_COLUMNS: readonly ExportColumn<ProductRecord>[] = [
 export interface ListServices {
   accountParties: Pick<AccountPartyService, 'list'>
   products: Pick<ProductService, 'list'>
+  reports: Pick<ReportService, 'getPeriodReport'>
+}
+
+interface RowOf {
+  'account-party': AccountPartyRecord
+  product: ProductRecord
+  'period-report': ReportLine
 }
 
 export type ListExporters = {
-  [L in ExportListName]: ListExporter<
-    L extends 'account-party' ? AccountPartyRecord : ProductRecord,
-    FiltersOf<L>
-  >
+  [L in ExportListName]: ListExporter<RowOf[L], FiltersOf<L>>
 }
 
 /** Kayıt defteri: yeni bir liste burada bir giriş ve şemada bir üyeyle dışa aktarılabilir olur. */
@@ -94,6 +100,11 @@ export function createListExporters(services: ListServices): ListExporters {
       columns: PRODUCT_COLUMNS,
       fetchAll: (filters) =>
         readAllPages((page, pageSize) => services.products.list({ ...filters, page, pageSize }))
+    },
+    'period-report': {
+      title: 'Dönem raporu',
+      columns: REPORT_LINE_COLUMNS,
+      fetchAll: (range) => periodReportLines(services.reports.getPeriodReport(range))
     }
   }
 }

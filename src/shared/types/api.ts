@@ -97,7 +97,6 @@ export interface Api {
     readonly cancel: Call<'invoice:cancel'>
   }
   readonly report: {
-    readonly getProfitLoss: Call<'report:get-profit-loss'>
     readonly getPeriod: Call<'report:get-period'>
   }
   readonly demo: {

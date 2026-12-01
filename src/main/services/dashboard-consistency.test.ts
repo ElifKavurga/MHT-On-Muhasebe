@@ -241,11 +241,11 @@ describe('ana sayfa KPI ↔ hareket kayıtları', () => {
     const prev = issued.filter((i) => inRange(i.issue_date, '2026-11-01', '2026-11-15'))
     expect(s.previousPeriod.netSales).toBe(sum(prev.map((i) => i.subtotal)))
 
-    const report = new ReportService(db, session).getProfitLossReport({
+    const report = new ReportService(db, session).getPeriodReport({
       startDate: '2026-12-01',
       endDate: '2026-12-31'
     })
-    expect(s.period.grossSales).toBe(report.totalSales)
+    expect(s.period.grossSales).toBe(report.income.gross)
   })
 })
 
@@ -295,12 +295,12 @@ describe('ana sayfa grafikleri ↔ hareket kayıtları', () => {
         sum(month.filter((r) => r.type === 'OUT').map((r) => r.amount))
       ])
     }
-    const report = new ReportService(db, session).getProfitLossReport({
+    const report = new ReportService(db, session).getPeriodReport({
       startDate: c.startDate,
       endDate: c.endDate
     })
-    expect(sum(c.months.map((m) => m.cashIn))).toBe(report.totalCollections)
-    expect(sum(c.months.map((m) => m.cashOut))).toBe(report.totalPayments)
+    expect(sum(c.months.map((m) => m.cashIn))).toBe(report.cash.inflow)
+    expect(sum(c.months.map((m) => m.cashOut))).toBe(report.cash.outflow)
   })
 
   it('fatura durumu adetleri pencerenin tüm satış faturalarını bir kez sayar; kalan tutar fatura listesiyle aynı', () => {

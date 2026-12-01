@@ -215,13 +215,18 @@ test('vize demo senaryosu', async () => {
     await page.keyboard.press('Escape')
   })
 
-  await test.step('rapor: bu yıl kar/zarar', async () => {
+  await test.step('rapor: bu yıl gelir, gider, nakit', async () => {
     await goTo('Raporlar')
     // Rapor sayfa açılınca bu ay için gelir; dönem değişince düğmeye basmadan yenilenir.
-    await expect(page.getByText('Net satışlar')).toBeVisible()
+    await expect(page.getByText('Gelir (KDV hariç)')).toBeVisible()
     await page.getByText('Bu yıl', { exact: true }).click()
-    await expect(page.getByText('Net satışlar')).toBeVisible()
+    await expect(page.getByText('Gelir (KDV hariç)')).toBeVisible()
+    // Satış 5 x 650 = 3.250,00 KDV hariç, 3.900,00 KDV dahil.
+    await expect(page.getByText('3.250,00 ₺').first()).toBeVisible()
     await expect(page.getByText('3.900,00 ₺').first()).toBeVisible()
-    await expect(page.getByText('Toplam tahsilat')).toBeVisible()
+    // Nakit: kasa açılışı 5.000,00 + tahsilat 1.000,00 = dönem sonu 6.000,00.
+    await expect(page.getByText('Dönem sonu').first()).toBeVisible()
+    await expect(page.getByText('6.000,00 ₺').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: /Dışa aktar/ })).toBeEnabled()
   })
 })
