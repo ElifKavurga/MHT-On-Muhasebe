@@ -196,6 +196,37 @@ describe('NotificationEvaluator', () => {
     expect(rows()).toEqual(before)
   })
 
+  it('önem düşerse (ör. kritikten uyarıya) okundu durumu korunur', () => {
+    items = [{ id: 1, value: 25 }]
+    const e = evaluator()
+    e.run()
+    db.prepare("UPDATE Notification SET read_at = '2026-12-01T10:00:00.000Z'").run()
+    items = [{ id: 1, value: 15 }]
+    expect(e.run().updated).toBe(1)
+    expect(rows()[0]).toMatchObject({ severity: 'WARNING', read_at: '2026-12-01T10:00:00.000Z' })
+  })
+
+  it('kural hatası günlüğe yalnızca kural koduyla yazılır (veri yazılmaz)', () => {
+    const warn = vi.fn()
+    const leaky: NotificationRule<null> = {
+      code: 'LEAKY',
+      load: () => null,
+      evaluate: () => {
+        throw new Error('Müşteri Ahmet 12.000,00 ₺')
+      }
+    }
+    new NotificationEvaluator(db, {
+      rules: [leaky],
+      now: () => now,
+      context: () => ({ today: '2026-12-01', setting: () => null }),
+      log: { info: vi.fn(), warn, error: vi.fn() }
+    }).run()
+    expect(warn).toHaveBeenCalledTimes(1)
+    const [message] = warn.mock.calls[0] as [string, unknown]
+    expect(message).toBe('Uyarı kuralı çalışmadı: LEAKY')
+    expect(message).not.toContain('Ahmet')
+  })
+
   it('yazmalar verilen bookkeeping işleviyle sarılır', () => {
     items = [{ id: 1, value: 15 }]
     const wrap = vi.fn((fn: () => unknown) => fn())
