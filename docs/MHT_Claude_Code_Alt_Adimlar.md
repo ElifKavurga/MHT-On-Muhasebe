@@ -229,7 +229,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ## Sprint 6 — Ana sayfa verileri, raporlar ve uyarılar
 
 ### S6-A1 Ana sayfa gerçek verilerle
-- [ ] 1.1 KPI sorguları (alacak, borç, kasa/banka, dönem cirosu)
+- [x] 1.1 KPI sorguları (alacak, borç, kasa/banka, dönem cirosu) — FR-42/FR-09: `dashboard:get-summary` artık bakiyeleri kart alanlarından değil hareketlerden türetir (toplam alacak/borç: `AccountMovement` cari bazında net; kasa/banka: `CashMovement`, açılış dahil, virman toplamda sıfırlanır; `cashByType` kasa/banka/POS). Pasif kart ve hesapların bakiyesi toplamda kalır. Dönem cirosu: onaylı satış faturaları, fatura tarihine göre, KDV hariç (`subtotal`, iskontolar düşülmüş) ve dahil, fatura sayısı; taslak/iptal hariç. İstek isteğe bağlı `{startDate, endDate}` (Zod; bitiş < başlangıç alan hatası); verilmezse Türkiye saatine göre bu takvim ayı. `previousPeriod` karşılaştırma için: tam aylarda aynı sayıda önceki ay, değilse aynı gün sayısı (`shared/utils/period.ts`). Preload `Call` tipi isteği isteğe bağlı kanalları destekliyor. Sistemde iade faturası olmadığı için iade düşümü yok. Geliştirme bilgisayarındaki gerçek DB'de kart bakiyeleri ile hareket toplamları salt okunur karşılaştırıldı (4 kasa, 15 cari, sapma yok). Arayüz henüz yeni alanları kullanmıyor (S6-A1.2)
 - [ ] 1.2 Kartları ve ilerleme çubuklarını gerçek veriye bağlama
 - [ ] 1.3 Düz grafikler (aylık satış, nakit akışı, fatura durumu)
 - [ ] 1.4 Son işlemler, yaklaşan vadeler, kritik stok blokları

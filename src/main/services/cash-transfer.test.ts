@@ -168,6 +168,11 @@ describe('virman', () => {
 
 describe('virman raporlara ve ana sayfaya girmez', () => {
   it('tahsilat/ödeme toplamlarını ve son işlemleri etkilemez', () => {
+    // Ana sayfa bakiyeyi hareketlerden türetir; kurulumdaki bakiyelerin açılış hareketleri.
+    db.exec(
+      `INSERT INTO CashMovement (cash_account_id, type, amount, date, is_opening)
+       VALUES (${CASH}, 'IN', 10000, '2026-01-01', 1), (${BANK}, 'IN', 500, '2026-01-01', 1)`
+    )
     service.transferBetweenAccounts({
       fromAccountId: CASH,
       toAccountId: BANK,

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-const dateOnly = (message: string) =>
+/** "YYYY-AA-GG" biçiminde gerçek bir takvim günü. */
+export const dateOnly = (message: string) =>
   z
     .string({ error: message })
     .regex(/^\d{4}-\d{2}-\d{2}$/, message)

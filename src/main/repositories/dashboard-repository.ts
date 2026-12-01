@@ -1,5 +1,11 @@
 import type Database from 'better-sqlite3'
-import type { ActivityKind, DashboardSummary, RecentActivity } from '@shared/schemas/dashboard'
+import type {
+  ActivityKind,
+  DashboardSummary,
+  PeriodSales,
+  RecentActivity
+} from '@shared/schemas/dashboard'
+import type { DateRange } from '@shared/utils/period'
 
 interface ActivityRow {
   key: string
@@ -14,32 +20,64 @@ interface ActivityRow {
 export class DashboardRepository {
   constructor(private readonly db: Database.Database) {}
 
-  summary(): DashboardSummary {
+  /**
+   * KPI'lar. Cari ve kasa bakiyeleri kart alanlarından değil hareketlerden toplanır (FR-09, FR-42).
+   * Virman iki hesap arasında sıfırlandığı için toplam kasa/banka mevcudunu değiştirmez.
+   */
+  summary(period: DateRange, previous: DateRange): DashboardSummary {
     const invoiceSum = this.db.prepare(
       `SELECT COALESCE(SUM(grand_total), 0) AS total FROM Invoice WHERE type = ? AND status = 'ISSUED'`
     )
     const sales = invoiceSum.get('SALES') as { total: number }
     const purchases = invoiceSum.get('PURCHASE') as { total: number }
     const cash = this.db
-      .prepare('SELECT COALESCE(SUM(balance), 0) AS total FROM CashAccount')
-      .get() as {
-      total: number
-    }
+      .prepare(
+        `SELECT
+           COALESCE(SUM(CASE WHEN a.type = 'CASH' THEN m.signed END), 0) AS cash,
+           COALESCE(SUM(CASE WHEN a.type = 'BANK' THEN m.signed END), 0) AS bank,
+           COALESCE(SUM(CASE WHEN a.type = 'POS' THEN m.signed END), 0) AS pos
+         FROM (
+           SELECT cash_account_id, CASE type WHEN 'IN' THEN amount ELSE -amount END AS signed
+             FROM CashMovement
+         ) m
+         JOIN CashAccount a ON a.id = m.cash_account_id`
+      )
+      .get() as { cash: number; bank: number; pos: number }
     const parties = this.db
       .prepare(
         `SELECT
-           COALESCE(SUM(CASE WHEN borc_bakiye - alacak_bakiye > 0 THEN borc_bakiye - alacak_bakiye END), 0) AS receivable,
-           COALESCE(SUM(CASE WHEN alacak_bakiye - borc_bakiye > 0 THEN alacak_bakiye - borc_bakiye END), 0) AS payable
-         FROM AccountParty`
+           COALESCE(SUM(CASE WHEN net > 0 THEN net END), 0) AS receivable,
+           COALESCE(SUM(CASE WHEN net < 0 THEN -net END), 0) AS payable
+         FROM (
+           SELECT SUM(debit_amount - credit_amount) AS net
+             FROM AccountMovement
+            GROUP BY account_party_id
+         )`
       )
       .get() as { receivable: number; payable: number }
     return {
       totalSales: sales.total,
       totalPurchases: purchases.total,
-      cashAssets: cash.total,
+      cashAssets: cash.cash + cash.bank + cash.pos,
+      cashByType: { cash: cash.cash, bank: cash.bank, pos: cash.pos },
       totalReceivable: parties.receivable,
-      totalPayable: parties.payable
+      totalPayable: parties.payable,
+      period: this.periodSales(period),
+      previousPeriod: this.periodSales(previous)
     }
+  }
+
+  /** Dönem cirosu: onaylı satış faturaları, fatura tarihine göre; iptal ve taslak hariç. */
+  periodSales({ startDate, endDate }: DateRange): PeriodSales {
+    const row = this.db
+      .prepare(
+        `SELECT COALESCE(SUM(subtotal), 0) AS net, COALESCE(SUM(grand_total), 0) AS gross,
+                COUNT(*) AS n
+           FROM Invoice
+          WHERE type = 'SALES' AND status = 'ISSUED' AND issue_date BETWEEN ? AND ?`
+      )
+      .get(startDate, endDate) as { net: number; gross: number; n: number }
+    return { startDate, endDate, netSales: row.net, grossSales: row.gross, invoiceCount: row.n }
   }
 
   /** Onaylı faturalar ve nakit hareketleri; tarihe, sonra kayıt zamanına göre yeniden eskiye. */

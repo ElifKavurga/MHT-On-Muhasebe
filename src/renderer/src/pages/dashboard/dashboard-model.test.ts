@@ -78,8 +78,23 @@ describe('özet yükleyicileri', () => {
     totalSales: 1,
     totalPurchases: 2,
     cashAssets: 3,
+    cashByType: { cash: 3, bank: 0, pos: 0 },
     totalReceivable: 4,
-    totalPayable: 5
+    totalPayable: 5,
+    period: {
+      startDate: '2026-12-01',
+      endDate: '2026-12-31',
+      netSales: 0,
+      grossSales: 0,
+      invoiceCount: 0
+    },
+    previousPeriod: {
+      startDate: '2026-11-01',
+      endDate: '2026-11-30',
+      netSales: 0,
+      grossSales: 0,
+      invoiceCount: 0
+    }
   }
 
   it('başarılı yanıtta hazır durum döner', async () => {

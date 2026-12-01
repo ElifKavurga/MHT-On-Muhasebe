@@ -156,7 +156,8 @@ export const api: Api = Object.freeze({
       invoke('backup:save-to-folder', request)
   }),
   dashboard: Object.freeze({
-    getSummary: () => invoke('dashboard:get-summary'),
+    getSummary: (request?: IpcRequest<'dashboard:get-summary'>) =>
+      invoke('dashboard:get-summary', request),
     getRecentActivities: () => invoke('dashboard:get-recent-activities')
   }),
   stockMovement: Object.freeze({

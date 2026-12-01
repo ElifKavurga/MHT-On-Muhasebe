@@ -1,9 +1,11 @@
 import type { IpcChannel, IpcRequest, IpcResponse } from '../ipc/contract'
 import type { IpcResult } from './ipc'
 
-type Call<C extends IpcChannel> =
-  undefined extends IpcRequest<C>
-    ? () => Promise<IpcResult<IpcResponse<C>>>
+/** İsteği olmayan kanal argümansız, isteği isteğe bağlı olan kanal tek isteğe bağlı argümanla çağrılır. */
+type Call<C extends IpcChannel> = [IpcRequest<C>] extends [undefined]
+  ? () => Promise<IpcResult<IpcResponse<C>>>
+  : undefined extends IpcRequest<C>
+    ? (request?: IpcRequest<C>) => Promise<IpcResult<IpcResponse<C>>>
     : (request: IpcRequest<C>) => Promise<IpcResult<IpcResponse<C>>>
 
 /**

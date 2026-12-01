@@ -1,6 +1,8 @@
 import type Database from 'better-sqlite3'
-import type { IpcResponse } from '@shared/ipc/contract'
+import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import { RECENT_ACTIVITY_LIMIT } from '@shared/schemas/dashboard'
+import { toDateOnly } from '@shared/utils/date'
+import { monthRange, previousPeriod } from '@shared/utils/period'
 import type { SessionStore } from '../auth/session-store'
 import { DashboardRepository } from '../repositories/dashboard-repository'
 
@@ -9,12 +11,17 @@ export class DashboardService {
   constructor(
     db: Database.Database,
     private readonly session: SessionStore,
-    private readonly repo = new DashboardRepository(db)
+    private readonly repo = new DashboardRepository(db),
+    private readonly now: () => Date = () => new Date()
   ) {}
 
-  getSummaryStats(): IpcResponse<'dashboard:get-summary'> {
+  /** Dönem verilmezse bugünün (Türkiye saati) içinde bulunduğu takvim ayı kullanılır. */
+  getSummaryStats(
+    request?: IpcRequest<'dashboard:get-summary'>
+  ): IpcResponse<'dashboard:get-summary'> {
     this.session.require()
-    return this.repo.summary()
+    const period = request ?? monthRange(toDateOnly(this.now().toISOString()))
+    return this.repo.summary(period, previousPeriod(period))
   }
 
   getRecentActivities(): IpcResponse<'dashboard:get-recent-activities'> {

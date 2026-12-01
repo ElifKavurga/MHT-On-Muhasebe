@@ -25,10 +25,15 @@ beforeEach(() => {
   const acc = db.prepare('INSERT INTO CashAccount (name, type, balance) VALUES (?, ?, ?)')
   acc.run('Ana kasa', 'CASH', 5_000)
   acc.run('Banka', 'BANK', -1_000)
+  // Bakiyeler hareketlerden türetilir: kurulumdaki bakiyelerin açılış hareketleri.
+  db.exec(
+    `INSERT INTO CashMovement (cash_account_id, type, amount, date, is_opening)
+     VALUES (1, 'IN', 5000, '2026-01-01', 1), (2, 'OUT', 1000, '2026-01-01', 1)`
+  )
   db.prepare("INSERT INTO Product (name, stock_quantity) VALUES ('Kalem', 1000)").run()
   session = new SessionStore()
   session.start(1, 'elif')
-  service = new DashboardService(db, session)
+  service = new DashboardService(db, session, undefined, () => new Date(NOW))
   invoices = new InvoiceService(db, session)
   cash = new CashMovementService(db, session)
 })
@@ -36,6 +41,8 @@ afterEach(() => {
   db.close()
 })
 
+/** Türkiye saatiyle 15 Şubat 2026 öğleden önce; varsayılan dönem Şubat 2026'dır. */
+const NOW = '2026-02-15T07:00:00Z'
 const CUSTOMER = 1
 const SUPPLIER = 2
 
@@ -59,8 +66,23 @@ describe('getSummaryStats', () => {
       totalSales: 0,
       totalPurchases: 0,
       cashAssets: 4_000,
+      cashByType: { cash: 5_000, bank: -1_000, pos: 0 },
       totalReceivable: 0,
-      totalPayable: 0
+      totalPayable: 0,
+      period: {
+        startDate: '2026-02-01',
+        endDate: '2026-02-28',
+        netSales: 0,
+        grossSales: 0,
+        invoiceCount: 0
+      },
+      previousPeriod: {
+        startDate: '2026-01-01',
+        endDate: '2026-01-31',
+        netSales: 0,
+        grossSales: 0,
+        invoiceCount: 0
+      }
     })
   })
 
@@ -87,7 +109,9 @@ describe('getSummaryStats', () => {
   })
 
   it('kasa/banka bakiyelerini eksi bakiye dahil toplar', () => {
-    db.prepare("UPDATE CashAccount SET balance = 25000 WHERE name = 'Ana kasa'").run()
+    db.prepare(
+      "INSERT INTO CashMovement (cash_account_id, type, amount, date) VALUES (1, 'IN', 20000, '2026-02-09')"
+    ).run()
     expect(service.getSummaryStats().cashAssets).toBe(25_000 - 1_000)
   })
 
@@ -109,9 +133,10 @@ describe('getSummaryStats', () => {
   })
 
   it('aynı carinin borç ve alacağı mahsup edilir; yalnızca net fark sayılır', () => {
-    db.prepare(
-      'UPDATE AccountParty SET borc_bakiye = 9000, alacak_bakiye = 4000 WHERE id = 1'
-    ).run()
+    db.exec(
+      `INSERT INTO AccountMovement (account_party_id, movement_type, debit_amount, credit_amount, date)
+       VALUES (1, 'INVOICE_SALES', 9000, 0, '2026-02-01'), (1, 'INVOICE_PURCHASE', 0, 4000, '2026-02-02')`
+    )
     const s = service.getSummaryStats()
     expect(s.totalReceivable).toBe(5_000)
     expect(s.totalPayable).toBe(0)
@@ -215,5 +240,171 @@ describe('IPC kanalları', () => {
     const result = await run(undefined)
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.code).toBe(AppErrorCode.UNAUTHORIZED)
+  })
+})
+
+describe('KPI: bakiyeler hareketlerden türetilir', () => {
+  it('kart alanlarındaki bakiye değil, hareket toplamı kullanılır', () => {
+    invoice('SALES', CUSTOMER, '2026-02-01', 10_000) // 12.000 alacak
+    db.prepare('UPDATE CashAccount SET balance = 999999').run()
+    db.prepare('UPDATE AccountParty SET borc_bakiye = 999999, alacak_bakiye = 0').run()
+    const s = service.getSummaryStats()
+    expect(s.cashAssets).toBe(4_000)
+    expect(s.totalReceivable).toBe(12_000)
+    expect(s.totalPayable).toBe(0)
+  })
+
+  it('kasa, banka ve POS bakiyelerini türüne göre ayırır; toplamları kasa/banka mevcududur', () => {
+    db.prepare("INSERT INTO CashAccount (name, type) VALUES ('POS', 'POS')").run()
+    db.prepare(
+      "INSERT INTO CashMovement (cash_account_id, type, amount, date) VALUES (3, 'IN', 2500, '2026-02-03')"
+    ).run()
+    cash.createPayment({ accountPartyId: SUPPLIER, cashAccountId: 2, amount: 500 })
+    const s = service.getSummaryStats()
+    expect(s.cashByType).toEqual({ cash: 5_000, bank: -1_500, pos: 2_500 })
+    expect(s.cashAssets).toBe(5_000 - 1_500 + 2_500)
+  })
+
+  it('pasife alınmış hesap ve carinin bakiyesi toplamda kalır', () => {
+    invoice('SALES', CUSTOMER, '2026-02-01', 10_000)
+    db.prepare('UPDATE AccountParty SET is_active = 0 WHERE id = ?').run(CUSTOMER)
+    db.prepare('UPDATE CashAccount SET is_active = 0 WHERE id = 1').run()
+    const s = service.getSummaryStats()
+    expect(s.totalReceivable).toBe(12_000)
+    expect(s.cashAssets).toBe(4_000)
+  })
+
+  it('iptal edilen fatura alacak/borcu sıfırlar', () => {
+    invoice('SALES', CUSTOMER, '2026-02-01', 10_000)
+    invoice('PURCHASE', SUPPLIER, '2026-02-02', 5_000)
+    invoices.cancel({ id: 1 })
+    invoices.cancel({ id: 2 })
+    const s = service.getSummaryStats()
+    expect(s.totalReceivable).toBe(0)
+    expect(s.totalPayable).toBe(0)
+  })
+
+  it('tahsilat kasayı artırır ve alacağı aynı tutarda azaltır', () => {
+    invoice('SALES', CUSTOMER, '2026-02-01', 10_000)
+    const before = service.getSummaryStats()
+    cash.createCollection({ accountPartyId: CUSTOMER, cashAccountId: 1, amount: 3_000 })
+    const after = service.getSummaryStats()
+    expect(after.cashAssets - before.cashAssets).toBe(3_000)
+    expect(before.totalReceivable - after.totalReceivable).toBe(3_000)
+  })
+})
+
+describe('KPI: dönem cirosu', () => {
+  it('varsayılan dönem bugünün takvim ayıdır; önceki dönem bir önceki aydır', () => {
+    invoice('SALES', CUSTOMER, '2026-01-31', 1_000) // önceki dönem
+    invoice('SALES', CUSTOMER, '2026-02-01', 10_000) // dönem başı
+    invoice('SALES', CUSTOMER, '2026-02-28', 5_000) // dönem sonu
+    invoice('SALES', CUSTOMER, '2026-03-01', 7_000) // sonraki ay, sayılmaz
+    const s = service.getSummaryStats()
+    expect(s.period).toEqual({
+      startDate: '2026-02-01',
+      endDate: '2026-02-28',
+      netSales: 15_000,
+      grossSales: 18_000,
+      invoiceCount: 2
+    })
+    expect(s.previousPeriod).toMatchObject({
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+      netSales: 1_000,
+      grossSales: 1_200,
+      invoiceCount: 1
+    })
+  })
+
+  it('ay Türkiye saatine göre belirlenir', () => {
+    // 31 Ocak 22:30 UTC = 1 Şubat 01:30 Türkiye saati.
+    const s = new DashboardService(
+      db,
+      session,
+      undefined,
+      () => new Date('2026-01-31T22:30:00Z')
+    ).getSummaryStats()
+    expect(s.period.startDate).toBe('2026-02-01')
+  })
+
+  it('alış, taslak ve iptal edilen satış faturaları ciroya girmez', () => {
+    invoice('SALES', CUSTOMER, '2026-02-02', 10_000)
+    invoice('PURCHASE', SUPPLIER, '2026-02-03', 50_000)
+    invoice('SALES', CUSTOMER, '2026-02-04', 8_000)
+    invoices.cancel({ id: 3 })
+    invoices.createDraft({
+      type: 'SALES',
+      accountPartyId: CUSTOMER,
+      issueDate: '2026-02-05',
+      items: [{ productId: 1, quantity: 1, unitPrice: 40_000, vatRate: 20 }]
+    })
+    expect(service.getSummaryStats().period).toMatchObject({
+      netSales: 10_000,
+      grossSales: 12_000,
+      invoiceCount: 1
+    })
+  })
+
+  it('KDV hariç ciro iskontolar düşülmüş ara toplamdır', () => {
+    invoices.create({
+      type: 'SALES',
+      accountPartyId: CUSTOMER,
+      issueDate: '2026-02-10',
+      items: [{ productId: 1, quantity: 2, unitPrice: 5_000, vatRate: 20, discountAmount: 1_000 }]
+    })
+    const p = service.getSummaryStats().period
+    expect(p.netSales).toBe(9_000)
+    expect(p.grossSales).toBe(10_800)
+  })
+
+  it('istekle verilen dönemi ve aynı uzunluktaki önceki dönemi kullanır', () => {
+    invoice('SALES', CUSTOMER, '2026-02-05', 1_000)
+    invoice('SALES', CUSTOMER, '2026-02-12', 2_000)
+    const s = service.getSummaryStats({ startDate: '2026-02-10', endDate: '2026-02-16' })
+    expect(s.period).toMatchObject({ netSales: 2_000, invoiceCount: 1 })
+    expect(s.previousPeriod).toMatchObject({
+      startDate: '2026-02-03',
+      endDate: '2026-02-09',
+      netSales: 1_000
+    })
+  })
+
+  it('virman ciroyu ve kasa/banka mevcudunu değiştirmez', () => {
+    invoice('SALES', CUSTOMER, '2026-02-05', 1_000)
+    const before = service.getSummaryStats()
+    cash.transferBetweenAccounts({
+      fromAccountId: 1,
+      toAccountId: 2,
+      amount: 2_000,
+      date: '2026-02-06'
+    })
+    const after = service.getSummaryStats()
+    expect(after.cashAssets).toBe(before.cashAssets)
+    expect(after.period).toEqual(before.period)
+    expect(after.cashByType).toEqual({ cash: 3_000, bank: 1_000, pos: 0 })
+  })
+})
+
+describe('KPI: dönem isteği doğrulaması', () => {
+  const call = (payload: unknown): ReturnType<ReturnType<typeof summaryHandler>> =>
+    summaryHandler()(payload)
+  const summaryHandler = () =>
+    createIpcHandler('dashboard:get-summary', (request) => service.getSummaryStats(request))
+
+  it('geçerli dönemle çalışır', async () => {
+    const result = await call({ startDate: '2026-02-01', endDate: '2026-02-28' })
+    expect(result).toMatchObject({ ok: true, data: { period: { startDate: '2026-02-01' } } })
+  })
+
+  it('bitişi başlangıçtan önce olan dönemi alan hatasıyla reddeder', async () => {
+    const result = await call({ startDate: '2026-02-10', endDate: '2026-02-01' })
+    expect(result).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' })
+    if (!result.ok) expect(result.fieldErrors?.['endDate']).toBeDefined()
+  })
+
+  it('geçersiz tarihi reddeder', async () => {
+    const result = await call({ startDate: '2026-02-30', endDate: '2026-03-01' })
+    expect(result).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' })
   })
 })

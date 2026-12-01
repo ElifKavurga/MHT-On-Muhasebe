@@ -108,7 +108,11 @@ import {
   cashMovementRecordSchema
 } from '../schemas/cash-movement'
 import { profitLossReportSchema, profitLossRequestSchema } from '../schemas/report'
-import { dashboardSummarySchema, recentActivitiesSchema } from '../schemas/dashboard'
+import {
+  dashboardSummaryRequestSchema,
+  dashboardSummarySchema,
+  recentActivitiesSchema
+} from '../schemas/dashboard'
 import { authStatusSchema, loginRequestSchema, sessionInfoSchema } from '../schemas/auth'
 import { companyInfoSchema } from '../schemas/company'
 
@@ -317,7 +321,10 @@ export const ipcContract = {
       cashMovements: z.number().int()
     })
   },
-  'dashboard:get-summary': { request: z.undefined(), response: dashboardSummarySchema },
+  'dashboard:get-summary': {
+    request: dashboardSummaryRequestSchema,
+    response: dashboardSummarySchema
+  },
   'dashboard:get-recent-activities': { request: z.undefined(), response: recentActivitiesSchema },
   /** Elle (MANUAL) yerel yedek; değişiklik olmasa da alınır. */
   'backup:create-now': { request: z.undefined(), response: backupLogRecordSchema },

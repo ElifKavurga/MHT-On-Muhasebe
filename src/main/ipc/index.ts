@@ -269,7 +269,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('report:get-profit-loss', (request) => reports.getProfitLossReport(request))
   handleIpc('demo:seed-data', () => demo.seedData())
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
-  handleIpc('dashboard:get-summary', () => dashboard.getSummaryStats())
+  handleIpc('dashboard:get-summary', (request) => dashboard.getSummaryStats(request))
   handleIpc('dashboard:get-recent-activities', () => dashboard.getRecentActivities())
   handleIpc('google:get-status', () => googleAuth.getStatus())
   handleIpc('google:connect', () => googleAuth.connect())
