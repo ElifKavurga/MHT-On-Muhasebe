@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthRange, previousPeriod } from './period'
+import { monthRange, previousMonthToDate, previousPeriod } from './period'
 
 describe('monthRange', () => {
   it.each([
@@ -58,5 +58,18 @@ describe('previousPeriod', () => {
       startDate: '2026-03-29',
       endDate: '2026-03-29'
     })
+  })
+})
+
+describe('previousMonthToDate', () => {
+  it.each([
+    ['2026-12-15', '2026-11-01', '2026-11-15'],
+    ['2026-12-01', '2026-11-01', '2026-11-01'],
+    ['2026-01-10', '2025-12-01', '2025-12-10'],
+    ['2026-03-31', '2026-02-01', '2026-02-28'],
+    ['2028-03-30', '2028-02-01', '2028-02-29'],
+    ['2026-12-31', '2026-11-01', '2026-11-30']
+  ])('%s -> %s … %s', (day, startDate, endDate) => {
+    expect(previousMonthToDate(day)).toEqual({ startDate, endDate })
   })
 })

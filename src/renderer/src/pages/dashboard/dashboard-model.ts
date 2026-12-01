@@ -3,16 +3,9 @@ import type { ActivityKind, DashboardSummary, RecentActivity } from '@shared/sch
 import { formatTL } from '@shared/utils/currency'
 
 /**
- * Özet ekranı modeli. Tutarlar tam sayı kuruştur. KPI ve son işlemler gerçek veridir;
- * grafikler ve yaklaşan vadeler örnek veridir (Sprint 6'da bağlanır).
+ * Özet ekranı modeli. Tutarlar tam sayı kuruştur. Son işlemler gerçek veridir (KPI kartları
+ * `kpi-model.ts`'de); grafikler ve yaklaşan vadeler örnek veridir (S6-A1.3/1.4'te bağlanır).
  */
-
-export const EMPTY_KPI_TEXT = '—'
-
-/** KPI kartında gösterilecek tutar metni; tutar yoksa tire. */
-export function kpiValueText(cents: number | null): string {
-  return cents === null ? EMPTY_KPI_TEXT : formatTL(cents)
-}
 
 export interface ChartSeries {
   label: string

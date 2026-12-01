@@ -154,3 +154,64 @@
 .mht-dash-list li:last-child {
   border-bottom: none;
 }
+
+/* KPI çubukları: düz, gradyan/gölge yok. Renkler logo mavisi ve lacivert tonları; yeşil/turuncu/kırmızı
+   yalnızca durum için ayrıldığından burada kullanılmaz. */
+.mht-kpi-bar {
+  display: flex;
+  height: 6px;
+  margin: 8px 0 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(17 29 46 / 0.08);
+}
+
+.mht-kpi-bar-fill {
+  background: #1550f0;
+}
+
+.mht-kpi-seg-cash {
+  background: #1550f0;
+}
+
+.mht-kpi-seg-bank {
+  background: #111d2e;
+}
+
+.mht-kpi-seg-pos {
+  background: #8fb0ff;
+}
+
+.mht-kpi-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #5b6677;
+}
+
+.mht-kpi-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+
+.mht-kpi-hint {
+  display: block;
+}
+
+.mht-kpi-error {
+  grid-column: 1 / -1;
+}
+
+.mht-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

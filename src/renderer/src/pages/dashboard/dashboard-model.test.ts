@@ -14,20 +14,8 @@ import {
   chartMax,
   chartSummary,
   dueLabel,
-  dueTone,
-  kpiValueText
+  dueTone
 } from './dashboard-model'
-
-describe('KPI kartları', () => {
-  it('tutarlar TL biçiminde gösterilir', () => {
-    expect(kpiValueText(18_450_000)).toBe('184.500,00 ₺')
-    expect(kpiValueText(0)).toBe('0,00 ₺')
-  })
-
-  it('tutar yoksa tire gösterir', () => {
-    expect(kpiValueText(null)).toBe('—')
-  })
-})
 
 describe('grafik hesapları', () => {
   it('en büyük değer %100, diğerleri orantılı olur', () => {

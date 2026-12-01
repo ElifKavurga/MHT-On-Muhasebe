@@ -34,6 +34,23 @@ export function monthRange(day: string): DateRange {
 }
 
 /**
+ * Ay başından bugüne karşılaştırması için geçen ayın aynı günleri: "2026-12-15" -> 2026-11-01 …
+ * 2026-11-15. Geçen ay daha kısaysa son günüyle sınırlanır ("2026-03-31" -> 2026-02-01 … 2026-02-28).
+ */
+export function previousMonthToDate(day: string): DateRange {
+  const d = toUtc(day)
+  const year = d.getUTCFullYear()
+  const month = d.getUTCMonth() - 1
+  const prevYear = new Date(Date.UTC(year, month, 1)).getUTCFullYear()
+  const prevMonth = new Date(Date.UTC(year, month, 1)).getUTCMonth()
+  const endDay = Math.min(d.getUTCDate(), lastDayOfMonth(prevYear, prevMonth))
+  return {
+    startDate: fromUtc(new Date(Date.UTC(prevYear, prevMonth, 1))),
+    endDate: fromUtc(new Date(Date.UTC(prevYear, prevMonth, endDay)))
+  }
+}
+
+/**
  * Karşılaştırma için hemen önceki dönem. Aralık tam takvim aylarından oluşuyorsa aynı sayıda
  * önceki takvim ayı (Aralık -> Kasım, ilk çeyrek -> önceki yılın son çeyreği); değilse aynı
  * gün sayısında, başlangıçtan bir gün önce biten aralık.

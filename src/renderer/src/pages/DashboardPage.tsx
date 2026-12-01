@@ -13,6 +13,7 @@ import { formatTL } from '@shared/utils/currency'
 import { formatDate } from '@shared/utils/date'
 import type { PageProps } from './registry'
 import { FlatBarChart } from './dashboard/FlatBarChart'
+import { KpiCards } from './dashboard/KpiCards'
 import './dashboard/dashboard.css'
 import {
   ACTIVITY_LABELS,
@@ -23,7 +24,6 @@ import {
   SAMPLE_UPCOMING_DUES,
   dueLabel,
   dueTone,
-  kpiValueText,
   loadRecentActivities,
   loadSummary
 } from './dashboard/dashboard-model'
@@ -59,39 +59,7 @@ const ACTIVITY_COLUMNS: ColumnsType<RecentActivity> = [
 
 const LOADING: { status: 'loading' } = { status: 'loading' }
 
-interface KpiLine {
-  /** Tutarın önündeki kısa etiket (ör. "Alacak"); dar kartta tutarın üstüne geçer. */
-  prefix?: string
-  value: string
-}
-
-interface KpiCardProps {
-  label: string
-  hint: string
-  lines: readonly KpiLine[]
-}
-
-function KpiCard({ label, hint, lines }: KpiCardProps): React.JSX.Element {
-  return (
-    <AppPanelCard size="small">
-      <Typography.Text type="secondary">{label}</Typography.Text>
-      {lines.map((line) => (
-        <div key={`${line.prefix ?? ''}${line.value}`} className="mht-kpi-value">
-          {line.prefix ? <span>{line.prefix}</span> : null}
-          {/* Kart çok daralırsa tutar kısalır; tam değer üzerine gelince görünür. */}
-          <span className="mht-kpi-amount" title={line.value}>
-            {line.value}
-          </span>
-        </div>
-      ))}
-      <Typography.Text type="secondary" className="mht-kpi-hint">
-        {hint}
-      </Typography.Text>
-    </AppPanelCard>
-  )
-}
-
-/** Özet (ana sayfa): KPI kartları ve son işlemler gerçek veridir; grafikler ve vadeler örnektir (Sprint 6). */
+/** Özet (ana sayfa): KPI kartları ve son işlemler gerçek veridir; grafikler ve vadeler örnektir (S6-A1.3/1.4). */
 export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
   const [reloadKey, setReloadKey] = useState(0)
   const [summaryLoaded, setSummaryLoaded] = useState<{
@@ -151,37 +119,7 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
         </section>
 
         <section aria-label="Özet göstergeler" className="mht-dash-kpis">
-          {summary.status === 'loading' ? (
-            <LoadingState message="Özet göstergeler yükleniyor" />
-          ) : summary.status === 'error' ? (
-            <ErrorState message={summary.message} hint="Tekrar deneyin" onRetry={reload} />
-          ) : (
-            <>
-              <KpiCard
-                label="Toplam satış"
-                hint="Onaylı satış faturaları"
-                lines={[{ value: kpiValueText(summary.data.totalSales) }]}
-              />
-              <KpiCard
-                label="Toplam alış"
-                hint="Onaylı alış faturaları"
-                lines={[{ value: kpiValueText(summary.data.totalPurchases) }]}
-              />
-              <KpiCard
-                label="Kasa/banka varlıkları"
-                hint="Tüm hesapların toplamı"
-                lines={[{ value: kpiValueText(summary.data.cashAssets) }]}
-              />
-              <KpiCard
-                label="Alacak / borç durumu"
-                hint="Carilerin net bakiyeleri"
-                lines={[
-                  { prefix: 'Alacak', value: kpiValueText(summary.data.totalReceivable) },
-                  { prefix: 'Borç', value: kpiValueText(summary.data.totalPayable) }
-                ]}
-              />
-            </>
-          )}
+          <KpiCards summary={summary} onRetry={reload} />
         </section>
 
         <section aria-label="Grafikler" className="mht-dash-row">

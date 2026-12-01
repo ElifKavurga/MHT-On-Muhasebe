@@ -78,7 +78,7 @@ describe('getSummaryStats', () => {
       },
       previousPeriod: {
         startDate: '2026-01-01',
-        endDate: '2026-01-31',
+        endDate: '2026-01-15',
         netSales: 0,
         grossSales: 0,
         invoiceCount: 0
@@ -295,8 +295,9 @@ describe('KPI: bakiyeler hareketlerden türetilir', () => {
 })
 
 describe('KPI: dönem cirosu', () => {
-  it('varsayılan dönem bugünün takvim ayıdır; önceki dönem bir önceki aydır', () => {
-    invoice('SALES', CUSTOMER, '2026-01-31', 1_000) // önceki dönem
+  it('varsayılan dönem bugünün takvim ayıdır; geçen ayın aynı günleriyle karşılaştırılır', () => {
+    invoice('SALES', CUSTOMER, '2026-01-15', 1_000) // geçen ayın 15'i: karşılaştırmaya girer
+    invoice('SALES', CUSTOMER, '2026-01-16', 4_000) // bugünden sonraki gün: girmez
     invoice('SALES', CUSTOMER, '2026-02-01', 10_000) // dönem başı
     invoice('SALES', CUSTOMER, '2026-02-28', 5_000) // dönem sonu
     invoice('SALES', CUSTOMER, '2026-03-01', 7_000) // sonraki ay, sayılmaz
@@ -308,9 +309,9 @@ describe('KPI: dönem cirosu', () => {
       grossSales: 18_000,
       invoiceCount: 2
     })
-    expect(s.previousPeriod).toMatchObject({
+    expect(s.previousPeriod).toEqual({
       startDate: '2026-01-01',
-      endDate: '2026-01-31',
+      endDate: '2026-01-15',
       netSales: 1_000,
       grossSales: 1_200,
       invoiceCount: 1
