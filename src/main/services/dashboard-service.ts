@@ -3,23 +3,15 @@ import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import {
   CHART_MONTHS,
   DASHBOARD_LIST_LIMIT,
-  DEFAULT_DUE_SOON_DAYS,
   DUE_SOON_DAYS_KEY,
   INVOICE_CHART_STATUSES,
   type InvoiceChartStatus,
   RECENT_ACTIVITY_LIMIT
 } from '@shared/schemas/dashboard'
 import { toDateOnly } from '@shared/utils/date'
-import {
-  addDays,
-  daysBetween,
-  lastMonths,
-  monthRange,
-  previousMonthToDate,
-  previousPeriod
-} from '@shared/utils/period'
+import { lastMonths, monthRange, previousMonthToDate, previousPeriod } from '@shared/utils/period'
 import type { SessionStore } from '../auth/session-store'
-import { parseRetentionSetting } from '../backup/retention'
+import { criticalItems, dueSoonDays, loadActiveStocks, loadOpenDues } from '../domain/watchlist'
 import { DashboardRepository, type SalesInvoiceRow } from '../repositories/dashboard-repository'
 import { InvoiceRepository } from '../repositories/invoice-repository'
 import { SettingRepository } from '../repositories/setting-repository'
@@ -27,7 +19,7 @@ import { SettingRepository } from '../repositories/setting-repository'
 /** Ana sayfa özetleri. Karar desteğidir; resmî muhasebe değildir. */
 export class DashboardService {
   constructor(
-    db: Database.Database,
+    private readonly db: Database.Database,
     private readonly session: SessionStore,
     private readonly repo = new DashboardRepository(db),
     private readonly now: () => Date = () => new Date(),
@@ -74,28 +66,8 @@ export class DashboardService {
    */
   getUpcomingDues(): IpcResponse<'dashboard:get-upcoming-dues'> {
     this.session.require()
-    const today = this.today()
-    const soonDays = parseRetentionSetting(
-      this.settings.get(DUE_SOON_DAYS_KEY),
-      DEFAULT_DUE_SOON_DAYS,
-      1,
-      365
-    )
-    const rows = this.repo.issuedDueUntil(addDays(today, soonDays))
-    const remaining = this.invoices.remainingByInvoice([...new Set(rows.map((r) => r.partyId))])
-    const open = rows
-      .map((r) => ({
-        invoiceId: r.id,
-        invoiceNumber: r.invoiceNumber,
-        type: r.type,
-        accountPartyId: r.partyId,
-        partyName: r.partyName,
-        dueDate: r.dueDate,
-        dueDateMissing: r.dueDateMissing === 1,
-        daysLeft: daysBetween(today, r.dueDate),
-        remaining: remaining.get(r.id) ?? 0
-      }))
-      .filter((d) => d.remaining > 0)
+    const soonDays = dueSoonDays(this.settings.get(DUE_SOON_DAYS_KEY))
+    const open = loadOpenDues(this.db, this.today(), soonDays)
     const sum = (list: typeof open): { count: number; amount: number } => ({
       count: list.length,
       amount: list.reduce((total, d) => total + d.remaining, 0)
@@ -108,9 +80,11 @@ export class DashboardService {
     }
   }
 
+  /** Kritik stok: uyarı kuralı ve ürün özetiyle aynı kural (`criticalItems`). */
   getCriticalStock(): IpcResponse<'dashboard:get-critical-stock'> {
     this.session.require()
-    return this.repo.criticalStock(DASHBOARD_LIST_LIMIT)
+    const items = criticalItems(loadActiveStocks(this.db))
+    return { items: items.slice(0, DASHBOARD_LIST_LIMIT), total: items.length }
   }
 
   private statusCounts(

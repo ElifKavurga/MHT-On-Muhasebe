@@ -128,8 +128,10 @@ describe('NotificationService', () => {
     expect(() => service.markAllRead()).toThrow(AppError)
   })
 
-  it('uygulamanın kural listesi bu adımda boş (kurallar S6-A4.2/4.3)', () => {
-    expect(NOTIFICATION_RULES).toEqual([])
+  it('uygulamanın kuralları: kritik stok ve vade (S6-A4.2); kodlar benzersiz', () => {
+    const codes = NOTIFICATION_RULES.map((r) => r.code)
+    expect(codes).toEqual(expect.arrayContaining(['CRITICAL_STOCK', 'INVOICE_DUE']))
+    expect(new Set(codes).size).toBe(codes.length)
   })
 })
 

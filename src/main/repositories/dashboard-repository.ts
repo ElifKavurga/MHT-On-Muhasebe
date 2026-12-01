@@ -1,7 +1,6 @@
 import type Database from 'better-sqlite3'
 import type {
   ActivityKind,
-  CriticalStock,
   CriticalStockItem,
   DashboardSummary,
   MonthlyTotals,
@@ -166,25 +165,19 @@ export class DashboardRepository {
   }
 
   /**
-   * Kritik stoktaki aktif ürünler: kritik seviye tanımlı (> 0) ve stok bu seviyede ya da altında,
-   * veya stok eksiye düşmüş. Stok, ürün kartındaki alandan değil stok hareketlerinden türetilir.
-   * Kritik seviyenin en çok altına inmiş olan önce.
+   * Aktif ürünlerin stoku; ürün kartındaki alandan değil stok hareketlerinden türetilir. Kritik
+   * olup olmadığına `isCriticalStock` karar verir (bkz. `domain/watchlist.ts`).
    */
-  criticalStock(limit: number): CriticalStock {
-    const base = `
-      SELECT p.id AS productId, p.code, p.name, p.unit, p.critical_stock_level AS criticalLevel,
-             COALESCE(SUM(CASE m.type WHEN 'IN' THEN m.quantity ELSE -m.quantity END), 0) AS stock
-        FROM Product p LEFT JOIN StockMovement m ON m.product_id = p.id
-       WHERE p.is_active = 1
-       GROUP BY p.id
-      HAVING (p.critical_stock_level > 0 AND stock <= p.critical_stock_level) OR stock < 0`
-    const items = this.db
-      .prepare(`${base} ORDER BY stock - criticalLevel, name LIMIT ?`)
-      .all(limit) as CriticalStockItem[]
-    const { total } = this.db.prepare(`SELECT COUNT(*) AS total FROM (${base})`).get() as {
-      total: number
-    }
-    return { items, total }
+  activeProductStocks(): CriticalStockItem[] {
+    return this.db
+      .prepare(
+        `SELECT p.id AS productId, p.code, p.name, p.unit, p.critical_stock_level AS criticalLevel,
+                COALESCE(SUM(CASE m.type WHEN 'IN' THEN m.quantity ELSE -m.quantity END), 0) AS stock
+           FROM Product p LEFT JOIN StockMovement m ON m.product_id = p.id
+          WHERE p.is_active = 1
+          GROUP BY p.id`
+      )
+      .all() as CriticalStockItem[]
   }
 
   /** Onaylı faturalar ve nakit hareketleri; tarihe, sonra kayıt zamanına göre yeniden eskiye. */
