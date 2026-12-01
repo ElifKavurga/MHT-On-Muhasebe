@@ -234,6 +234,30 @@ describe('ExportService', () => {
     )
   })
 
+  it('ürün özeti: dönem ve durum süzgeciyle, ekrandaki satırlar', async () => {
+    db.prepare(
+      "INSERT INTO Product (name, code, unit, critical_stock_level) VALUES ('Özet Kalem', 'OK1', 'ADET', 5)"
+    ).run()
+    const id = (db.prepare("SELECT id FROM Product WHERE code = 'OK1'").get() as { id: number }).id
+    db.prepare(
+      "INSERT INTO StockMovement (product_id, type, quantity, unit_price, date) VALUES (?, 'IN', 4, 100, '2026-11-10')"
+    ).run(id)
+    const filters = { startDate: '2026-11-01', endDate: '2026-11-30', status: 'active' as const }
+    const screen = reports.getProductSummary(filters)
+    chosen = join(dir, 'urun-ozet.csv')
+    const r = await service().exportList({ list: 'product-summary', format: 'csv', filters })
+    expect(r).toMatchObject({ status: 'saved', rowCount: screen.rows.length })
+    expect(choose).toHaveBeenCalledWith('Ürün özeti-2026-11-30.csv', 'csv')
+    const lines = readFileSync(join(dir, 'urun-ozet.csv'))
+      .subarray(3)
+      .toString('utf8')
+      .split('\r\n')
+    expect(lines[0]).toBe(
+      'Stok kodu;Ürün;Birim;Durum;Dönem başı stok;Giriş;Çıkış;Dönem sonu stok;Kritik seviye;Stok durumu;Satış miktarı;Satış (KDV hariç);Alış miktarı;Alış (KDV hariç)'
+    )
+    expect(lines).toContain('OK1;Özet Kalem;ADET;Aktif;0;4;0;4;5;Kritik;0;0,00;0;0,00')
+  })
+
   it('dönem raporu ters aralıkla dışa aktarılamaz', async () => {
     const run = createIpcHandler('export:list', (r) => service().exportList(r))
     const result = await run({

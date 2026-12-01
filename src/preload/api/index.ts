@@ -132,7 +132,9 @@ export const api: Api = Object.freeze({
     getPeriod: (request: IpcRequest<'report:get-period'>) => invoke('report:get-period', request),
     getAging: (request: IpcRequest<'report:get-aging'>) => invoke('report:get-aging', request),
     getPartySummary: (request: IpcRequest<'report:get-party-summary'>) =>
-      invoke('report:get-party-summary', request)
+      invoke('report:get-party-summary', request),
+    getProductSummary: (request: IpcRequest<'report:get-product-summary'>) =>
+      invoke('report:get-product-summary', request)
   }),
   demo: Object.freeze({
     seedData: () => invoke('demo:seed-data'),

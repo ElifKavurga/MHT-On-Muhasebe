@@ -271,6 +271,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('report:get-period', (request) => reports.getPeriodReport(request))
   handleIpc('report:get-aging', (request) => aging.getAging(request))
   handleIpc('report:get-party-summary', (request) => reports.getPartySummary(request))
+  handleIpc('report:get-product-summary', (request) => reports.getProductSummary(request))
   handleIpc('demo:seed-data', () => demo.seedData())
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
   handleIpc('dashboard:get-summary', (request) => dashboard.getSummaryStats(request))

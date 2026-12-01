@@ -1,9 +1,11 @@
 import type Database from 'better-sqlite3'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import { partySummaryRequestSchema } from '@shared/schemas/party-summary'
+import { productSummaryRequestSchema } from '@shared/schemas/product-summary'
 import { periodReportRequestSchema } from '@shared/schemas/report'
 import type { SessionStore } from '../auth/session-store'
 import { PartySummaryRepository } from '../repositories/party-summary-repository'
+import { ProductSummaryRepository } from '../repositories/product-summary-repository'
 import { ReportRepository } from '../repositories/report-repository'
 
 /** Finansal raporlar. Karar desteğidir; resmî muhasebe değildir. */
@@ -12,7 +14,8 @@ export class ReportService {
     db: Database.Database,
     private readonly session: SessionStore,
     private readonly repo = new ReportRepository(db),
-    private readonly parties = new PartySummaryRepository(db)
+    private readonly parties = new PartySummaryRepository(db),
+    private readonly products = new ProductSummaryRepository(db)
   ) {}
 
   /**
@@ -74,6 +77,28 @@ export class ReportService {
       payments: sum('payments')
     }
     return { startDate: filters.startDate, endDate: filters.endDate, rows, totals }
+  }
+
+  /**
+   * Ürün özet raporu (FR-49): stok hareketinden dönem başı/giriş/çıkış/dönem sonu ve kritik durum;
+   * dönemin satış/alış miktarı ve KDV hariç tutarı. Kâr/marj yok (maliyet FR-18, Sprint 7).
+   */
+  getProductSummary(
+    request: IpcRequest<'report:get-product-summary'>
+  ): IpcResponse<'report:get-product-summary'> {
+    this.session.require()
+    const filters = productSummaryRequestSchema.parse(request)
+    const rows = this.products.rows(filters)
+    return {
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+      rows,
+      totals: {
+        salesNet: rows.reduce((sum, r) => sum + r.salesNet, 0),
+        purchaseNet: rows.reduce((sum, r) => sum + r.purchaseNet, 0),
+        criticalCount: rows.filter((r) => r.isCritical).length
+      }
+    }
   }
 }
 

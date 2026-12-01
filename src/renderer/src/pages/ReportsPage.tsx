@@ -14,6 +14,7 @@ import './dashboard/dashboard.css'
 import { AgingTab } from './reports/AgingTab'
 import { PartySummaryTab } from './reports/PartySummaryTab'
 import { PeriodBar, useReportRange } from './reports/PeriodBar'
+import { ProductSummaryTab } from './reports/ProductSummaryTab'
 import {
   type CashRow,
   type InvoiceSideRow,
@@ -208,11 +209,11 @@ function PeriodReportTab(): React.JSX.Element {
   )
 }
 
-type ReportTab = 'period' | 'party' | 'aging'
+type ReportTab = 'period' | 'party' | 'product' | 'aging'
 let rememberedTab: ReportTab = 'period'
 
 /**
- * Raporlar (özet stili): dönem raporu (FR-43), cari özeti (FR-49) ve alacak/borç yaşlandırma (FR-44)
+ * Raporlar (özet stili): dönem raporu (FR-43), cari ve ürün özeti (FR-49) ve alacak/borç yaşlandırma (FR-44)
  * sekmeleri. Seçili
  * sekme ve her sekmenin seçimi uygulama açıkken korunur.
  */
@@ -234,6 +235,7 @@ export function ReportsPage(): React.JSX.Element {
           items={[
             { key: 'period', label: 'Dönem raporu', children: <PeriodReportTab /> },
             { key: 'party', label: 'Cari özeti', children: <PartySummaryTab /> },
+            { key: 'product', label: 'Ürün özeti', children: <ProductSummaryTab /> },
             { key: 'aging', label: 'Yaşlandırma', children: <AgingTab /> }
           ]}
         />

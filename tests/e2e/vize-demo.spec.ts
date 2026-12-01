@@ -278,4 +278,17 @@ test('vize demo senaryosu', async () => {
     await expect(page.getByRole('dialog')).toContainText('Cari detayı: Ahmet Yılmaz')
     await page.keyboard.press('Escape')
   })
+
+  await test.step('rapor: ürün özeti ve stok hareketlerine geçiş', async () => {
+    await page.getByRole('tab', { name: 'Ürün özeti' }).click()
+    await expect(page.getByRole('radio', { name: 'Bu yıl' })).toBeChecked()
+    // Alış 20, satış 5: dönem sonu 15; satış 5 x 650 = 3.250,00, alış 20 x 400 = 8.000,00 (KDV hariç).
+    const row = page.getByRole('row', { name: /Kablosuz Fare/ })
+    await expect(row).toContainText('15')
+    await expect(row).toContainText('3.250,00 ₺')
+    await expect(row).toContainText('8.000,00 ₺')
+    await row.click()
+    await expect(page.getByRole('dialog')).toContainText('Stok hareketleri: Kablosuz Fare')
+    await page.keyboard.press('Escape')
+  })
 })

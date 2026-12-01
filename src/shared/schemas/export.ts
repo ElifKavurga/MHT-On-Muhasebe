@@ -3,6 +3,7 @@ import { accountPartyListRequestSchema } from './account-party'
 import { agingRequestSchema } from './aging'
 import { partySummaryRequestSchema } from './party-summary'
 import { productListRequestSchema } from './product'
+import { productSummaryRequestSchema } from './product-summary'
 import { periodReportRequestSchema } from './report'
 
 /** Dışa aktarma biçimi: Excel çalışma kitabı veya CSV (UTF-8 BOM, ";" ayırıcı). */
@@ -44,6 +45,12 @@ export const exportListRequestSchema = z.discriminatedUnion('list', [
     list: z.literal('party-summary'),
     format,
     filters: partySummaryRequestSchema
+  }),
+  /** Ürün özet raporu; süzgeç ekrandaki dönem ve durumdur. */
+  z.strictObject({
+    list: z.literal('product-summary'),
+    format,
+    filters: productSummaryRequestSchema
   })
 ])
 

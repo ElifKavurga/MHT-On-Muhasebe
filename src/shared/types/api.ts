@@ -100,6 +100,7 @@ export interface Api {
     readonly getPeriod: Call<'report:get-period'>
     readonly getAging: Call<'report:get-aging'>
     readonly getPartySummary: Call<'report:get-party-summary'>
+    readonly getProductSummary: Call<'report:get-product-summary'>
   }
   readonly demo: {
     readonly seedData: Call<'demo:seed-data'>

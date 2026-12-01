@@ -109,6 +109,7 @@ import {
 } from '../schemas/cash-movement'
 import { agingReportSchema, agingRequestSchema } from '../schemas/aging'
 import { partySummaryReportSchema, partySummaryRequestSchema } from '../schemas/party-summary'
+import { productSummaryReportSchema, productSummaryRequestSchema } from '../schemas/product-summary'
 import { periodReportRequestSchema, periodReportSchema } from '../schemas/report'
 import {
   criticalStockSchema,
@@ -305,6 +306,11 @@ export const ipcContract = {
   /** Alacak/borç yaşlandırma (FR-44), rapor tarihine göre. */
   'report:get-aging': { request: agingRequestSchema, response: agingReportSchema },
   /** Cari özet raporu (FR-49), dönem ve tür/durum süzgeciyle. */
+  /** Ürün özet raporu (FR-49), dönem ve durum süzgeciyle. */
+  'report:get-product-summary': {
+    request: productSummaryRequestSchema,
+    response: productSummaryReportSchema
+  },
   'report:get-party-summary': {
     request: partySummaryRequestSchema,
     response: partySummaryReportSchema

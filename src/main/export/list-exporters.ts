@@ -2,6 +2,7 @@ import type { z } from 'zod'
 import { ACCOUNT_PARTY_TYPE_LABELS, type AccountPartyRecord } from '@shared/types/account-party'
 import type { ProductRecord } from '@shared/types/product'
 import type { PartySummaryRow } from '@shared/schemas/party-summary'
+import type { ProductSummaryRow } from '@shared/schemas/product-summary'
 import type { ExportListName, exportListRequestSchema } from '@shared/schemas/export'
 import { MAX_PAGE_SIZE } from '@shared/schemas/account-party'
 import type { AccountPartyService } from '../services/account-party-service'
@@ -11,6 +12,7 @@ import type { ReportService } from '../services/report-service'
 import type { ExportColumn } from './export-format'
 import { AGING_COLUMNS, type AgingExportRow, agingExportRows } from './aging-rows'
 import { PARTY_SUMMARY_COLUMNS } from './party-summary-rows'
+import { PRODUCT_SUMMARY_COLUMNS } from './product-summary-rows'
 import { REPORT_LINE_COLUMNS, type ReportLine, periodReportLines } from './report-lines'
 
 type ExportRequest = z.output<typeof exportListRequestSchema>
@@ -75,7 +77,7 @@ export const PRODUCT_COLUMNS: readonly ExportColumn<ProductRecord>[] = [
 export interface ListServices {
   accountParties: Pick<AccountPartyService, 'list'>
   products: Pick<ProductService, 'list'>
-  reports: Pick<ReportService, 'getPeriodReport' | 'getPartySummary'>
+  reports: Pick<ReportService, 'getPeriodReport' | 'getPartySummary' | 'getProductSummary'>
   aging: Pick<AgingService, 'getAging'>
 }
 
@@ -85,6 +87,7 @@ interface RowOf {
   'period-report': ReportLine
   aging: AgingExportRow
   'party-summary': PartySummaryRow
+  'product-summary': ProductSummaryRow
 }
 
 export type ListExporters = {
@@ -122,6 +125,11 @@ export function createListExporters(services: ListServices): ListExporters {
       title: 'Cari özeti',
       columns: PARTY_SUMMARY_COLUMNS,
       fetchAll: (filters) => services.reports.getPartySummary(filters).rows
+    },
+    'product-summary': {
+      title: 'Ürün özeti',
+      columns: PRODUCT_SUMMARY_COLUMNS,
+      fetchAll: (filters) => services.reports.getProductSummary(filters).rows
     }
   }
 }
