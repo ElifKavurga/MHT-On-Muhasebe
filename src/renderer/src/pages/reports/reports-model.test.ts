@@ -3,13 +3,20 @@ import type { ProfitLossReport } from '@shared/schemas/report'
 import {
   CUSTOM_RANGE_REQUIRED,
   CUSTOM_RANGE_REVERSED,
+  DEFAULT_SELECTION,
   LOAD_ERROR_MESSAGE,
+  PERIOD_OPTIONS,
   cashBalance,
   customRange,
   displayDateToIso,
+  getRememberedSelection,
   loadProfitLoss,
   presetRange,
   profitTone,
+  rangeLabel,
+  rememberSelection,
+  resolveSelection,
+  todayInTurkey,
   vatLabel
 } from './reports-model'
 
@@ -31,20 +38,83 @@ const report = (over: Partial<ProfitLossReport> = {}): ProfitLossReport => ({
 })
 
 describe('hazır dönemler', () => {
-  it('bu ay ayın ilk ve son günüdür', () => {
-    expect(presetRange('month', new Date(2026, 1, 15))).toEqual({
+  it('bu ay ayın ilk ve son günüdür; artık yıl', () => {
+    expect(presetRange('month', '2026-02-15')).toEqual({
       startDate: '2026-02-01',
       endDate: '2026-02-28'
     })
-    expect(presetRange('month', new Date(2028, 1, 10)).endDate).toBe('2028-02-29')
-    expect(presetRange('month', new Date(2026, 11, 31))).toEqual({
+    expect(presetRange('month', '2028-02-10').endDate).toBe('2028-02-29')
+    expect(presetRange('month', '2026-12-31')).toEqual({
+      startDate: '2026-12-01',
+      endDate: '2026-12-31'
+    })
+  })
+
+  it('geçen ay önceki takvim ayıdır; ocakta önceki yılın aralığı', () => {
+    expect(presetRange('lastMonth', '2026-03-31')).toEqual({
+      startDate: '2026-02-01',
+      endDate: '2026-02-28'
+    })
+    expect(presetRange('lastMonth', '2027-01-05')).toEqual({
       startDate: '2026-12-01',
       endDate: '2026-12-31'
     })
   })
 
   it('bu yıl 1 Ocak - 31 Aralıktır', () => {
-    expect(presetRange('year', new Date(2026, 5, 3))).toEqual(RANGE)
+    expect(presetRange('year', '2026-06-03')).toEqual(RANGE)
+  })
+
+  it('bugün Türkiye saatine göredir', () => {
+    // 31 Aralık 21:30 UTC = 1 Ocak 00:30 Türkiye saati.
+    expect(todayInTurkey(new Date('2026-12-31T21:30:00Z'))).toBe('2027-01-01')
+    expect(todayInTurkey(new Date('2026-12-31T20:30:00Z'))).toBe('2026-12-31')
+  })
+
+  it('her seçenek için bir etiket vardır', () => {
+    expect(PERIOD_OPTIONS.map((o) => o.label)).toEqual([
+      'Bu ay',
+      'Geçen ay',
+      'Bu yıl',
+      'Özel aralık'
+    ])
+  })
+})
+
+describe('seçim', () => {
+  it('hazır dönem bugüne göre çözülür', () => {
+    expect(resolveSelection({ ...DEFAULT_SELECTION, period: 'lastMonth' }, '2026-12-15')).toEqual({
+      ok: true,
+      range: { startDate: '2026-11-01', endDate: '2026-11-30' }
+    })
+  })
+
+  it('özel aralık eksik veya tersse mesaj döner', () => {
+    const custom = (from: string, to: string) =>
+      resolveSelection({ period: 'custom', custom: { from, to } }, '2026-12-15')
+    expect(custom('', '')).toEqual({ ok: false, message: CUSTOM_RANGE_REQUIRED })
+    expect(custom('10.12.2026', '01.12.2026')).toEqual({
+      ok: false,
+      message: CUSTOM_RANGE_REVERSED
+    })
+    expect(custom('01.12.2026', '10.12.2026')).toEqual({
+      ok: true,
+      range: { startDate: '2026-12-01', endDate: '2026-12-10' }
+    })
+  })
+
+  it('seçim bellekte tutulur, varsayılan bu ay', () => {
+    expect(getRememberedSelection()).toEqual(DEFAULT_SELECTION)
+    const next = { period: 'year' as const, custom: { from: '', to: '' } }
+    rememberSelection(next)
+    expect(getRememberedSelection()).toBe(next)
+    rememberSelection(DEFAULT_SELECTION)
+  })
+
+  it('aralık etiketi', () => {
+    expect(rangeLabel({ startDate: '2026-12-01', endDate: '2026-12-31' })).toBe(
+      '01.12.2026 – 31.12.2026'
+    )
   })
 })
 

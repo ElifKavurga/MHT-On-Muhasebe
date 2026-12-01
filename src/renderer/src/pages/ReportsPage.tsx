@@ -1,26 +1,30 @@
-import { Button, DatePicker, Segmented, Space, Table, Tag, Typography } from 'antd'
+import { DatePicker, Segmented, Space, Table, Tag, Typography } from 'antd'
+import type { RangePickerProps } from 'antd/es/date-picker'
 import type { ColumnsType } from 'antd/es/table'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AppPanelCard } from '@renderer/components/AppPanelCard'
 import { PanelSurface } from '@renderer/components/PanelSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
 import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
-import type { ProfitLossReport, ProfitLossRequest } from '@shared/schemas/report'
+import type { ProfitLossReport } from '@shared/schemas/report'
 import { formatTL } from '@shared/utils/currency'
-import { formatDate } from '@shared/utils/date'
 import './dashboard/dashboard.css'
 import {
   type PeriodKey,
   PERIOD_OPTIONS,
   PROFIT_LABELS,
+  type RangeSelection,
   type ReportState,
   cashBalance,
-  customRange,
+  getRememberedSelection,
   loadProfitLoss,
-  presetRange,
   profitTone,
+  rangeLabel,
+  rememberSelection,
+  resolveSelection,
+  todayInTurkey,
   vatLabel
 } from './reports/reports-model'
 
@@ -80,8 +84,7 @@ function ReportBody({ report }: { report: ProfitLossReport }): React.JSX.Element
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <Typography.Text type="secondary">
-        {formatDate(report.startDate)} - {formatDate(report.endDate)} arası onaylı faturalar ve
-        nakit hareketleri
+        {rangeLabel(report)} arası onaylı faturalar ve nakit hareketleri
       </Typography.Text>
       <section aria-label="Kar ve zarar özeti" className="mht-dash-kpis">
         <KpiCard
@@ -119,34 +122,50 @@ function ReportBody({ report }: { report: ProfitLossReport }): React.JSX.Element
   )
 }
 
-/** Raporlar (özet stili): dönem seçimi ve kar/zarar raporu. */
-export function ReportsPage(): React.JSX.Element {
-  const [period, setPeriod] = useState<PeriodKey>('month')
-  const [custom, setCustom] = useState<{ from: string; to: string }>({ from: '', to: '' })
-  const [rangeError, setRangeError] = useState<string | null>(null)
-  const [state, setState] = useState<ReportState>({ status: 'idle' })
-  const [lastRange, setLastRange] = useState<ProfitLossRequest | null>(null)
+type PickerValue = RangePickerProps['value']
 
-  const run = useCallback(async (range: ProfitLossRequest): Promise<void> => {
-    setLastRange(range)
-    setState({ status: 'loading' })
-    setState(await loadProfitLoss(window.api.report, range))
+/**
+ * Özel aralık seçicisinin değeri (antd'nin kendi tarih nesnesi). Sayfadan çıkıp dönünce seçici boş
+ * görünmesin diye seçimle birlikte bellekte tutulur.
+ */
+let rememberedPickerValue: PickerValue = null
+
+/**
+ * Raporlar (özet stili): dönem seçimi ve kâr/zarar raporu. Dönem değişince rapor kendiliğinden
+ * yenilenir; seçim sayfadan çıkıp dönünce korunur ve sayfadaki tüm bölümler bunu kullanır.
+ */
+export function ReportsPage(): React.JSX.Element {
+  const [selection, setSelection] = useState<RangeSelection>(getRememberedSelection)
+  const [pickerValue, setPickerValue] = useState<PickerValue>(rememberedPickerValue)
+  const [loaded, setLoaded] = useState<{ key: string; state: ReportState } | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const resolved = resolveSelection(selection, todayInTurkey())
+  const rangeKey = resolved.ok ? `${resolved.range.startDate}|${resolved.range.endDate}` : null
+  const requestKey = `${rangeKey ?? ''}#${String(reloadKey)}`
+  // Yükleniyor durumu türetilir: yanıt güncel aralık ve yeniden deneme sayısına ait değilse veri gelmemiştir.
+  const state: ReportState = loaded?.key === requestKey ? loaded.state : { status: 'loading' }
+
+  const select = useCallback((next: RangeSelection): void => {
+    rememberSelection(next)
+    setSelection(next)
   }, [])
 
-  const submit = useCallback((): void => {
-    if (period === 'custom') {
-      const parsed = customRange(custom.from, custom.to)
-      if (!parsed.ok) {
-        setRangeError(parsed.message)
-        return
-      }
-      setRangeError(null)
-      void run(parsed.range)
-      return
+  useEffect(() => {
+    if (!rangeKey) return
+    const [startDate = '', endDate = ''] = rangeKey.split('|')
+    const key = `${rangeKey}#${String(reloadKey)}`
+    let cancelled = false
+    void loadProfitLoss(window.api.report, { startDate, endDate }).then((next) => {
+      if (!cancelled) setLoaded({ key, state: next })
+    })
+    return () => {
+      cancelled = true
     }
-    setRangeError(null)
-    void run(presetRange(period, new Date()))
-  }, [period, custom, run])
+  }, [rangeKey, reloadKey])
+
+  const showCustomHint = selection.period === 'custom' && !resolved.ok
+  const customFilled = selection.custom.from !== '' || selection.custom.to !== ''
 
   return (
     <PanelSurface>
@@ -158,48 +177,45 @@ export function ReportsPage(): React.JSX.Element {
         <section aria-label="Dönem" className="mht-dash-actions">
           <Segmented<PeriodKey>
             options={[...PERIOD_OPTIONS]}
-            value={period}
-            onChange={(v) => {
-              setPeriod(v)
-              setRangeError(null)
+            value={selection.period}
+            onChange={(period) => {
+              select({ ...selection, period })
             }}
           />
-          {period === 'custom' ? (
+          {selection.period === 'custom' ? (
             <DatePicker.RangePicker
               format={DATE_FORMAT}
               placeholder={['Başlangıç tarihi', 'Bitiş tarihi']}
               aria-label="Tarih aralığı"
-              status={rangeError ? 'error' : undefined}
-              onChange={(_dates, [from, to]) => {
-                setCustom({ from, to })
-                setRangeError(null)
+              value={pickerValue}
+              status={showCustomHint && customFilled ? 'error' : undefined}
+              onChange={(dates, [from, to]) => {
+                rememberedPickerValue = dates
+                setPickerValue(dates)
+                select({ ...selection, custom: { from, to } })
               }}
             />
           ) : null}
-          <Button type="primary" onClick={submit} loading={state.status === 'loading'}>
-            Raporla
-          </Button>
+          {/* Hazır dönemin hangi günleri kapsadığı; özel aralıkta tarihler seçicide görünür. */}
+          {resolved.ok && selection.period !== 'custom' ? (
+            <Typography.Text type="secondary">{rangeLabel(resolved.range)}</Typography.Text>
+          ) : null}
         </section>
-        {rangeError ? <Typography.Text type="danger">{rangeError}</Typography.Text> : null}
+        {showCustomHint ? (
+          <Typography.Text type={customFilled ? 'danger' : 'secondary'}>
+            {resolved.message}
+          </Typography.Text>
+        ) : null}
 
-        {state.status === 'idle' ? (
-          <EmptyState
-            title="Rapor henüz oluşturulmadı"
-            description="Dönemi seçip Raporla düğmesine basın"
-          />
-        ) : state.status === 'loading' ? (
+        {showCustomHint ? null : state.status === 'loading' ? (
           <LoadingState message="Rapor hazırlanıyor" />
         ) : state.status === 'error' ? (
           <ErrorState
             message={state.message}
             hint="Tekrar deneyin"
-            onRetry={
-              lastRange
-                ? () => {
-                    void run(lastRange)
-                  }
-                : undefined
-            }
+            onRetry={() => {
+              setReloadKey((n) => n + 1)
+            }}
           />
         ) : state.status === 'empty' ? (
           <EmptyState

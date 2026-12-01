@@ -217,8 +217,9 @@ test('vize demo senaryosu', async () => {
 
   await test.step('rapor: bu yıl kar/zarar', async () => {
     await goTo('Raporlar')
+    // Rapor sayfa açılınca bu ay için gelir; dönem değişince düğmeye basmadan yenilenir.
+    await expect(page.getByText('Net satışlar')).toBeVisible()
     await page.getByText('Bu yıl', { exact: true }).click()
-    await page.getByRole('button', { name: 'Raporla' }).click()
     await expect(page.getByText('Net satışlar')).toBeVisible()
     await expect(page.getByText('3.900,00 ₺').first()).toBeVisible()
     await expect(page.getByText('Toplam tahsilat')).toBeVisible()

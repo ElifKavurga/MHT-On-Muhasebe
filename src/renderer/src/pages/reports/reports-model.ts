@@ -1,11 +1,14 @@
 import type { ProfitLossReport, ProfitLossRequest } from '@shared/schemas/report'
 import type { IpcResult } from '@shared/types/ipc'
-import { dateToDateOnly } from '@shared/utils/date'
+import { formatDate, toDateOnly } from '@shared/utils/date'
+import { addDays, monthRange } from '@shared/utils/period'
 
-export type PeriodKey = 'month' | 'year' | 'custom'
+export type PeriodKey = 'month' | 'lastMonth' | 'year' | 'custom'
+export type PresetKey = Exclude<PeriodKey, 'custom'>
 
 export const PERIOD_OPTIONS: readonly { value: PeriodKey; label: string }[] = [
   { value: 'month', label: 'Bu ay' },
+  { value: 'lastMonth', label: 'Geçen ay' },
   { value: 'year', label: 'Bu yıl' },
   { value: 'custom', label: 'Özel aralık' }
 ]
@@ -14,20 +17,58 @@ export const LOAD_ERROR_MESSAGE = 'Rapor yüklenemedi'
 export const CUSTOM_RANGE_REQUIRED = 'Başlangıç ve bitiş tarihini seçin'
 export const CUSTOM_RANGE_REVERSED = 'Bitiş tarihi başlangıç tarihinden önce olamaz'
 
-/** Hazır dönemin aralığı; `today` yerel gündür. Bu ay: ayın ilk ve son günü, bu yıl: 1 Ocak - 31 Aralık. */
-export function presetRange(period: 'month' | 'year', today: Date): ProfitLossRequest {
-  const y = today.getFullYear()
+/** Bugün, Türkiye saatiyle (ana sayfayla aynı gün tanımı). */
+export function todayInTurkey(now: Date = new Date()): string {
+  return toDateOnly(now.toISOString())
+}
+
+/**
+ * Hazır dönemin aralığı (uçlar dahil); `today` "YYYY-AA-GG". Bu ay: ayın ilk ve son günü; geçen ay:
+ * önceki takvim ayı; bu yıl: 1 Ocak - 31 Aralık.
+ */
+export function presetRange(period: PresetKey, today: string): ProfitLossRequest {
   if (period === 'year') {
-    return {
-      startDate: dateToDateOnly(new Date(y, 0, 1)),
-      endDate: dateToDateOnly(new Date(y, 11, 31))
-    }
+    const y = today.slice(0, 4)
+    return { startDate: `${y}-01-01`, endDate: `${y}-12-31` }
   }
-  const m = today.getMonth()
-  return {
-    startDate: dateToDateOnly(new Date(y, m, 1)),
-    endDate: dateToDateOnly(new Date(y, m + 1, 0))
-  }
+  const month = monthRange(today)
+  return period === 'month' ? month : monthRange(addDays(month.startDate, -1))
+}
+
+/** Raporlar sayfasının dönem seçimi; özel aralık "GG.AA.YYYY" metinleriyle tutulur. */
+export interface RangeSelection {
+  period: PeriodKey
+  custom: { from: string; to: string }
+}
+
+export const DEFAULT_SELECTION: RangeSelection = { period: 'month', custom: { from: '', to: '' } }
+
+export type ResolvedRange = { ok: true; range: ProfitLossRequest } | { ok: false; message: string }
+
+/** Seçimi istenen aralığa çevirir; özel aralık eksik veya tersse alan mesajı döner. */
+export function resolveSelection(selection: RangeSelection, today: string): ResolvedRange {
+  if (selection.period === 'custom') return customRange(selection.custom.from, selection.custom.to)
+  return { ok: true, range: presetRange(selection.period, today) }
+}
+
+/** "01.12.2026 – 31.12.2026" */
+export function rangeLabel(range: ProfitLossRequest): string {
+  return `${formatDate(range.startDate)} – ${formatDate(range.endDate)}`
+}
+
+/**
+ * Seçim, sayfadan çıkıp dönünce kaybolmasın diye uygulama açık kaldıkça bellekte tutulur
+ * (diske yazılmaz; uygulama yeniden açılınca "Bu ay"a döner). Raporlar sayfasının tüm bölümleri
+ * bu tek seçimi kullanır.
+ */
+let remembered: RangeSelection = DEFAULT_SELECTION
+
+export function getRememberedSelection(): RangeSelection {
+  return remembered
+}
+
+export function rememberSelection(selection: RangeSelection): void {
+  remembered = selection
 }
 
 /** `GG.AA.YYYY` -> `YYYY-AA-GG`; geçersiz takvim günü `null`. */
@@ -52,7 +93,6 @@ export function customRange(
 }
 
 export type ReportState =
-  | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'empty' }
