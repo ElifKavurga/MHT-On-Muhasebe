@@ -15,6 +15,7 @@ import { UnitService } from '../services/unit-service'
 import { WarehouseService } from '../services/warehouse-service'
 import { NOTIFICATION_RULES } from '../notifications/rules'
 import { AgingService } from '../services/aging-service'
+import { CashflowService } from '../services/cashflow-service'
 import { NotificationService } from '../services/notification-service'
 import { ReportService } from '../services/report-service'
 import { DemoService } from '../services/demo-service'
@@ -100,6 +101,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   const invoicePayments = new InvoicePaymentService(db, session)
   const reports = new ReportService(db, session)
   const aging = new AgingService(db, session)
+  const cashflow = new CashflowService(db, session)
   const manualBackup = new ManualBackupService(
     db,
     session,
@@ -279,6 +281,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('report:get-aging', (request) => aging.getAging(request))
   handleIpc('report:get-party-summary', (request) => reports.getPartySummary(request))
   handleIpc('report:get-product-summary', (request) => reports.getProductSummary(request))
+  handleIpc('cashflow:get-projection', () => cashflow.getProjection())
   handleIpc('notification:list', (request) => notifications.list(request))
   handleIpc('notification:unread-count', () => notifications.unreadCount())
   handleIpc('notification:mark-read', (request) => notifications.markRead(request))

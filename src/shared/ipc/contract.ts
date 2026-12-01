@@ -108,6 +108,7 @@ import {
   cashMovementRecordSchema
 } from '../schemas/cash-movement'
 import { agingReportSchema, agingRequestSchema } from '../schemas/aging'
+import { cashProjectionSchema } from '../schemas/cashflow'
 import { partySummaryReportSchema, partySummaryRequestSchema } from '../schemas/party-summary'
 import { productSummaryReportSchema, productSummaryRequestSchema } from '../schemas/product-summary'
 import {
@@ -313,6 +314,8 @@ export const ipcContract = {
   /** Alacak/borç yaşlandırma (FR-44), rapor tarihine göre. */
   'report:get-aging': { request: agingRequestSchema, response: agingReportSchema },
   /** Cari özet raporu (FR-49), dönem ve tür/durum süzgeciyle. */
+  /** 30 günlük nakit projeksiyonu (FR-46); bugün Türkiye günüdür. */
+  'cashflow:get-projection': { request: z.undefined(), response: cashProjectionSchema },
   /** Bildirimler (FR-48): liste ve sayı istendiğinde kurallar değerlendirilir. */
   'notification:list': {
     request: notificationListRequestSchema,

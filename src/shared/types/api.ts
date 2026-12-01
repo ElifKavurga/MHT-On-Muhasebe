@@ -96,6 +96,9 @@ export interface Api {
     readonly updateDraft: Call<'invoice:update-draft'>
     readonly cancel: Call<'invoice:cancel'>
   }
+  readonly cashflow: {
+    readonly getProjection: Call<'cashflow:get-projection'>
+  }
   readonly notification: {
     readonly list: Call<'notification:list'>
     readonly unreadCount: Call<'notification:unread-count'>

@@ -128,6 +128,9 @@ export const api: Api = Object.freeze({
   accountMovement: Object.freeze({
     list: (request: IpcRequest<'account-movement:list'>) => invoke('account-movement:list', request)
   }),
+  cashflow: Object.freeze({
+    getProjection: () => invoke('cashflow:get-projection')
+  }),
   notification: Object.freeze({
     list: (request?: IpcRequest<'notification:list'>) => invoke('notification:list', request),
     unreadCount: () => invoke('notification:unread-count'),
