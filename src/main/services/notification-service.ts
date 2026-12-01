@@ -25,8 +25,9 @@ export interface NotificationServiceDeps {
 /**
  * Bildirim merkezi servisi (FR-48). Kurallar ayrı bir zamanlayıcıyla değil, liste veya okunmamış
  * sayısı istendiğinde değerlendirilir: üst çubuk sayıyı düzenli sorduğu için veri değişince bildirimler
- * en geç o aralıkta güncellenir, uygulama açılınca da ilk istekte oluşur. Bildirim yazmaları yedek
- * değişiklik sayacına girmez (`bookkeeping`). Karar desteğidir; resmî muhasebe değildir (BR-14).
+ * en geç o aralıkta güncellenir, uygulama açılınca da ilk istekte oluşur. Veri ve gün değişmediyse
+ * yeniden hesaplanmaz (`runIfChanged`; 50.000 faturada bir değerlendirme ~0,6 sn). Bildirim yazmaları
+ * yedek değişiklik sayacına girmez (`bookkeeping`). Karar desteğidir; resmî muhasebe değildir (BR-14).
  */
 export class NotificationService {
   private readonly repo: NotificationRepository
@@ -56,13 +57,13 @@ export class NotificationService {
   list(request: IpcRequest<'notification:list'>): IpcResponse<'notification:list'> {
     this.session.require()
     const filters = notificationListFiltersSchema.parse(request ?? {})
-    this.evaluator.run()
+    this.evaluator.runIfChanged()
     return { ...this.repo.list(filters), unread: this.repo.unread().unread }
   }
 
   unreadCount(): IpcResponse<'notification:unread-count'> {
     this.session.require()
-    this.evaluator.run()
+    this.evaluator.runIfChanged()
     return this.repo.unread()
   }
 

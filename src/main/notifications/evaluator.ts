@@ -50,6 +50,27 @@ export class NotificationEvaluator {
     return wrap(() => this.runTx())
   }
 
+  /** Son değerlendirmedeki gün ve bağlantının toplam değişiklik sayısı. */
+  private lastStamp: string | null = null
+
+  /**
+   * Veri veya gün değişmediyse değerlendirmeyi atlar; değiştiyse `run()` gibi çalışır. Kurallar yalnızca
+   * veriye, ayarlara ve bugüne bağlıdır; uygulama tek kullanıcılı ve tek bağlantılı olduğu için tüm
+   * yazmalar (ayarlar dahil) bu bağlantının `total_changes()` sayacını artırır. Böylece zil dakikada bir
+   * sorsa da büyük veride boşuna yeniden hesap yapılmaz. Atlanınca null döner.
+   */
+  runIfChanged(): EvaluationResult | null {
+    const stamp = (): string =>
+      `${this.deps.context().today}|${String(
+        (this.db.prepare('SELECT total_changes() AS n').get() as { n: number }).n
+      )}`
+    if (stamp() === this.lastStamp) return null
+    const result = this.run()
+    // Kendi yazmalarından sonraki sayaç: bir sonraki sorguda yeniden çalışmasın.
+    this.lastStamp = stamp()
+    return result
+  }
+
   private apply(): EvaluationResult {
     const ctx = this.deps.context()
     const now = this.deps.now().toISOString()

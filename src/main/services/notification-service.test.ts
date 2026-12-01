@@ -73,7 +73,19 @@ describe('NotificationService', () => {
       { id: 2, severity: 'CRITICAL' },
       { id: 3, severity: 'WARNING' }
     ]
+    // Test kuralı veriyi bellekten okur; gerçek kurallar veritabanından okuduğu için veri değişikliği
+    // bir yazmayla taklit edilir (veri değişmediyse değerlendirme atlanır).
+    db.prepare("INSERT INTO Setting (key, value) VALUES ('test.change', '1')").run()
     expect(service.unreadCount()).toEqual({ unread: 3, highest: 'CRITICAL' })
+  })
+
+  it('veri değişmediyse kurallar yeniden değerlendirilmez', () => {
+    findings = [{ id: 1, severity: 'INFO' }]
+    expect(service.unreadCount().unread).toBe(1)
+    findings = []
+    expect(service.unreadCount().unread).toBe(1)
+    db.prepare("INSERT INTO Setting (key, value) VALUES ('test.change', '1')").run()
+    expect(service.unreadCount().unread).toBe(0)
   })
 
   it('okundu işaretleme ve tümünü okundu sayma; olmayan bildirim için ne yapılacağını söyler', () => {

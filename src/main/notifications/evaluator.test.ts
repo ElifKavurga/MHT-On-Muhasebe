@@ -227,6 +227,31 @@ describe('NotificationEvaluator', () => {
     expect(message).not.toContain('Ahmet')
   })
 
+  it('runIfChanged: veri ve gün değişmediyse kurallar yeniden çalışmaz; değişince çalışır', () => {
+    items = [{ id: 1, value: 15 }]
+    let loads = 0
+    const counted: NotificationRule<Item[]> = {
+      ...sampleRule,
+      load: () => {
+        loads++
+        return items
+      }
+    }
+    const e = evaluator([counted])
+    expect(e.runIfChanged()).toMatchObject({ created: 1 })
+    expect(e.runIfChanged()).toBeNull() // kendi yazmaları sayılmaz
+    expect(e.runIfChanged()).toBeNull()
+    expect(loads).toBe(1)
+    // Okundu işaretleme (veri değişikliği) yeniden değerlendirmeyi tetikler.
+    db.prepare("UPDATE Notification SET read_at = '2026-12-01T10:00:00.000Z'").run()
+    expect(e.runIfChanged()).toEqual({ created: 0, updated: 0, resolved: 0, failedRules: [] })
+    expect(loads).toBe(2)
+    // Gün değişince veri değişmese de çalışır (vade günleri ilerler).
+    now = new Date('2026-12-02T09:00:00Z')
+    expect(e.runIfChanged()).not.toBeNull()
+    expect(loads).toBe(3)
+  })
+
   it('yazmalar verilen bookkeeping işleviyle sarılır', () => {
     items = [{ id: 1, value: 15 }]
     const wrap = vi.fn((fn: () => unknown) => fn())
