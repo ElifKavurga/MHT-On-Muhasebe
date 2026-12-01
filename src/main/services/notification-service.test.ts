@@ -128,9 +128,9 @@ describe('NotificationService', () => {
     expect(() => service.markAllRead()).toThrow(AppError)
   })
 
-  it('uygulamanın kuralları: kritik stok ve vade (S6-A4.2); kodlar benzersiz', () => {
+  it('uygulamanın kuralları: kritik stok, vade, sıra dışı gider, riskli tahsilat; kodlar benzersiz', () => {
     const codes = NOTIFICATION_RULES.map((r) => r.code)
-    expect(codes).toEqual(expect.arrayContaining(['CRITICAL_STOCK', 'INVOICE_DUE']))
+    expect(codes).toEqual(['CRITICAL_STOCK', 'INVOICE_DUE', 'UNUSUAL_EXPENSE', 'RISKY_COLLECTION'])
     expect(new Set(codes).size).toBe(codes.length)
   })
 })
