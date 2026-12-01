@@ -130,14 +130,22 @@ describe('salt okunur', () => {
     const methods = Object.getOwnPropertyNames(AuditLogRepository.prototype).filter(
       (m) => m !== 'constructor'
     )
-    expect(methods.sort()).toEqual(['list', 'listActions'])
+    // Yalnızca okuma: list/listAll ve süzgeç seçenekleri; where/rows özel yardımcılar (SELECT).
+    expect(methods.sort()).toEqual([
+      'list',
+      'listActions',
+      'listAll',
+      'listEntityTypes',
+      'rows',
+      'where'
+    ])
   })
 
-  it('servis yalnızca list sunar', () => {
+  it('servis yalnızca okuma sunar (liste ve dışa aktarma için tüm satırlar)', () => {
     const methods = Object.getOwnPropertyNames(AuditLogService.prototype).filter(
       (m) => m !== 'constructor'
     )
-    expect(methods).toEqual(['list'])
+    expect(methods).toEqual(['list', 'listAll'])
   })
 
   it('yalnızca audit-log:list kanalı vardır; yazma/silme kanalı yoktur', () => {
@@ -172,5 +180,68 @@ describe('IPC kanalı', () => {
   it('oturum yoksa UNAUTHORIZED iletilir', async () => {
     session.end()
     expect(await list()({})).toMatchObject({ ok: false, code: 'UNAUTHORIZED' })
+  })
+})
+
+describe('S6-A6.1 süzgeçler', () => {
+  beforeEach(() => {
+    // Türkiye günü sınırları: 20.11 00:00 TR = 19.11 21:00 UTC.
+    seed('LOGIN', '2026-11-19T20:59:59.000Z')
+    seed('INVOICE_CREATE', '2026-11-19T21:00:00.000Z', { entityType: 'Invoice', entityId: '5' })
+    seed('COLLECTION_CREATE', '2026-11-20T20:59:59.000Z', {
+      entityType: 'CashMovement',
+      entityId: '9'
+    })
+    seed('INVOICE_CANCEL', '2026-11-20T21:00:00.000Z', { entityType: 'Invoice', entityId: '5' })
+  })
+
+  const actions = (r: { items: { action: string }[] }): string[] => r.items.map((i) => i.action)
+
+  it('tarih aralığı Türkiye gününe göre, uçlar dahil; en yeni üstte', () => {
+    const day = service.list({
+      dateFrom: '2026-11-20',
+      dateTo: '2026-11-20',
+      page: 1,
+      pageSize: 50
+    })
+    expect(actions(day)).toEqual(['COLLECTION_CREATE', 'INVOICE_CREATE'])
+    expect(actions(service.list({ dateFrom: '2026-11-21', page: 1, pageSize: 50 }))).toEqual([
+      'INVOICE_CANCEL'
+    ])
+    const before = actions(service.list({ dateTo: '2026-11-19', page: 1, pageSize: 50 }))
+    expect(before).toContain('LOGIN')
+    expect(before).not.toContain('INVOICE_CREATE')
+  })
+
+  it('varlık türü süzgeci ve seçenekleri; işlemle birleşir', () => {
+    const r = service.list({ entityType: 'Invoice', page: 1, pageSize: 50 })
+    expect(actions(r)).toEqual(['INVOICE_CANCEL', 'INVOICE_CREATE'])
+    expect(r.entityTypes).toEqual(['AccountParty', 'CashMovement', 'Invoice'])
+    const both = service.list({
+      entityType: 'Invoice',
+      action: 'INVOICE_CREATE',
+      page: 1,
+      pageSize: 50
+    })
+    expect(actions(both)).toEqual(['INVOICE_CREATE'])
+  })
+
+  it('listAll süzgece uyan tüm satırları sayfasız verir; oturum ister', () => {
+    expect(service.listAll({ entityType: 'Invoice' })).toHaveLength(2)
+    session.end()
+    expect(() => service.listAll({})).toThrow(AppError)
+  })
+
+  it('kanal: ters aralık, geçersiz tarih ve boş varlık türü doğrulama hatası', async () => {
+    const run = createIpcHandler('audit-log:list', (r) => service.list(r))
+    const invalid: unknown[] = [
+      { dateFrom: '2026-11-21', dateTo: '2026-11-20' },
+      { dateFrom: '2026-02-30' },
+      { entityType: '' }
+    ]
+    for (const r of invalid) {
+      expect(await run(r)).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' })
+    }
+    expect(await run({ dateFrom: '2026-11-20' })).toMatchObject({ ok: true })
   })
 })

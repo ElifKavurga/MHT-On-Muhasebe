@@ -7,6 +7,7 @@ export type NavKey =
   | 'cek-senet'
   | 'raporlar'
   | 'yedekleme'
+  | 'denetim'
   | 'ayarlar'
 
 export const NAV_ITEMS: readonly { key: NavKey; label: string }[] = [
@@ -18,6 +19,7 @@ export const NAV_ITEMS: readonly { key: NavKey; label: string }[] = [
   { key: 'cek-senet', label: 'Çek/senet' },
   { key: 'raporlar', label: 'Raporlar' },
   { key: 'yedekleme', label: 'Yedekleme' },
+  { key: 'denetim', label: 'Denetim kaydı' },
   { key: 'ayarlar', label: 'Ayarlar' }
 ]
 

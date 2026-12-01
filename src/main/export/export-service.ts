@@ -134,6 +134,8 @@ export class ExportService {
         return prepare(this.deps.exporters.cashflow, request.filters)
       case 'cash-day':
         return prepare(this.deps.exporters['cash-day'], request.filters)
+      case 'audit-log':
+        return prepare(this.deps.exporters['audit-log'], request.filters)
     }
   }
 }

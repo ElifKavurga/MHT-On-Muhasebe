@@ -1,5 +1,5 @@
 import { SearchOutlined } from '@ant-design/icons'
-import { Button, Input, Select, Table, Tag } from 'antd'
+import { Button, DatePicker, Input, Select, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -13,11 +13,16 @@ import {
   INITIAL_AUDIT_FILTERS,
   actionLabel,
   detailText,
+  entityTypeLabel,
+  toAuditFilter,
   formatLocalDateTime,
   loadAuditLogs,
   userText,
   withAuditFilterChange
-} from '@renderer/pages/settings/audit-log-model'
+} from './audit-log-model'
+import { AuditDetailModal } from './AuditDetailModal'
+import { ExportButton } from '@renderer/components/export/ExportButton'
+import { displayDateToIso } from '../reports/reports-model'
 import { tableScroll } from '@renderer/utils/table'
 import type { AuditLogRecord } from '@shared/schemas/audit-log'
 
@@ -28,13 +33,13 @@ const COLUMNS: ColumnsType<AuditLogRecord> = [
     title: 'Tarih ve saat',
     dataIndex: 'createdAt',
     width: 170,
-    render: (v: string) => formatLocalDateTime(v)
+    render: (v: string) => formatLocalDateTime(v, 'Europe/Istanbul')
   },
   {
-    title: 'Eylem',
+    title: 'İşlem',
     dataIndex: 'action',
-    width: 200,
-    render: (v: string) => <Tag color="blue">{actionLabel(v)}</Tag>
+    width: 220,
+    render: (v: string) => <Tag>{actionLabel(v)}</Tag>
   },
   {
     title: 'Açıklama',
@@ -51,13 +56,18 @@ const COLUMNS: ColumnsType<AuditLogRecord> = [
   }
 ]
 
-/** Ayarlar > Denetim kayıtları: salt okunur liste; düzenleme veya silme işlemi yoktur. */
-export function AuditLogTab(): React.JSX.Element {
+/**
+ * Denetim kaydı listesi (salt okunur; düzenleme/silme yok): arama, işlem, varlık türü ve tarih
+ * aralığı süzgeci, sunucu tarafı sayfalama, Excel/CSV. Satıra tıklayınca (veya Enter) ayrıntı açılır.
+ */
+export function AuditLogList(): React.JSX.Element {
   const [filters, setFilters] = useState<AuditLogFilters>(INITIAL_AUDIT_FILTERS)
   const [searchText, setSearchText] = useState('')
   const [loaded, setLoaded] = useState<{ key: string; state: AuditListState } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [knownActions, setKnownActions] = useState<string[]>([])
+  const [knownEntities, setKnownEntities] = useState<string[]>([])
+  const [detailIndex, setDetailIndex] = useState<number | null>(null)
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -81,6 +91,7 @@ export function AuditLogTab(): React.JSX.Element {
       if (next.status === 'ready' || next.status === 'empty') {
         // Eylem seçenekleri her yanıtla tazelenir; süzgeç boş sonuç verse de seçenekler kalır.
         setKnownActions((prev) => (next.actions.length > 0 ? next.actions : prev))
+        setKnownEntities((prev) => (next.entityTypes.length > 0 ? next.entityTypes : prev))
       }
     })
     return () => {
@@ -97,7 +108,7 @@ export function AuditLogTab(): React.JSX.Element {
       <Input
         allowClear
         prefix={<SearchOutlined />}
-        placeholder="Eylem veya ayrıntıda ara"
+        placeholder="İşlem veya ayrıntıda ara"
         aria-label="Denetim kaydı ara"
         value={searchText}
         onChange={(e) => {
@@ -106,16 +117,50 @@ export function AuditLogTab(): React.JSX.Element {
         style={{ width: 280 }}
       />
       <Select
-        aria-label="Eylem türü"
+        aria-label="İşlem"
+        showSearch={{ optionFilterProp: 'label' }}
         value={filters.action}
         options={[
-          { value: ALL_ACTIONS, label: 'Tümü' },
+          { value: ALL_ACTIONS, label: 'Tüm işlemler' },
           ...knownActions.map((a) => ({ value: a, label: actionLabel(a) }))
         ]}
         onChange={(action) => {
           setFilters((c) => withAuditFilterChange(c, { action }))
         }}
-        style={{ width: 220 }}
+        style={{ width: 240 }}
+      />
+      <Select
+        aria-label="Varlık türü"
+        showSearch={{ optionFilterProp: 'label' }}
+        value={filters.entityType}
+        options={[
+          { value: ALL_ACTIONS, label: 'Tüm varlıklar' },
+          ...knownEntities.map((t) => ({ value: t, label: entityTypeLabel(t) }))
+        ]}
+        onChange={(entityType) => {
+          setFilters((c) => withAuditFilterChange(c, { entityType }))
+        }}
+        style={{ width: 190 }}
+      />
+      <DatePicker.RangePicker
+        format="DD.MM.YYYY"
+        aria-label="Tarih aralığı"
+        placeholder={['Başlangıç', 'Bitiş']}
+        allowEmpty={[true, true]}
+        onChange={(_, texts) => {
+          const [from, to] = texts
+          setFilters((c) =>
+            withAuditFilterChange(c, {
+              dateFrom: displayDateToIso(from),
+              dateTo: displayDateToIso(to)
+            })
+          )
+        }}
+      />
+      <div style={{ flex: 1 }} />
+      <ExportButton
+        target={{ list: 'audit-log', filters: toAuditFilter(filters) }}
+        disabled={state.status !== 'ready'}
       />
     </div>
   )
@@ -138,7 +183,7 @@ export function AuditLogTab(): React.JSX.Element {
       body = state.hasFilters ? (
         <EmptyState
           title="Aramaya uyan kayıt bulunamadı"
-          description="Arama metnini veya eylem türünü değiştirin"
+          description="Arama metnini, işlemi, varlık türünü veya tarih aralığını değiştirin"
           action={
             <Button
               onClick={() => {
@@ -165,6 +210,16 @@ export function AuditLogTab(): React.JSX.Element {
           scroll={tableScroll(COLUMNS)}
           columns={COLUMNS}
           dataSource={state.items}
+          rowClassName={() => 'mht-dash-clickable'}
+          onRow={(_, i) => ({
+            tabIndex: 0,
+            onClick: () => {
+              setDetailIndex(i ?? null)
+            },
+            onKeyDown: (e) => {
+              if (e.key === 'Enter') setDetailIndex(i ?? null)
+            }
+          })}
           pagination={{
             current: filters.page,
             pageSize: filters.pageSize,
@@ -189,6 +244,11 @@ export function AuditLogTab(): React.JSX.Element {
     <div>
       {toolbar}
       {body}
+      <AuditDetailModal
+        records={state.status === 'ready' ? state.items : []}
+        index={detailIndex}
+        onIndexChange={setDetailIndex}
+      />
     </div>
   )
 }

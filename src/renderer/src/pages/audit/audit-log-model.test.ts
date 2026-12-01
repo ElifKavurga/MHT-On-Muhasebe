@@ -5,7 +5,11 @@ import {
   AUDIT_LOAD_ERROR,
   INITIAL_AUDIT_FILTERS,
   actionLabel,
+  auditDetailFields,
+  auditRecordTarget,
   detailText,
+  neighbourIndex,
+  toAuditFilter,
   formatLocalDateTime,
   hasAuditFilters,
   loadAuditLogs,
@@ -127,7 +131,7 @@ describe('hücre biçimleri', () => {
     expect(userText({ username: null })).toBe('—')
     expect(detailText(record)).toBe('—')
     expect(detailText({ entityType: 'AccountParty', entityId: '7', details: 'Yeni cari' })).toBe(
-      'AccountParty #7 · Yeni cari'
+      'Cari #7 · Yeni cari'
     )
     expect(detailText({ entityType: null, entityId: null, details: 'Yalnız ayrıntı' })).toBe(
       'Yalnız ayrıntı'
@@ -153,5 +157,57 @@ describe('eylem etiketleri', () => {
     expect(actionLabel('CASH_ACCOUNT_UPDATE')).toBe('Kasa/banka hesabı güncellendi')
     expect(actionLabel('CASH_ACCOUNT_ARCHIVE')).toBe('Kasa/banka hesabı pasife alındı')
     expect(actionLabel('COMPANY_INFO_UPDATE')).toBe('Firma bilgileri güncellendi')
+  })
+})
+
+describe('S6-A6 süzgeç ve ayrıntı modeli', () => {
+  const base = {
+    id: 1,
+    userId: 1,
+    username: 'elif',
+    action: 'INVOICE_CANCEL',
+    entityType: 'Invoice',
+    entityId: '12',
+    details: null,
+    createdAt: '2026-11-20T09:30:00.000Z'
+  }
+
+  it('süzgeç isteği: "tümü" ve boşlar gönderilmez', () => {
+    expect(toAuditFilter(INITIAL_AUDIT_FILTERS)).toEqual({})
+    expect(
+      toAuditFilter({
+        ...INITIAL_AUDIT_FILTERS,
+        entityType: 'Invoice',
+        dateFrom: '2026-11-01',
+        dateTo: null
+      })
+    ).toEqual({ entityType: 'Invoice', dateFrom: '2026-11-01' })
+  })
+
+  it('ilgili kayıt hedefi: bilinen tür ve sayı kimlik', () => {
+    expect(auditRecordTarget(base)).toEqual({ kind: 'invoice', id: 12 })
+    expect(auditRecordTarget({ entityType: 'AccountParty', entityId: '3' })).toEqual({
+      kind: 'party',
+      id: 3
+    })
+    expect(auditRecordTarget({ entityType: 'Export', entityId: null })).toBeNull()
+    expect(auditRecordTarget({ entityType: 'Invoice', entityId: 'abc' })).toBeNull()
+  })
+
+  it('ayrıntı alanları Türkiye saatiyle ve okunur adlarla', () => {
+    expect(auditDetailFields(base)).toEqual([
+      { label: 'Tarih ve saat', value: '20.11.2026 12:30:00' },
+      { label: 'İşlem', value: 'Fatura iptal edildi' },
+      { label: 'İşlem kodu', value: 'INVOICE_CANCEL' },
+      { label: 'Varlık', value: 'Fatura' },
+      { label: 'Kayıt no', value: '12' },
+      { label: 'Kullanıcı', value: 'elif' }
+    ])
+  })
+
+  it('önceki/sonraki sınırlarda durur', () => {
+    expect(neighbourIndex(0, 3, -1)).toBeNull()
+    expect(neighbourIndex(0, 3, 1)).toBe(1)
+    expect(neighbourIndex(2, 3, 1)).toBeNull()
   })
 })

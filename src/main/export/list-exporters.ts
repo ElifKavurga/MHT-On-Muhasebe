@@ -10,6 +10,9 @@ import type { ProductService } from '../services/product-service'
 import type { AgingService } from '../services/aging-service'
 import type { CashflowService } from '../services/cashflow-service'
 import type { CashDayService } from '../services/cash-day-service'
+import type { AuditLogService } from '../services/audit-log-service'
+import type { AuditLogRecord } from '@shared/schemas/audit-log'
+import { AUDIT_LOG_COLUMNS } from './audit-log-rows'
 import type { ReportService } from '../services/report-service'
 import type { ExportColumn } from './export-format'
 import { AGING_COLUMNS, type AgingExportRow, agingExportRows } from './aging-rows'
@@ -85,6 +88,7 @@ export interface ListServices {
   aging: Pick<AgingService, 'getAging'>
   cashflow: Pick<CashflowService, 'getProjection'>
   cashDay: Pick<CashDayService, 'getDayEnd'>
+  auditLog: Pick<AuditLogService, 'listAll'>
 }
 
 interface RowOf {
@@ -96,6 +100,7 @@ interface RowOf {
   'product-summary': ProductSummaryRow
   cashflow: CashflowExportRow
   'cash-day': CashDayExportRow
+  'audit-log': AuditLogRecord
 }
 
 export type ListExporters = {
@@ -148,6 +153,11 @@ export function createListExporters(services: ListServices): ListExporters {
       title: 'Gün sonu kasa',
       columns: CASH_DAY_COLUMNS,
       fetchAll: (filters) => cashDayExportRows(services.cashDay.getDayEnd(filters))
+    },
+    'audit-log': {
+      title: 'Denetim kaydı',
+      columns: AUDIT_LOG_COLUMNS,
+      fetchAll: (filters) => services.auditLog.listAll(filters)
     }
   }
 }

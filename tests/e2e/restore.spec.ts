@@ -168,9 +168,8 @@ test('yedek alınır, bozuk dosya reddedilir, geri yükleme veriyi yedekteki hal
   })
 
   await test.step('denetim kaydında geri yükleme var', async () => {
-    await page.getByRole('menuitem', { name: 'Ayarlar' }).click()
-    await page.getByRole('tab', { name: 'Denetim kayıtları' }).click()
-    await expect(page.getByText('Yedekten geri yüklendi')).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Denetim kaydı' }).click()
+    await expect(page.getByText('Yedekten geri yüklendi').first()).toBeVisible()
   })
 
   await test.step('temiz kurulumda "Yedekten geri dön" → "Dosyadan geri dön"', async () => {

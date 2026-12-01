@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import type { NavKey } from '@renderer/components/layout/nav-items'
+import { AuditLogPage } from './AuditLogPage'
 import { BackupsPage } from './BackupsPage'
 import { CashAccountsPage } from './CashAccountsPage'
 import { ChequesPage } from './ChequesPage'
@@ -25,5 +26,6 @@ export const PAGES: Record<NavKey, ComponentType<PageProps>> = {
   'cek-senet': ChequesPage,
   raporlar: ReportsPage,
   yedekleme: BackupsPage,
+  denetim: AuditLogPage,
   ayarlar: SettingsPage
 }

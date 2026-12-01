@@ -1,0 +1,74 @@
+import { AUDIT_ACTIONS } from './audit-actions'
+
+/**
+ * Denetim kaydı kodlarının Türkçe adları (ekran ve dışa aktarma aynı eşlemeyi kullanır). Bilinmeyen
+ * kod olduğu gibi gösterilir.
+ */
+export const ACTION_LABELS: Readonly<Record<string, string>> = {
+  [AUDIT_ACTIONS.LOGIN]: 'Giriş yapıldı',
+  [AUDIT_ACTIONS.LOGOUT]: 'Çıkış yapıldı',
+  [AUDIT_ACTIONS.PASSWORD_CHANGE]: 'Parola değiştirildi',
+  [AUDIT_ACTIONS.PASSWORD_RESET]: 'Parola sıfırlandı',
+  [AUDIT_ACTIONS.RECOVERY_CODE_REGENERATE]: 'Kurtarma kodu yenilendi',
+  [AUDIT_ACTIONS.ACCOUNT_PARTY_CREATE]: 'Cari oluşturuldu',
+  [AUDIT_ACTIONS.ACCOUNT_PARTY_UPDATE]: 'Cari güncellendi',
+  [AUDIT_ACTIONS.ACCOUNT_PARTY_ARCHIVE]: 'Cari pasife alındı',
+  [AUDIT_ACTIONS.PRODUCT_CREATE]: 'Ürün eklendi',
+  [AUDIT_ACTIONS.PRODUCT_UPDATE]: 'Ürün güncellendi',
+  [AUDIT_ACTIONS.PRODUCT_ARCHIVE]: 'Ürün pasife alındı',
+  [AUDIT_ACTIONS.CASH_ACCOUNT_CREATE]: 'Kasa/banka hesabı oluşturuldu',
+  [AUDIT_ACTIONS.CASH_ACCOUNT_UPDATE]: 'Kasa/banka hesabı güncellendi',
+  [AUDIT_ACTIONS.CASH_ACCOUNT_ARCHIVE]: 'Kasa/banka hesabı pasife alındı',
+  [AUDIT_ACTIONS.CATEGORY_CREATE]: 'Kategori eklendi',
+  [AUDIT_ACTIONS.CATEGORY_UPDATE]: 'Kategori güncellendi',
+  [AUDIT_ACTIONS.CATEGORY_ARCHIVE]: 'Kategori pasife alındı',
+  [AUDIT_ACTIONS.UNIT_CREATE]: 'Birim eklendi',
+  [AUDIT_ACTIONS.UNIT_UPDATE]: 'Birim güncellendi',
+  [AUDIT_ACTIONS.UNIT_ARCHIVE]: 'Birim pasife alındı',
+  [AUDIT_ACTIONS.WAREHOUSE_CREATE]: 'Depo eklendi',
+  [AUDIT_ACTIONS.WAREHOUSE_UPDATE]: 'Depo güncellendi',
+  [AUDIT_ACTIONS.WAREHOUSE_ARCHIVE]: 'Depo pasife alındı',
+  [AUDIT_ACTIONS.COMPANY_INFO_UPDATE]: 'Firma bilgileri güncellendi',
+  [AUDIT_ACTIONS.INVOICE_CREATE]: 'Fatura oluşturuldu',
+  [AUDIT_ACTIONS.INVOICE_CANCEL]: 'Fatura iptal edildi',
+  [AUDIT_ACTIONS.INVOICE_DRAFT_CREATE]: 'Taslak fatura oluşturuldu',
+  [AUDIT_ACTIONS.INVOICE_DRAFT_UPDATE]: 'Taslak fatura güncellendi',
+  [AUDIT_ACTIONS.COLLECTION_CREATE]: 'Tahsilat alındı',
+  [AUDIT_ACTIONS.PAYMENT_CREATE]: 'Ödeme yapıldı',
+  [AUDIT_ACTIONS.CASH_TRANSFER]: 'Hesaplar arası virman yapıldı',
+  [AUDIT_ACTIONS.INVOICE_PAYMENT_CREATE]: 'Fatura tahsilatı veya ödemesi girildi',
+  [AUDIT_ACTIONS.BACKUP_MANUAL_CREATE]: 'Elle yedek alındı',
+  [AUDIT_ACTIONS.BACKUP_FOLDER_SAVE]: 'Yedek klasöre kaydedildi',
+  [AUDIT_ACTIONS.BACKUP_RESTORE]: 'Yedekten geri yüklendi',
+  [AUDIT_ACTIONS.GOOGLE_CONNECT]: 'Google hesabı bağlandı',
+  [AUDIT_ACTIONS.GOOGLE_DISCONNECT]: 'Google bağlantısı kesildi',
+  [AUDIT_ACTIONS.LIST_EXPORT]: 'Liste dışa aktarıldı'
+}
+
+export const ENTITY_TYPE_LABELS: Readonly<Record<string, string>> = {
+  AccountParty: 'Cari',
+  Product: 'Ürün',
+  CashAccount: 'Kasa/banka hesabı',
+  CashMovement: 'Kasa/banka hareketi',
+  Invoice: 'Fatura',
+  Payment: 'Fatura ödemesi',
+  Category: 'Kategori',
+  Unit: 'Birim',
+  Warehouse: 'Depo',
+  Company: 'Firma',
+  User: 'Kullanıcı',
+  Backup: 'Yedek',
+  BackupLog: 'Yedek',
+  Google: 'Google',
+  Export: 'Dışa aktarma',
+  Setting: 'Ayar'
+}
+
+export function actionLabel(action: string): string {
+  return ACTION_LABELS[action] ?? action
+}
+
+export function entityTypeLabel(entityType: string | null): string {
+  if (!entityType) return ''
+  return ENTITY_TYPE_LABELS[entityType] ?? entityType
+}

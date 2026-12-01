@@ -1,4 +1,5 @@
 import {
+  AuditOutlined,
   BankOutlined,
   BarChartOutlined,
   CloudUploadOutlined,
@@ -24,6 +25,7 @@ const ICONS: Record<NavKey, ReactNode> = {
   'cek-senet': <WalletOutlined />,
   raporlar: <BarChartOutlined />,
   yedekleme: <CloudUploadOutlined />,
+  denetim: <AuditOutlined />,
   ayarlar: <SettingOutlined />
 }
 

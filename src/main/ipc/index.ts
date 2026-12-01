@@ -182,7 +182,8 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
       reports,
       aging,
       cashflow,
-      cashDay
+      cashDay,
+      auditLog: auditLogs
     }),
     chooseSavePath: deps.chooseExportPath,
     log: getLogger('export')

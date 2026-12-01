@@ -16,8 +16,7 @@ describe('Ayarlar sekmeleri', () => {
     expect(SETTINGS_TABS).toEqual([
       { key: 'company', label: 'Firma bilgileri' },
       { key: 'security', label: 'Güvenlik' },
-      { key: 'stock', label: 'Stok' },
-      { key: 'audit', label: 'Denetim kayıtları' }
+      { key: 'stock', label: 'Stok' }
     ])
   })
 

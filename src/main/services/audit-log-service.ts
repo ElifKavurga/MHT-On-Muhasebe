@@ -1,5 +1,11 @@
 import type Database from 'better-sqlite3'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
+import {
+  type AuditLogFilter,
+  type AuditLogRecord,
+  auditLogFilterSchema,
+  auditLogListRequestSchema
+} from '@shared/schemas/audit-log'
 import type { SessionStore } from '../auth/session-store'
 import { AuditLogRepository } from '../repositories/audit-log-repository'
 
@@ -17,20 +23,21 @@ export class AuditLogService {
 
   list(request: IpcRequest<'audit-log:list'>): IpcResponse<'audit-log:list'> {
     this.session.require()
-    const page = request.page ?? 1
-    const pageSize = request.pageSize ?? 50
-    const { items, total } = this.repo.list({
-      search: request.search,
-      action: request.action,
-      page,
-      pageSize
-    })
+    const { page, pageSize, ...filter } = auditLogListRequestSchema.parse(request)
+    const { items, total } = this.repo.list({ ...filter, page, pageSize })
     return {
       items,
       total,
       page,
       pageSize,
-      actions: this.repo.listActions()
+      actions: this.repo.listActions(),
+      entityTypes: this.repo.listEntityTypes()
     }
+  }
+
+  /** Süzgece uyan tüm kayıtlar (Excel/CSV), en yeni önce. */
+  listAll(filter: AuditLogFilter): AuditLogRecord[] {
+    this.session.require()
+    return this.repo.listAll(auditLogFilterSchema.parse(filter))
   }
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { accountPartyListRequestSchema } from './account-party'
 import { agingRequestSchema } from './aging'
+import { auditLogFilterSchema } from './audit-log'
 import { cashDayRequestSchema } from './cash-day'
 import { partySummaryRequestSchema } from './party-summary'
 import { productListRequestSchema } from './product'
@@ -64,6 +65,12 @@ export const exportListRequestSchema = z.discriminatedUnion('list', [
     list: z.literal('cash-day'),
     format,
     filters: cashDayRequestSchema
+  }),
+  /** Denetim kaydı; süzgeç ekrandaki arama, işlem, varlık türü ve tarih aralığıdır. */
+  z.strictObject({
+    list: z.literal('audit-log'),
+    format,
+    filters: auditLogFilterSchema
   })
 ])
 

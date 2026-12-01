@@ -12,6 +12,7 @@ import { loadMigrations } from '../db/migrations-loader'
 import { createIpcHandler } from '../ipc/handler'
 import { AccountPartyService } from '../services/account-party-service'
 import { AgingService } from '../services/aging-service'
+import { AuditLogService } from '../services/audit-log-service'
 import { CashflowService } from '../services/cashflow-service'
 import { CashDayService } from '../services/cash-day-service'
 import { ProductService } from '../services/product-service'
@@ -63,7 +64,8 @@ function service(): ExportService {
       reports,
       aging: new AgingService(db, session),
       cashflow: new CashflowService(db, session, () => new Date('2026-12-01T09:00:00Z')),
-      cashDay: new CashDayService(db, session)
+      cashDay: new CashDayService(db, session),
+      auditLog: new AuditLogService(db, session)
     }),
     chooseSavePath: choose,
     now: () => new Date(2026, 10, 30, 10, 0)
@@ -422,6 +424,31 @@ describe('ExportService', () => {
     expect(lines[4]).toBe('Tür;20.11.2026;;Virman çıkışı;;;;;40,00;')
     expect(lines[5]).toBe('Hareket;20.11.2026;Kasa;Tahsilat;Gün Müşteri;Peşin;;25,00;;125,00')
     expect(lines[6]).toBe('Hareket;20.11.2026;Kasa;Virman çıkışı;Banka;;;;40,00;85,00')
+  })
+
+  it('denetim kaydı: süzgeçle, okunur işlem/varlık adı, Türkiye saati, ayrıntı anahtar-değer', async () => {
+    db.prepare(
+      "INSERT INTO AuditLog (user_id, action, entity_type, entity_id, details, created_at) VALUES (1, 'INVOICE_CANCEL', 'Invoice', '7', NULL, '2026-11-20T09:30:00.000Z')"
+    ).run()
+    db.prepare(
+      "INSERT INTO AuditLog (user_id, action, entity_type, entity_id, details, created_at) VALUES (1, 'LIST_EXPORT', 'Export', NULL, '{\"liste\":\"Cariler\",\"satır\":4}', '2026-11-21T09:30:00.000Z')"
+    ).run()
+    chosen = join(dir, 'denetim.csv')
+    const filters = { dateFrom: '2026-11-20', dateTo: '2026-11-20' }
+    const r = await service().exportList({ list: 'audit-log', format: 'csv', filters })
+    expect(r).toMatchObject({ status: 'saved', rowCount: 1 })
+    const lines = readFileSync(chosen).subarray(3).toString('utf8').split('\r\n')
+    expect(lines[0]).toBe('Tarih ve saat;İşlem;İşlem kodu;Varlık;Kayıt no;Kullanıcı;Ayrıntı')
+    expect(lines[1]).toBe('20.11.2026 12:30;Fatura iptal edildi;INVOICE_CANCEL;Fatura;7;elif;')
+    chosen = join(dir, 'denetim2.csv')
+    await service().exportList({
+      list: 'audit-log',
+      format: 'csv',
+      filters: { action: 'LIST_EXPORT' }
+    })
+    expect(readFileSync(chosen).subarray(3).toString('utf8')).toContain(
+      ';Liste dışa aktarıldı;LIST_EXPORT;Dışa aktarma;;elif;liste: Cariler · satır: 4'
+    )
   })
 
   it('önerilen dosya adı', () => {
