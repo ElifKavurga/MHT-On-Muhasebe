@@ -43,7 +43,9 @@ export function projectCash({
       continue
     }
     const { remaining, ...rest } = inv
-    byDate.set(inv.dueDate, [...(byDate.get(inv.dueDate) ?? []), { ...rest, amount: remaining }])
+    const day = byDate.get(inv.dueDate)
+    if (day) day.push({ ...rest, amount: remaining })
+    else byDate.set(inv.dueDate, [{ ...rest, amount: remaining }])
   }
 
   const days: ProjectionDay[] = []

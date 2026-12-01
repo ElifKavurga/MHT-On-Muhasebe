@@ -285,7 +285,10 @@ export class InvoiceRepository {
     for (const inv of this.issuedForParties(partyIds)) {
       const key = `${String(inv.partyId)}:${inv.type}`
       const open = Math.max(inv.grandTotal - (direct.get(inv.id) ?? 0), 0)
-      groups.set(key, [...(groups.get(key) ?? []), { id: inv.id, grandTotal: open }])
+      // Diziye eklenir (her faturada kopyalamak çok faturalı caride karesel süre alıyordu).
+      const group = groups.get(key)
+      if (group) group.push({ id: inv.id, grandTotal: open })
+      else groups.set(key, [{ id: inv.id, grandTotal: open }])
     }
     const remaining = new Map<number, number>()
     for (const [key, invoices] of groups) {
