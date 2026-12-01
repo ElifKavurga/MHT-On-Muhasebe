@@ -98,6 +98,7 @@ export interface Api {
   }
   readonly report: {
     readonly getProfitLoss: Call<'report:get-profit-loss'>
+    readonly getPeriod: Call<'report:get-period'>
   }
   readonly demo: {
     readonly seedData: Call<'demo:seed-data'>

@@ -267,6 +267,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('cash-movement:transfer', (request) => cashMovements.transferBetweenAccounts(request))
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
   handleIpc('report:get-profit-loss', (request) => reports.getProfitLossReport(request))
+  handleIpc('report:get-period', (request) => reports.getPeriodReport(request))
   handleIpc('demo:seed-data', () => demo.seedData())
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
   handleIpc('dashboard:get-summary', (request) => dashboard.getSummaryStats(request))

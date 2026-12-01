@@ -249,6 +249,24 @@ describe('ana sayfa KPI ↔ hareket kayıtları', () => {
   })
 })
 
+describe('ana sayfa ↔ dönem raporu (S6-A2.2)', () => {
+  it('aynı dönem için ciro, kasa/banka mevcudu ve nakit akışı iki ekranda aynıdır', () => {
+    const s = dashboard.getSummaryStats()
+    const reports = new ReportService(db, session)
+    const month = reports.getPeriodReport({
+      startDate: s.period.startDate,
+      endDate: s.period.endDate
+    })
+    expect(month.income.net).toBe(s.period.netSales)
+    expect(month.income.gross).toBe(s.period.grossSales)
+    expect(month.income.invoiceCount).toBe(s.period.invoiceCount)
+    // Dönem sonu bugünden sonra hareket olmadığı için bugünkü kasa/banka mevcuduna eşittir.
+    expect(month.cash.closing).toBe(s.cashAssets)
+    const thisMonth = dashboard.getCharts().months.at(-1)
+    expect([month.cash.inflow, month.cash.outflow]).toEqual([thisMonth?.cashIn, thisMonth?.cashOut])
+  })
+})
+
 describe('ana sayfa grafikleri ↔ hareket kayıtları', () => {
   it('aylık satış her ay için onaylı satışların KDV hariç toplamı; bu ay ciro kartıyla aynı', () => {
     const c = dashboard.getCharts()

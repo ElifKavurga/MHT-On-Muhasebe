@@ -107,7 +107,12 @@ import {
   cashMovementListResponseSchema,
   cashMovementRecordSchema
 } from '../schemas/cash-movement'
-import { profitLossReportSchema, profitLossRequestSchema } from '../schemas/report'
+import {
+  periodReportRequestSchema,
+  periodReportSchema,
+  profitLossReportSchema,
+  profitLossRequestSchema
+} from '../schemas/report'
 import {
   criticalStockSchema,
   dashboardChartsSchema,
@@ -298,6 +303,8 @@ export const ipcContract = {
     request: accountMovementListRequestSchema,
     response: accountMovementListResponseSchema
   },
+  /** Dönem raporu: gelir, gider, fark, KDV, hesap bazında nakit (FR-43). */
+  'report:get-period': { request: periodReportRequestSchema, response: periodReportSchema },
   'report:get-profit-loss': {
     request: profitLossRequestSchema,
     response: profitLossReportSchema
