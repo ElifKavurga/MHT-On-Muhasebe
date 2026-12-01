@@ -271,6 +271,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
   handleIpc('dashboard:get-summary', (request) => dashboard.getSummaryStats(request))
   handleIpc('dashboard:get-recent-activities', () => dashboard.getRecentActivities())
+  handleIpc('dashboard:get-charts', () => dashboard.getCharts())
   handleIpc('google:get-status', () => googleAuth.getStatus())
   handleIpc('google:connect', () => googleAuth.connect())
   handleIpc('google:cancel-connect', () => googleAuth.cancel())

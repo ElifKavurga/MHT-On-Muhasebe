@@ -1,80 +1,19 @@
 import type { IpcResult } from '@shared/types/ipc'
-import type { ActivityKind, DashboardSummary, RecentActivity } from '@shared/schemas/dashboard'
-import { formatTL } from '@shared/utils/currency'
+import type {
+  ActivityKind,
+  DashboardCharts,
+  DashboardSummary,
+  RecentActivity
+} from '@shared/schemas/dashboard'
 
 /**
- * Özet ekranı modeli. Tutarlar tam sayı kuruştur. Son işlemler gerçek veridir (KPI kartları
- * `kpi-model.ts`'de); grafikler ve yaklaşan vadeler örnek veridir (S6-A1.3/1.4'te bağlanır).
+ * Özet ekranı modeli. Tutarlar tam sayı kuruştur. KPI kartları `kpi-model.ts`'de, grafikler
+ * `chart-model.ts`'de; yaklaşan vadeler örnek veridir (S6-A1.4'te bağlanır).
  */
-
-export interface ChartSeries {
-  label: string
-  /** Her kategori için kuruş cinsinden değer. */
-  values: readonly number[]
-  tone: 'primary' | 'positive' | 'negative'
-}
-
-export interface ChartDefinition {
-  title: string
-  categories: readonly string[]
-  series: readonly ChartSeries[]
-}
-
-const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz'] as const
-
-export const SAMPLE_SALES_CHART: ChartDefinition = {
-  title: 'Aylık satış',
-  categories: MONTHS,
-  series: [
-    {
-      label: 'Satış',
-      values: [21_000_000, 25_500_000, 19_800_000, 28_400_000, 31_200_000, 32_980_000],
-      tone: 'primary'
-    }
-  ]
-}
-
-export const SAMPLE_CASHFLOW_CHART: ChartDefinition = {
-  title: 'Nakit akışı',
-  categories: MONTHS,
-  series: [
-    {
-      label: 'Giriş',
-      values: [14_000_000, 17_200_000, 15_100_000, 19_600_000, 22_000_000, 24_300_000],
-      tone: 'positive'
-    },
-    {
-      label: 'Çıkış',
-      values: [11_500_000, 13_900_000, 14_200_000, 15_800_000, 16_400_000, 18_100_000],
-      tone: 'negative'
-    }
-  ]
-}
-
-/** Çubuk yüksekliği yüzdesi (0–100). En büyük değer %100 olur, sıfır ve negatifler 0 kalır. */
-export function barPercent(value: number, max: number): number {
-  if (max <= 0 || value <= 0) return 0
-  return Math.min(100, Math.round((value * 100) / max))
-}
-
-/** Grafikteki tüm serilerin en büyük değeri. */
-export function chartMax(chart: ChartDefinition): number {
-  return Math.max(0, ...chart.series.flatMap((s) => s.values))
-}
-
-/** Ekran okuyucular için grafiğin metin özeti. */
-export function chartSummary(chart: ChartDefinition): string {
-  return chart.series
-    .map(
-      (s) =>
-        `${s.label}: ` +
-        chart.categories.map((c, i) => `${c} ${formatTL(s.values[i] ?? 0)}`).join(', ')
-    )
-    .join('. ')
-}
 
 export const SUMMARY_ERROR_MESSAGE = 'Özet göstergeler yüklenemedi'
 export const ACTIVITIES_ERROR_MESSAGE = 'Son işlemler yüklenemedi'
+export const CHARTS_ERROR_MESSAGE = 'Grafikler yüklenemedi'
 
 export type LoadState<T> =
   { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: T }
@@ -82,6 +21,7 @@ export type LoadState<T> =
 interface DashboardApi {
   getSummary: () => Promise<IpcResult<DashboardSummary>>
   getRecentActivities: () => Promise<IpcResult<{ items: RecentActivity[] }>>
+  getCharts: () => Promise<IpcResult<DashboardCharts>>
 }
 
 /** IPC yanıtını ekran durumuna çevirir; özel durum veya başarısız yanıt hata durumudur. */
@@ -101,6 +41,10 @@ async function toState<T>(
 
 export function loadSummary(api: DashboardApi): Promise<LoadState<DashboardSummary>> {
   return toState(() => api.getSummary(), SUMMARY_ERROR_MESSAGE)
+}
+
+export function loadCharts(api: DashboardApi): Promise<LoadState<DashboardCharts>> {
+  return toState(() => api.getCharts(), CHARTS_ERROR_MESSAGE)
 }
 
 export function loadRecentActivities(api: DashboardApi): Promise<LoadState<RecentActivity[]>> {

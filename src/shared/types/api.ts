@@ -124,6 +124,7 @@ export interface Api {
   readonly dashboard: {
     readonly getSummary: Call<'dashboard:get-summary'>
     readonly getRecentActivities: Call<'dashboard:get-recent-activities'>
+    readonly getCharts: Call<'dashboard:get-charts'>
   }
   readonly stockMovement: {
     readonly list: Call<'stock-movement:list'>

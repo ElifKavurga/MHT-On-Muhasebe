@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppErrorCode } from '@shared/constants/error-codes'
+import type { MonthlyTotals } from '@shared/schemas/dashboard'
 import { SessionStore } from '../auth/session-store'
 import { runMigrations } from '../db/migration-runner'
 import { loadMigrations } from '../db/migrations-loader'
@@ -407,5 +408,115 @@ describe('KPI: dönem isteği doğrulaması', () => {
   it('geçersiz tarihi reddeder', async () => {
     const result = await call({ startDate: '2026-02-30', endDate: '2026-03-01' })
     expect(result).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' })
+  })
+})
+
+describe('getCharts', () => {
+  const monthOf = (key: string): MonthlyTotals | undefined =>
+    service.getCharts().months.find((m) => m.month === key)
+
+  it('bu ay dahil son 12 ay, en eskiden; hareketsiz aylar sıfır', () => {
+    const c = service.getCharts()
+    expect(c.startDate).toBe('2025-03-01')
+    expect(c.endDate).toBe('2026-02-28')
+    expect(c.months).toHaveLength(12)
+    expect(c.months[0]?.month).toBe('2025-03')
+    expect(c.months[11]?.month).toBe('2026-02')
+    expect(c.months.every((m) => m.sales === 0 && m.cashIn === 0 && m.cashOut === 0)).toBe(true)
+  })
+
+  it('aylık satış: onaylı satış KDV hariç, ay sınırlarına göre; alış, taslak, iptal ve pencere dışı hariç', () => {
+    invoice('SALES', CUSTOMER, '2026-01-31', 10_000)
+    invoice('SALES', CUSTOMER, '2026-02-01', 5_000)
+    invoice('PURCHASE', SUPPLIER, '2026-02-02', 50_000)
+    invoice('SALES', CUSTOMER, '2026-02-03', 7_000)
+    invoices.cancel({ id: 4 })
+    invoice('SALES', CUSTOMER, '2025-02-28', 9_000) // 12 aylık pencerenin dışında
+    invoices.createDraft({
+      type: 'SALES',
+      accountPartyId: CUSTOMER,
+      issueDate: '2026-02-05',
+      items: [{ productId: 1, quantity: 1, unitPrice: 40_000, vatRate: 20 }]
+    })
+    expect(monthOf('2026-01')?.sales).toBe(10_000)
+    expect(monthOf('2026-02')?.sales).toBe(5_000)
+    expect(service.getCharts().months.reduce((sum, m) => sum + m.sales, 0)).toBe(15_000)
+  })
+
+  it('aylık satış toplamı bu ayın ciro kartıyla aynıdır', () => {
+    invoice('SALES', CUSTOMER, '2026-02-10', 3_000)
+    invoice('SALES', CUSTOMER, '2026-02-20', 4_000)
+    expect(monthOf('2026-02')?.sales).toBe(service.getSummaryStats().period.netSales)
+  })
+
+  it('nakit akışı: giriş ve çıkış; virman ve açılış bakiyesi sayılmaz', () => {
+    cash.createCollection({
+      accountPartyId: CUSTOMER,
+      cashAccountId: 1,
+      amount: 4_000,
+      date: '2026-02-03'
+    })
+    cash.createPayment({
+      accountPartyId: SUPPLIER,
+      cashAccountId: 2,
+      amount: 1_500,
+      date: '2026-02-04'
+    })
+    cash.transferBetweenAccounts({
+      fromAccountId: 1,
+      toAccountId: 2,
+      amount: 2_000,
+      date: '2026-02-05'
+    })
+    cash.createCollection({
+      accountPartyId: CUSTOMER,
+      cashAccountId: 1,
+      amount: 700,
+      date: '2026-01-31'
+    })
+    expect(monthOf('2026-02')).toMatchObject({ cashIn: 4_000, cashOut: 1_500 })
+    expect(monthOf('2026-01')).toMatchObject({ cashIn: 700, cashOut: 0 })
+  })
+
+  it('fatura durumu: kalan tutara göre ödendi/kısmi/ödenmedi; taslak ve iptal ayrı; alış sayılmaz', () => {
+    invoice('SALES', CUSTOMER, '2026-01-05', 10_000) // 12.000, tamamen ödenir
+    invoice('SALES', CUSTOMER, '2026-01-10', 10_000) // 12.000, 3.000 ödenir -> kısmi
+    invoice('SALES', CUSTOMER, '2026-02-01', 5_000) // 6.000, ödenmedi
+    invoice('SALES', CUSTOMER, '2026-02-02', 1_000) // iptal
+    invoices.cancel({ id: 4 })
+    invoices.createDraft({
+      type: 'SALES',
+      accountPartyId: CUSTOMER,
+      issueDate: '2026-02-05',
+      items: [{ productId: 1, quantity: 1, unitPrice: 2_000, vatRate: 20 }]
+    })
+    invoice('PURCHASE', SUPPLIER, '2026-02-06', 50_000)
+    // Faturaya bağlı olmayan tahsilat en eski faturadan başlayarak kapatır.
+    cash.createCollection({ accountPartyId: CUSTOMER, cashAccountId: 1, amount: 15_000 })
+    expect(service.getCharts().invoiceStatus).toEqual([
+      { status: 'PAID', count: 1, amount: 12_000 },
+      { status: 'PARTIAL', count: 1, amount: 12_000 },
+      { status: 'UNPAID', count: 1, amount: 6_000 },
+      { status: 'DRAFT', count: 1, amount: 2_400 },
+      { status: 'CANCELLED', count: 1, amount: 1_200 }
+    ])
+  })
+
+  it('veri yokken tüm durumlar sıfır adetle döner', () => {
+    expect(service.getCharts().invoiceStatus.map((s) => [s.status, s.count])).toEqual([
+      ['PAID', 0],
+      ['PARTIAL', 0],
+      ['UNPAID', 0],
+      ['DRAFT', 0],
+      ['CANCELLED', 0]
+    ])
+  })
+
+  it('oturum yoksa reddeder; kanal yanıtı sözleşmeye uyar ve yük kabul etmez', async () => {
+    const run = createIpcHandler('dashboard:get-charts', () => service.getCharts())
+    expect(await run(undefined)).toMatchObject({ ok: true, data: { startDate: '2025-03-01' } })
+    expect(await run({ x: 1 })).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' })
+    session.end()
+    expect(() => service.getCharts()).toThrow(AppError)
   })
 })

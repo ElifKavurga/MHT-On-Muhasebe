@@ -109,6 +109,7 @@ import {
 } from '../schemas/cash-movement'
 import { profitLossReportSchema, profitLossRequestSchema } from '../schemas/report'
 import {
+  dashboardChartsSchema,
   dashboardSummaryRequestSchema,
   dashboardSummarySchema,
   recentActivitiesSchema
@@ -326,6 +327,7 @@ export const ipcContract = {
     response: dashboardSummarySchema
   },
   'dashboard:get-recent-activities': { request: z.undefined(), response: recentActivitiesSchema },
+  'dashboard:get-charts': { request: z.undefined(), response: dashboardChartsSchema },
   /** Elle (MANUAL) yerel yedek; değişiklik olmasa da alınır. */
   'backup:create-now': { request: z.undefined(), response: backupLogRecordSchema },
   'backup:list': { request: backupListRequestSchema, response: backupListResponseSchema },

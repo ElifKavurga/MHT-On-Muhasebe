@@ -8,22 +8,21 @@ import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
 import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
-import type { DashboardSummary, RecentActivity } from '@shared/schemas/dashboard'
+import type { DashboardCharts, DashboardSummary, RecentActivity } from '@shared/schemas/dashboard'
 import { formatTL } from '@shared/utils/currency'
 import { formatDate } from '@shared/utils/date'
 import type { PageProps } from './registry'
-import { FlatBarChart } from './dashboard/FlatBarChart'
+import { DashboardChartCards } from './dashboard/DashboardChartCards'
 import { KpiCards } from './dashboard/KpiCards'
 import './dashboard/dashboard.css'
 import {
   ACTIVITY_LABELS,
   ACTIVITY_TAG_COLOR,
   type LoadState,
-  SAMPLE_CASHFLOW_CHART,
-  SAMPLE_SALES_CHART,
   SAMPLE_UPCOMING_DUES,
   dueLabel,
   dueTone,
+  loadCharts,
   loadRecentActivities,
   loadSummary
 } from './dashboard/dashboard-model'
@@ -59,12 +58,16 @@ const ACTIVITY_COLUMNS: ColumnsType<RecentActivity> = [
 
 const LOADING: { status: 'loading' } = { status: 'loading' }
 
-/** Özet (ana sayfa): KPI kartları ve son işlemler gerçek veridir; grafikler ve vadeler örnektir (S6-A1.3/1.4). */
+/** Özet (ana sayfa): KPI kartları, grafikler ve son işlemler gerçek veridir; vadeler örnektir (S6-A1.4). */
 export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
   const [reloadKey, setReloadKey] = useState(0)
   const [summaryLoaded, setSummaryLoaded] = useState<{
     key: number
     state: LoadState<DashboardSummary>
+  } | null>(null)
+  const [chartsLoaded, setChartsLoaded] = useState<{
+    key: number
+    state: LoadState<DashboardCharts>
   } | null>(null)
   const [activitiesLoaded, setActivitiesLoaded] = useState<{
     key: number
@@ -74,6 +77,8 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
   // Yükleniyor durumu türetilir: yanıtın anahtarı güncel istekle uyuşmuyorsa veri henüz gelmemiştir.
   const summary: LoadState<DashboardSummary> =
     summaryLoaded?.key === reloadKey ? summaryLoaded.state : LOADING
+  const charts: LoadState<DashboardCharts> =
+    chartsLoaded?.key === reloadKey ? chartsLoaded.state : LOADING
   const activities: LoadState<RecentActivity[]> =
     activitiesLoaded?.key === reloadKey ? activitiesLoaded.state : LOADING
 
@@ -81,6 +86,9 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
     let cancelled = false
     void loadSummary(window.api.dashboard).then((state) => {
       if (!cancelled) setSummaryLoaded({ key: reloadKey, state })
+    })
+    void loadCharts(window.api.dashboard).then((state) => {
+      if (!cancelled) setChartsLoaded({ key: reloadKey, state })
     })
     void loadRecentActivities(window.api.dashboard).then((state) => {
       if (!cancelled) setActivitiesLoaded({ key: reloadKey, state })
@@ -123,12 +131,7 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
         </section>
 
         <section aria-label="Grafikler" className="mht-dash-row">
-          <AppPanelCard title="Aylık satış" extra={<Tag>Örnek veri</Tag>}>
-            <FlatBarChart chart={SAMPLE_SALES_CHART} />
-          </AppPanelCard>
-          <AppPanelCard title="Nakit akışı" extra={<Tag>Örnek veri</Tag>}>
-            <FlatBarChart chart={SAMPLE_CASHFLOW_CHART} />
-          </AppPanelCard>
+          <DashboardChartCards charts={charts} onRetry={reload} />
         </section>
 
         <section aria-label="Listeler" className="mht-dash-row">

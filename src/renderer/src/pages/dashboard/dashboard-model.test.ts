@@ -4,46 +4,15 @@ import {
   ACTIVITIES_ERROR_MESSAGE,
   ACTIVITY_LABELS,
   ACTIVITY_TAG_COLOR,
+  CHARTS_ERROR_MESSAGE,
   SUMMARY_ERROR_MESSAGE,
+  loadCharts,
   loadRecentActivities,
   loadSummary,
-  SAMPLE_CASHFLOW_CHART,
-  SAMPLE_SALES_CHART,
   SAMPLE_UPCOMING_DUES,
-  barPercent,
-  chartMax,
-  chartSummary,
   dueLabel,
   dueTone
 } from './dashboard-model'
-
-describe('grafik hesapları', () => {
-  it('en büyük değer %100, diğerleri orantılı olur', () => {
-    expect(barPercent(200, 200)).toBe(100)
-    expect(barPercent(50, 200)).toBe(25)
-    expect(barPercent(1, 3)).toBe(33)
-  })
-
-  it('sıfır, negatif veya geçersiz tavan 0 döner', () => {
-    expect(barPercent(0, 100)).toBe(0)
-    expect(barPercent(-5, 100)).toBe(0)
-    expect(barPercent(10, 0)).toBe(0)
-  })
-
-  it('seriler kategori sayısıyla uyumludur', () => {
-    for (const chart of [SAMPLE_SALES_CHART, SAMPLE_CASHFLOW_CHART])
-      for (const s of chart.series) expect(s.values).toHaveLength(chart.categories.length)
-  })
-
-  it('tavan tüm serilerden hesaplanır', () => {
-    expect(chartMax(SAMPLE_CASHFLOW_CHART)).toBe(24_300_000)
-    expect(chartMax({ title: 'x', categories: [], series: [] })).toBe(0)
-  })
-
-  it('metin özeti kategorileri ve tutarları içerir', () => {
-    expect(chartSummary(SAMPLE_SALES_CHART)).toContain('Oca 210.000,00 ₺')
-  })
-})
 
 describe('yaklaşan vadeler', () => {
   it('durum gün farkına göre belirlenir', () => {
@@ -88,7 +57,8 @@ describe('özet yükleyicileri', () => {
   it('başarılı yanıtta hazır durum döner', async () => {
     const api = {
       getSummary: () => Promise.resolve({ ok: true as const, data: summary }),
-      getRecentActivities: () => Promise.resolve({ ok: true as const, data: { items: [] } })
+      getRecentActivities: () => Promise.resolve({ ok: true as const, data: { items: [] } }),
+      getCharts: () => Promise.reject(new Error('kullanılmıyor'))
     }
     expect(await loadSummary(api)).toEqual({ status: 'ready', data: summary })
     expect(await loadRecentActivities(api)).toEqual({ status: 'ready', data: [] })
@@ -102,22 +72,26 @@ describe('özet yükleyicileri', () => {
     }
     const api = {
       getSummary: () => Promise.resolve(failure),
-      getRecentActivities: () => Promise.resolve(failure)
+      getRecentActivities: () => Promise.resolve(failure),
+      getCharts: () => Promise.resolve(failure)
     }
     expect(await loadSummary(api)).toEqual({ status: 'error', message: failure.message })
     expect(await loadRecentActivities(api)).toEqual({ status: 'error', message: failure.message })
+    expect(await loadCharts(api)).toEqual({ status: 'error', message: failure.message })
   })
 
   it('özel durumda sabit hata mesajı döner', async () => {
     const api = {
       getSummary: () => Promise.reject(new Error('x')),
-      getRecentActivities: () => Promise.reject(new Error('x'))
+      getRecentActivities: () => Promise.reject(new Error('x')),
+      getCharts: () => Promise.reject(new Error('x'))
     }
     expect(await loadSummary(api)).toEqual({ status: 'error', message: SUMMARY_ERROR_MESSAGE })
     expect(await loadRecentActivities(api)).toEqual({
       status: 'error',
       message: ACTIVITIES_ERROR_MESSAGE
     })
+    expect(await loadCharts(api)).toEqual({ status: 'error', message: CHARTS_ERROR_MESSAGE })
   })
 })
 

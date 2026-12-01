@@ -67,9 +67,29 @@
   font-size: 12px;
 }
 
+/* Eksen etiketleri solda; çubuk alanı kalan genişliği alır. */
+.mht-chart-frame {
+  display: flex;
+  gap: 8px;
+}
+
+.mht-chart-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 162px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  color: #5b6677;
+}
+
 .mht-chart {
   display: flex;
-  gap: 12px;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
   height: 180px;
 }
 
@@ -92,7 +112,6 @@
 .mht-chart-bar {
   flex: 1;
   max-width: 28px;
-  min-height: 2px;
   border-radius: 3px 3px 0 0;
 }
 
@@ -100,21 +119,15 @@
   background: #1550f0;
 }
 
-.mht-chart-bar-positive {
-  background: #2f8f5b;
+.mht-chart-bar-navy {
+  background: #111d2e;
 }
 
-.mht-chart-bar-negative {
-  background: #c8473d;
-}
-
-/* Ay etiketi sütundan genişse komşusuna binmez, kısalır. */
+/* Ay etiketi üç harftir; sütundan biraz genişse kesilmez, ortalanmış hâliyle taşar. */
 .mht-chart-label {
-  margin-top: 4px;
-  overflow: hidden;
-  font-size: 12px;
+  margin: 4px -4px 0;
+  font-size: 11px;
   text-align: center;
-  text-overflow: ellipsis;
   white-space: nowrap;
   color: #5b6677;
 }
@@ -214,4 +227,31 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Fatura durumu: etiket, adet payı çubuğu ve adet/tutar metni. */
+.mht-status-chart {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mht-status-chart li {
+  display: grid;
+  grid-template-columns: 120px minmax(40px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.mht-status-chart .mht-kpi-bar {
+  margin: 0;
+}
+
+.mht-status-chart-text {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #5b6677;
 }

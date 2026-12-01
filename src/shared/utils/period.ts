@@ -74,3 +74,22 @@ export function previousPeriod({ startDate, endDate }: DateRange): DateRange {
   const prevStart = new Date(prevEnd.getTime() - (days - 1) * DAY_MS)
   return { startDate: fromUtc(prevStart), endDate: fromUtc(prevEnd) }
 }
+
+/**
+ * Bugünün ayı dahil son `count` takvim ayı, en eskiden: ("2026-12-15", 3) -> 2026-10 … 2026-12.
+ * Aralık ilk ayın ilk gününden bu ayın son gününe kadardır.
+ */
+export function lastMonths(day: string, count: number): { months: string[] } & DateRange {
+  const d = toUtc(day)
+  const year = d.getUTCFullYear()
+  const month = d.getUTCMonth()
+  const months: string[] = []
+  for (let i = count - 1; i >= 0; i--) {
+    months.push(fromUtc(new Date(Date.UTC(year, month - i, 1))).slice(0, 7))
+  }
+  return {
+    months,
+    startDate: fromUtc(new Date(Date.UTC(year, month - count + 1, 1))),
+    endDate: monthRange(day).endDate
+  }
+}
