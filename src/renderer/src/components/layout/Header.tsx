@@ -1,5 +1,6 @@
-import { BellOutlined, LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
-import { Button, Tooltip, Typography } from 'antd'
+import { LogoutOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons'
+import { Button, Typography } from 'antd'
+import { NotificationCenter } from '@renderer/components/notifications/NotificationCenter'
 import { SHORTCUTS } from '@renderer/shortcuts'
 import { BackupIndicator } from './BackupIndicator'
 
@@ -10,7 +11,7 @@ interface HeaderProps {
   onOpenBackups: () => void
 }
 
-/** Üst çubuk: arama ve bildirimler ilgili sprintlerde işlev kazanır; yedek durumu S5-A6.2. */
+/** Üst çubuk: arama ilgili sprintte işlev kazanır; yedek durumu S5-A6.2, bildirim merkezi S6-A4.4. */
 export function Header({ userName, onLogout, onOpenBackups }: HeaderProps): React.JSX.Element {
   return (
     <header className="mht-header">
@@ -21,9 +22,7 @@ export function Header({ userName, onLogout, onOpenBackups }: HeaderProps): Reac
       </button>
       <div className="mht-header-actions">
         <BackupIndicator onOpen={onOpenBackups} />
-        <Tooltip title="Bildirim yok">
-          <Button type="text" aria-label="Bildirimler" icon={<BellOutlined />} />
-        </Tooltip>
+        <NotificationCenter />
         <div className="mht-user">
           <UserOutlined />
           <Typography.Text>{userName}</Typography.Text>

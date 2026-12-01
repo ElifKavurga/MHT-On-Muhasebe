@@ -291,4 +291,24 @@ test('vize demo senaryosu', async () => {
     await expect(page.getByRole('dialog')).toContainText('Stok hareketleri: Kablosuz Fare')
     await page.keyboard.press('Escape')
   })
+
+  await test.step('bildirim merkezi: gerekçeli uyarı, kayda gitme, okundu', async () => {
+    // Vadesiz satış faturası (kalan 2.900,00) ve alış faturası bugün vadeli: iki "yaklaşan" bildirim.
+    const bell = page.getByRole('button', { name: /^Bildirimler: \d+ okunmamış/ })
+    await expect(bell).toBeVisible()
+    await bell.click()
+    const drawer = page.getByRole('dialog', { name: 'Bildirimler' })
+    const sale = drawer.locator('li', { hasText: 'Yaklaşan tahsilat' })
+    await expect(sale).toContainText('vadesi bugün')
+    await expect(sale).toContainText('Kalan alacak 2.900,00 ₺')
+    await expect(sale).toContainText('Vade tarihi yazılmamış')
+    await sale.getByRole('button', { name: 'Faturayı aç' }).click()
+    await expect(page.getByRole('dialog').last()).toContainText('SAT-')
+    await page.keyboard.press('Escape')
+    // Açılan bildirim okundu sayıldı; kalanı topluca okundu say.
+    await drawer.getByRole('button', { name: 'Tümünü okundu say' }).click()
+    await expect(drawer.getByText('Okunmamış bildirim yok')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Bildirimler: okunmamış yok' })).toBeVisible()
+  })
 })

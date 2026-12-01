@@ -1,0 +1,59 @@
+/* Bildirim paneli: yoğun liste, süs yok; okunmamış soldaki ince mavi çizgi ve kalın başlıkla ayrılır. */
+.mht-notification-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mht-notification-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mht-notification {
+  padding: 10px 10px 8px 12px;
+  border-bottom: 1px solid var(--mht-border);
+  border-left: 3px solid transparent;
+}
+
+.mht-notification-unread {
+  border-left-color: #1550f0;
+  background: rgb(21 80 240 / 0.04);
+}
+
+.mht-notification-resolved {
+  opacity: 0.7;
+}
+
+.mht-notification-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.mht-notification-title {
+  overflow-wrap: anywhere;
+}
+
+.mht-notification-reason {
+  margin: 4px 0 4px !important;
+  font-size: 13px;
+  color: #3d4757;
+}
+
+.mht-notification-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  font-size: 12px;
+}
+
+.mht-notification-note {
+  display: block;
+  font-size: 12px;
+}
