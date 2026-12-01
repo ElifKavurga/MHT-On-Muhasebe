@@ -10,6 +10,8 @@ import { SessionStore } from '../auth/session-store'
 import { runMigrations } from '../db/migration-runner'
 import { loadMigrations } from '../db/migrations-loader'
 import { createIpcHandler } from '../ipc/handler'
+import { AccountPartyService } from '../services/account-party-service'
+import { InvoiceService } from '../services/invoice-service'
 import {
   type ChoosePdfPath,
   PDF_RENDER_FAILED_MESSAGE,
@@ -54,6 +56,8 @@ function service(): PrintService {
   return new PrintService(db, session, {
     renderer: { toPdf, openPreview },
     company: { get: () => company },
+    invoices: new InvoiceService(db, session),
+    accountParties: new AccountPartyService(db, session),
     choosePdfPath: choose,
     now: () => new Date(2026, 11, 1, 10, 0)
   })
@@ -173,6 +177,8 @@ describe('IPC doğrulaması', () => {
     [undefined],
     [{}],
     [{ document: 'invoice' }],
+    [{ document: 'invoice', id: 0 }],
+    [{ document: 'invoice', id: '1' }],
     [{ document: 'test-page', html: '<script>x</script>' }]
   ])('geçersiz istek reddedilir: %j', async (payload) => {
     const run = createIpcHandler('print:save-pdf', (r) => service().savePdf(r))

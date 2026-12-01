@@ -196,6 +196,8 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   const printing = new PrintService(db, session, {
     renderer: deps.printRenderer,
     company: { get: () => company.get() },
+    invoices: { getById: (request) => invoices.getById(request) },
+    accountParties: { getById: (request) => accountParties.getById(request) },
     choosePdfPath: deps.choosePdfPath,
     log: getLogger('print')
   })

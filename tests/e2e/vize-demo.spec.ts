@@ -178,6 +178,50 @@ test('vize demo senaryosu', async () => {
     await expect(page.getByRole('row', { name: /Ahmet Yılmaz/ })).toContainText('Satış')
   })
 
+  await test.step('fatura çıktısı: A4 önizleme ve PDF (S7-A1.2)', async () => {
+    // Listeden "Yazdır": önizleme ayrı, betiksiz pencerede açılır.
+    const opened = app.waitForEvent('window')
+    await page
+      .getByRole('row', { name: /Ahmet Yılmaz/ })
+      .getByRole('button', { name: 'Yazdır' })
+      .click()
+    const preview = await opened
+    await preview.waitForLoadState('domcontentloaded')
+    await expect(preview.getByText('Satış faturası')).toBeVisible()
+    await expect(preview.getByText('Ahmet Yılmaz - Teknoloji A.Ş.')).toBeVisible()
+    await expect(preview.getByText('SAT-2026-0001')).toBeVisible()
+    // 5 x 650,00 + %20 KDV: matrah 3.250,00, KDV 650,00, genel toplam 3.900,00.
+    await expect(preview.getByRole('table', { name: 'KDV dökümü' })).toContainText('3.250,00 ₺')
+    await expect(preview.getByRole('table', { name: 'Toplamlar' })).toContainText('3.900,00 ₺')
+    await expect(preview.locator('.status-band')).toHaveCount(0)
+    await preview.screenshot({ path: join('test-results', 'invoice-preview.png') })
+    const closed = preview.waitForEvent('close')
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((w) => w.getTitle().endsWith('önizleme'))
+      win?.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' })
+    })
+    await closed
+
+    // Fatura ayrıntısından doğrudan PDF; kayıt penceresi taklit edilir.
+    const file = join(userDataDir, 'satis-faturasi.pdf')
+    await app.evaluate(({ dialog }, target) => {
+      dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath: target })
+    }, file)
+    await page
+      .getByRole('row', { name: /Ahmet Yılmaz/ })
+      .getByRole('button', { name: 'Detay' })
+      .click()
+    await page.getByRole('dialog').getByRole('button', { name: 'PDF olarak kaydet' }).click()
+    await expect(page.getByText('PDF kaydedildi: satis-faturasi.pdf')).toBeVisible()
+    const pdf = readFileSync(file)
+    expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-')
+    expect(pdf.toString('latin1')).toMatch(
+      /\/MediaBox\s*\[\s*0 0 59[45](\.\d+)? 84[12](\.\d+)?\s*\]/
+    )
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+  })
+
   await test.step('stok kontrolü: 20 giriş - 5 çıkış = 15', async () => {
     await goTo('Ürün/stok')
     // Sütunlar: kod, barkod, ad, birim, KDV, alış, satış, stok.

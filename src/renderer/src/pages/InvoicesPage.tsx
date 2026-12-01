@@ -18,6 +18,7 @@ import { InvoiceDetailModal } from '@renderer/components/invoices/InvoiceDetailM
 import { InvoiceFormModal } from '@renderer/components/invoices/InvoiceFormModal'
 import type { InvoiceFormTarget } from '@renderer/components/invoices/invoice-form-model'
 import { loadInvoiceDetail } from '@renderer/components/invoices/invoice-detail-model'
+import { openPreview } from '@renderer/components/print/print-actions'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
@@ -60,6 +61,7 @@ export function InvoicesPage(): React.JSX.Element {
   const [formTarget, setFormTarget] = useState<InvoiceFormTarget | null>(null)
   const [detail, setDetail] = useState<InvoiceDetail | null>(null)
   const [detailLoadingId, setDetailLoadingId] = useState<number | null>(null)
+  const [printLoadingId, setPrintLoadingId] = useState<number | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
   const [modal, modalHolder] = Modal.useModal()
 
@@ -101,6 +103,15 @@ export function InvoicesPage(): React.JSX.Element {
     setDetailLoadingId(null)
     if (outcome.ok) setDetail(outcome.invoice)
     else setActionError(outcome.message)
+  }, [])
+
+  // A4 fatura önizlemesi ayrı pencerede açılır; yazdırma ve PDF oradaki menüden yapılır.
+  const printInvoice = useCallback(async (invoice: InvoiceListItem): Promise<void> => {
+    setActionError(null)
+    setPrintLoadingId(invoice.id)
+    const result = await openPreview(window.api.print, { document: 'invoice', id: invoice.id })
+    setPrintLoadingId(null)
+    if (!result.ok) setActionError(result.message)
   }, [])
 
   const openDraft = useCallback(async (invoice: InvoiceListItem): Promise<void> => {
@@ -193,7 +204,7 @@ export function InvoicesPage(): React.JSX.Element {
     {
       title: 'İşlemler',
       key: 'actions',
-      width: 210,
+      width: 260,
       render: (_: unknown, record) => {
         const actions = rowActions(record)
         return (
@@ -220,6 +231,18 @@ export function InvoicesPage(): React.JSX.Element {
                 }}
               >
                 Düzenle
+              </Button>
+            ) : null}
+            {actions.includes('print') ? (
+              <Button
+                size="small"
+                type="link"
+                loading={printLoadingId === record.id}
+                onClick={() => {
+                  void printInvoice(record)
+                }}
+              >
+                Yazdır
               </Button>
             ) : null}
             {actions.includes('cancel') ? (

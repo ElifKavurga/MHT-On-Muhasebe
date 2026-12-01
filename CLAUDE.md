@@ -85,7 +85,7 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1–5 ve Sprint 6'da S6-A1…S6-A6 (ana sayfa, raporlar, yaşlandırma, cari/ürün özeti, uyarılar ve bildirim merkezi, nakit akışı, gün sonu kasa raporu, menüde denetim kaydı sayfası) bitti ve doğrulandı. Sprint 7: S7-A1.1 (yazdırma altyapısı, `src/main/print/`) bitti. Sıradaki: **S7-A1.2** A4 fatura şablonu.
+Sprint 1–5 ve Sprint 6'da S6-A1…S6-A6 (ana sayfa, raporlar, yaşlandırma, cari/ürün özeti, uyarılar ve bildirim merkezi, nakit akışı, gün sonu kasa raporu, menüde denetim kaydı sayfası) bitti ve doğrulandı. Sprint 7: S7-A1.1–1.2 (yazdırma altyapısı `src/main/print/`, A4 fatura) bitti. Sıradaki: **S7-A1.3** cari ekstre ve rapor şablonları.
 
 Bilinmesi gerekenler:
 - Ayrıntılı geçmiş: `docs/DURUM_GECMISI.md`; her alt adımın notu alt adım dosyasında.

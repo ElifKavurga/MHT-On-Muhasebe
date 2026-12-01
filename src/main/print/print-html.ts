@@ -58,6 +58,23 @@ th { font-weight: 600; background: #eef2f8; }
   border-bottom: 0.5mm solid #1550f0; padding-bottom: 3mm; margin-bottom: 5mm; }
 .doc-header img { max-height: 18mm; max-width: 50mm; }
 .doc-footer { margin-top: 8mm; font-size: 8pt; color: #4a5568; }
+.status-band { border: 0.5mm solid currentColor; padding: 2mm 3mm; margin-bottom: 4mm;
+  font-weight: 700; }
+.status-band.cancelled { color: #b42318; }
+.status-band.draft { color: #9a5b00; }
+.watermark { position: fixed; top: 45%; left: 0; right: 0; text-align: center; font-size: 80pt;
+  font-weight: 800; letter-spacing: 4mm; transform: rotate(-30deg); opacity: 0.12; z-index: 0;
+  pointer-events: none; }
+.watermark.cancelled { color: #b42318; }
+.watermark.draft { color: #9a5b00; }
+.parties { display: flex; justify-content: space-between; gap: 8mm; margin-bottom: 5mm; }
+.parties > div { flex: 1; }
+.meta td { border: none; padding: 0.5mm 0 0.5mm 3mm; }
+.meta td:first-child { color: #4a5568; padding-left: 0; }
+.totals { width: 85mm; margin: 4mm 0 0 auto; }
+.totals th, .totals td { background: none; }
+.totals .grand th, .totals .grand td { font-size: 12pt; border-top: 0.4mm solid #111d2e; }
+.label { font-size: 8pt; font-weight: 600; color: #4a5568; margin-bottom: 1mm; }
 @media screen {
   html { background: #d9dee6; }
   .sheet { width: 210mm; min-height: 297mm; margin: 8mm auto; padding: 15mm 14mm;

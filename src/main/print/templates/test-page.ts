@@ -1,7 +1,8 @@
 import type { CompanyInfo } from '@shared/schemas/company'
 import { formatTL } from '@shared/utils/currency'
 import { formatDateTime } from '@shared/utils/date'
-import { escapeHtml, type PrintDocument, safeImageSrc } from '../print-html'
+import { escapeHtml, type PrintDocument } from '../print-html'
+import { renderCompanyHeader } from './company-header'
 
 export const TEST_PAGE_TITLE = 'Deneme sayfası'
 
@@ -21,10 +22,6 @@ const SAMPLE_ROWS: readonly { name: string; quantity: number; unitPrice: number 
  * çıktısının A4'e sığdığını ve okunaklı olduğunu denemek içindir; kayıtlı veri değiştirmez.
  */
 export function renderTestPage(company: CompanyInfo, now: Date): PrintDocument {
-  const logo = safeImageSrc(company.logo)
-  const contact = [company.address, company.phone, company.email].filter((v) => v !== '')
-  const tax = [company.taxOffice, company.taxNo].filter((v) => v !== '').join(' / ')
-
   const rows = SAMPLE_ROWS.map((row) => {
     const total = row.quantity * row.unitPrice
     return `<tr><td>${escapeHtml(row.name)}</td><td class="num">${String(row.quantity)}</td><td class="num">${formatTL(row.unitPrice)}</td><td class="num">${formatTL(total)}</td></tr>`
@@ -32,14 +29,7 @@ export function renderTestPage(company: CompanyInfo, now: Date): PrintDocument {
   const grandTotal = SAMPLE_ROWS.reduce((sum, row) => sum + row.quantity * row.unitPrice, 0)
 
   const bodyHtml = `
-<header class="doc-header">
-  <div>
-    <h1>${escapeHtml(company.title || 'Firma unvanı girilmemiş')}</h1>
-    ${contact.map((line) => `<p class="muted">${escapeHtml(line)}</p>`).join('\n    ')}
-    ${tax ? `<p class="muted">Vergi dairesi / no: ${escapeHtml(tax)}</p>` : ''}
-  </div>
-  ${logo ? `<img src="${logo}" alt="Firma logosu">` : ''}
-</header>
+${renderCompanyHeader(company)}
 <h2>${TEST_PAGE_TITLE}</h2>
 <p>Bu sayfa yazıcı ve PDF ayarlarını denemek içindir; kayıtlı veriyi değiştirmez.</p>
 <p>Türkçe karakterler: ç Ç ğ Ğ ı İ ö Ö ş Ş ü Ü</p>

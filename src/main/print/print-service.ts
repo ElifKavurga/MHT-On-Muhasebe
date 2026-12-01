@@ -11,15 +11,9 @@ import { AppError } from '../errors/app-error'
 import { type Logger, noopLogger } from '../logging/file-logger'
 import { AuditRecorder } from '../services/audit-recorder'
 import { defaultPdfName, type PrintDocument, renderPrintHtml } from './print-html'
+import type { InvoiceDetail } from '@shared/schemas/invoice'
+import { type InvoiceParty, renderInvoice } from './templates/invoice'
 import { renderTestPage } from './templates/test-page'
-
-/** Belge türü -> şablon. Yeni belge türü eklenince derleyici buraya giriş ister. */
-const TEMPLATES: Record<
-  PrintDocumentRequest['document'],
-  (company: CompanyInfo, now: Date) => PrintDocument
-> = {
-  'test-page': renderTestPage
-}
 
 /** PDF kayıt penceresi (main süreçte): önerilen adla açılır; vazgeçilirse null. */
 export type ChoosePdfPath = (defaultName: string) => Promise<string | null>
@@ -48,13 +42,17 @@ export interface PrintServiceDeps {
   renderer: PrintRenderer
   /** Kayıtlı firma bilgisi (belge başlığı için). */
   company: { get: () => CompanyInfo }
+  /** Fatura ayrıntısı (kalemlerle); bulunamazsa NOT_FOUND fırlatır. */
+  invoices: { getById: (request: { id: number }) => InvoiceDetail }
+  /** Faturanın carisi (adres, vergi bilgisi için). */
+  accountParties: { getById: (request: { id: number }) => InvoiceParty }
   choosePdfPath: ChoosePdfPath
   now?: () => Date
   log?: Logger
 }
 
 /**
- * Yazdırma ve PDF (S7-A1.1). Belge HTML'i main süreçte kayıtlı veriden üretilir; arayüz yalnızca
+ * Yazdırma ve PDF (S7-A1.1; fatura S7-A1.2). Belge HTML'i main süreçte kayıtlı veriden üretilir; arayüz yalnızca
  * belge türünü gönderir. PDF kullanıcının kayıt penceresinde seçtiği yere yazılır ve denetim kaydına
  * belge adı yazılır (dosya yolu ve belge içeriği yazılmaz). Yazıcıya gönderme kaydedilmez.
  */
@@ -120,6 +118,15 @@ export class PrintService {
   }
 
   private build(request: PrintDocumentRequest): PrintDocument {
-    return TEMPLATES[request.document](this.deps.company.get(), this.now())
+    const company = this.deps.company.get()
+    switch (request.document) {
+      case 'test-page':
+        return renderTestPage(company, this.now())
+      case 'invoice': {
+        const invoice = this.deps.invoices.getById({ id: request.id })
+        const party = this.deps.accountParties.getById({ id: invoice.accountPartyId })
+        return renderInvoice(company, invoice, party, this.now())
+      }
+    }
   }
 }

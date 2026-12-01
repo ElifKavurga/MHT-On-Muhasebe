@@ -138,20 +138,21 @@ export async function loadInvoices(api: ListApi, filters: InvoiceListFilters): P
   }
 }
 
-export type InvoiceRowAction = 'detail' | 'edit' | 'cancel'
+export type InvoiceRowAction = 'detail' | 'edit' | 'print' | 'cancel'
 
 /**
  * Satırda görünen eylemler: taslak düzenlenir veya iptal edilir; onaylı fatura görüntülenir veya
- * iptal edilir; iptal edilmiş fatura yalnızca görüntülenir.
+ * iptal edilir; iptal edilmiş fatura yalnızca görüntülenir. Her durumda yazdırılır (taslak ve iptal
+ * çıktıda işaretlidir).
  */
 export function rowActions(invoice: Pick<InvoiceListItem, 'status'>): InvoiceRowAction[] {
   switch (invoice.status) {
     case 'DRAFT':
-      return ['edit', 'cancel']
+      return ['edit', 'print', 'cancel']
     case 'ISSUED':
-      return ['detail', 'cancel']
+      return ['detail', 'print', 'cancel']
     case 'CANCELLED':
-      return ['detail']
+      return ['detail', 'print']
   }
 }
 

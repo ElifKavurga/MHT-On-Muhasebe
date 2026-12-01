@@ -215,14 +215,14 @@ describe('durum rozetleri', () => {
 })
 
 describe('rowActions', () => {
-  it('taslakta düzenle ve iptal; detay yok', () => {
-    expect(rowActions(invoice({ status: 'DRAFT' }))).toEqual(['edit', 'cancel'])
+  it('taslakta düzenle, yazdır ve iptal; detay yok', () => {
+    expect(rowActions(invoice({ status: 'DRAFT' }))).toEqual(['edit', 'print', 'cancel'])
   })
-  it('onaylıda detay ve iptal', () => {
-    expect(rowActions(invoice({ status: 'ISSUED' }))).toEqual(['detail', 'cancel'])
+  it('onaylıda detay, yazdır ve iptal', () => {
+    expect(rowActions(invoice({ status: 'ISSUED' }))).toEqual(['detail', 'print', 'cancel'])
   })
-  it('iptal edilmişte yalnızca detay; iptal düğmesi yok', () => {
-    expect(rowActions(invoice({ status: 'CANCELLED' }))).toEqual(['detail'])
+  it('iptal edilmişte detay ve yazdır; iptal düğmesi yok', () => {
+    expect(rowActions(invoice({ status: 'CANCELLED' }))).toEqual(['detail', 'print'])
   })
 })
 
