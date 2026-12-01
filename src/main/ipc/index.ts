@@ -16,6 +16,7 @@ import { WarehouseService } from '../services/warehouse-service'
 import { NOTIFICATION_RULES } from '../notifications/rules'
 import { AgingService } from '../services/aging-service'
 import { CashflowService } from '../services/cashflow-service'
+import { CashDayService } from '../services/cash-day-service'
 import { NotificationService } from '../services/notification-service'
 import { ReportService } from '../services/report-service'
 import { DemoService } from '../services/demo-service'
@@ -102,6 +103,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   const reports = new ReportService(db, session)
   const aging = new AgingService(db, session)
   const cashflow = new CashflowService(db, session)
+  const cashDay = new CashDayService(db, session)
   const manualBackup = new ManualBackupService(
     db,
     session,
@@ -174,7 +176,14 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     log: getLogger('notification')
   })
   const exports = new ExportService(db, session, {
-    exporters: createListExporters({ accountParties, products, reports, aging, cashflow }),
+    exporters: createListExporters({
+      accountParties,
+      products,
+      reports,
+      aging,
+      cashflow,
+      cashDay
+    }),
     chooseSavePath: deps.chooseExportPath,
     log: getLogger('export')
   })
@@ -279,6 +288,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
   handleIpc('report:get-period', (request) => reports.getPeriodReport(request))
   handleIpc('report:get-aging', (request) => aging.getAging(request))
+  handleIpc('report:get-cash-day', (request) => cashDay.getDayEnd(request))
   handleIpc('report:get-party-summary', (request) => reports.getPartySummary(request))
   handleIpc('report:get-product-summary', (request) => reports.getProductSummary(request))
   handleIpc('cashflow:get-projection', () => cashflow.getProjection())

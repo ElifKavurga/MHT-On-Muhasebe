@@ -13,6 +13,7 @@ import { createIpcHandler } from '../ipc/handler'
 import { AccountPartyService } from '../services/account-party-service'
 import { AgingService } from '../services/aging-service'
 import { CashflowService } from '../services/cashflow-service'
+import { CashDayService } from '../services/cash-day-service'
 import { ProductService } from '../services/product-service'
 import { ReportService } from '../services/report-service'
 import {
@@ -61,7 +62,8 @@ function service(): ExportService {
       products,
       reports,
       aging: new AgingService(db, session),
-      cashflow: new CashflowService(db, session, () => new Date('2026-12-01T09:00:00Z'))
+      cashflow: new CashflowService(db, session, () => new Date('2026-12-01T09:00:00Z')),
+      cashDay: new CashDayService(db, session)
     }),
     chooseSavePath: choose,
     now: () => new Date(2026, 10, 30, 10, 0)
@@ -390,6 +392,36 @@ describe('ExportService', () => {
     expect(
       await run({ list: 'cashflow', format: 'csv', filters: { asOfDate: '2026-12-01' } })
     ).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' })
+  })
+
+  it('gün sonu kasa: hesap, toplam, tür ve hareket satırları; ekrandaki rapordan', async () => {
+    db.prepare(
+      "INSERT INTO AccountParty (name, type, code) VALUES ('Gün Müşteri', 'CUSTOMER', 'G1')"
+    ).run()
+    db.prepare("INSERT INTO CashAccount (name, type) VALUES ('Kasa', 'CASH')").run()
+    db.prepare("INSERT INTO CashAccount (name, type) VALUES ('Banka', 'BANK')").run()
+    const move = db.prepare(
+      'INSERT INTO CashMovement (cash_account_id, account_party_id, type, amount, date, transfer_ref, is_opening, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    )
+    move.run(1, null, 'IN', 10000, '2026-11-01', null, 1, null)
+    move.run(1, 1, 'IN', 2500, '2026-11-20', null, 0, 'Peşin')
+    move.run(1, null, 'OUT', 4000, '2026-11-20', 'v1', 0, null)
+    move.run(2, null, 'IN', 4000, '2026-11-20', 'v1', 0, null)
+    const filters = { date: '2026-11-20', cashAccountId: 1 }
+    chosen = join(dir, 'gun.csv')
+    const r = await service().exportList({ list: 'cash-day', format: 'csv', filters })
+    // 1 hesap + toplam + 2 tür + 2 hareket
+    expect(r).toMatchObject({ status: 'saved', rowCount: 6 })
+    const lines = readFileSync(chosen).subarray(3).toString('utf8').split('\r\n')
+    expect(lines[0]).toBe(
+      'Bölüm;Tarih;Hesap;Tür;Cari / karşı hesap;Açıklama;Gün başı;Giriş;Çıkış;Gün sonu / bakiye'
+    )
+    expect(lines[1]).toBe('Hesap;20.11.2026;Kasa;;;;100,00;25,00;40,00;85,00')
+    expect(lines[2]).toBe('Toplam;20.11.2026;;;;;100,00;25,00;40,00;85,00')
+    expect(lines[3]).toBe('Tür;20.11.2026;;Tahsilat;;;;25,00;;')
+    expect(lines[4]).toBe('Tür;20.11.2026;;Virman çıkışı;;;;;40,00;')
+    expect(lines[5]).toBe('Hareket;20.11.2026;Kasa;Tahsilat;Gün Müşteri;Peşin;;25,00;;125,00')
+    expect(lines[6]).toBe('Hareket;20.11.2026;Kasa;Virman çıkışı;Banka;;;;40,00;85,00')
   })
 
   it('önerilen dosya adı', () => {

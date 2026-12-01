@@ -1,5 +1,16 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
-import { Button, Input, Popconfirm, Select, Space, Table, Tag, Typography, message } from 'antd'
+import {
+  Button,
+  Input,
+  Popconfirm,
+  Select,
+  Space,
+  Table,
+  Tabs,
+  Tag,
+  Typography,
+  message
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
@@ -27,11 +38,20 @@ import {
   orDash,
   withFilterChange
 } from './cash-accounts/cash-accounts-list-model'
+import { CashDayTab } from './cash-accounts/CashDayTab'
 
 const SEARCH_DEBOUNCE_MS = 300
 
-/** Kasa/banka sayfası (tablo stili): arama, tür ve durum süzgeci, sunucu tarafı sayfalama. */
+type CashTab = 'accounts' | 'day'
+let rememberedTab: CashTab = 'accounts'
+
+/**
+ * Kasa/banka sayfası (tablo stili): "Hesaplar" sekmesinde arama, tür ve durum süzgeci, sunucu tarafı
+ * sayfalama; "Gün sonu raporu" sekmesinde FR-35 gün sonu kasa raporu. Seçili sekme uygulama açıkken
+ * korunur.
+ */
 export function CashAccountsPage(): React.JSX.Element {
+  const [tab, setTab] = useState<CashTab>(rememberedTab)
   const [filters, setFilters] = useState<CashAccountListFilters>(INITIAL_FILTERS)
   const [searchText, setSearchText] = useState('')
   const [loaded, setLoaded] = useState<{ key: string; state: ListState } | null>(null)
@@ -295,15 +315,32 @@ export function CashAccountsPage(): React.JSX.Element {
         <Typography.Title level={4} style={{ margin: 0 }}>
           Kasa/banka
         </Typography.Title>
-        <AppTableCard>
-          {toolbar}
-          {actionError ? (
-            <div style={{ padding: '0 12px 12px' }}>
-              <ErrorState message={actionError} />
-            </div>
-          ) : null}
-          {body}
-        </AppTableCard>
+        <Tabs
+          activeKey={tab}
+          onChange={(key) => {
+            rememberedTab = key as CashTab
+            setTab(key as CashTab)
+          }}
+          destroyOnHidden
+          items={[
+            {
+              key: 'accounts',
+              label: 'Hesaplar',
+              children: (
+                <AppTableCard>
+                  {toolbar}
+                  {actionError ? (
+                    <div style={{ padding: '0 12px 12px' }}>
+                      <ErrorState message={actionError} />
+                    </div>
+                  ) : null}
+                  {body}
+                </AppTableCard>
+              )
+            },
+            { key: 'day', label: 'Gün sonu raporu', children: <CashDayTab /> }
+          ]}
+        />
       </Space>
     </TableSurface>
   )

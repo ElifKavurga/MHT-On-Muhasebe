@@ -326,6 +326,29 @@ test('vize demo senaryosu', async () => {
     expect(csv).toContain(';Tahsilat (vade yok);')
   })
 
+  await test.step('kasa: gün sonu raporu, tür kırılımı ve dışa aktarma', async () => {
+    await goTo('Kasa/banka')
+    await page.getByRole('tab', { name: 'Gün sonu raporu' }).click()
+    // Bugün: kasa açılışı 5.000,00 ve tahsilat 1.000,00; gün başı 0, gün sonu 6.000,00 (= hesap bakiyesi).
+    const row = page.getByRole('row', { name: /Merkez TL Kasası/ }).first()
+    await expect(row).toContainText('6.000,00 ₺')
+    await expect(page.getByRole('row', { name: /^Açılış bakiyesi/ })).toContainText('5.000,00 ₺')
+    const collection = page.getByRole('row', { name: /Tahsilat.*Ahmet Yılmaz/ })
+    await expect(collection).toContainText('1.000,00 ₺')
+    await expect(collection).toContainText('6.000,00 ₺')
+
+    const file = join(userDataDir, 'gun-sonu.csv')
+    await app.evaluate(({ dialog }, target) => {
+      dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath: target })
+    }, file)
+    await page.getByRole('button', { name: /Dışa aktar/ }).click()
+    await page.getByText('CSV (.csv)').click()
+    await expect(page.getByText(/satır kaydedildi: gun-sonu\.csv/)).toBeVisible()
+    const csv = readFileSync(file).subarray(3).toString('utf8')
+    expect(csv).toContain(';Merkez TL Kasası;;;;0,00;6000,00;0,00;6000,00')
+    expect(csv).toContain(';Tahsilat;Ahmet Yılmaz - Teknoloji A.Ş.;;;1000,00;;6000,00')
+  })
+
   await test.step('bildirim merkezi: gerekçeli uyarı, kayda gitme, okundu', async () => {
     // Vadesiz satış faturası (kalan 2.900,00) ve alış faturası bugün vadeli: iki "yaklaşan" bildirim.
     const bell = page.getByRole('button', { name: /^Bildirimler: \d+ okunmamış/ })

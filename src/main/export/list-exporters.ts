@@ -9,10 +9,12 @@ import type { AccountPartyService } from '../services/account-party-service'
 import type { ProductService } from '../services/product-service'
 import type { AgingService } from '../services/aging-service'
 import type { CashflowService } from '../services/cashflow-service'
+import type { CashDayService } from '../services/cash-day-service'
 import type { ReportService } from '../services/report-service'
 import type { ExportColumn } from './export-format'
 import { AGING_COLUMNS, type AgingExportRow, agingExportRows } from './aging-rows'
 import { CASHFLOW_COLUMNS, type CashflowExportRow, cashflowExportRows } from './cashflow-rows'
+import { CASH_DAY_COLUMNS, type CashDayExportRow, cashDayExportRows } from './cash-day-rows'
 import { PARTY_SUMMARY_COLUMNS } from './party-summary-rows'
 import { PRODUCT_SUMMARY_COLUMNS } from './product-summary-rows'
 import { REPORT_LINE_COLUMNS, type ReportLine, periodReportLines } from './report-lines'
@@ -82,6 +84,7 @@ export interface ListServices {
   reports: Pick<ReportService, 'getPeriodReport' | 'getPartySummary' | 'getProductSummary'>
   aging: Pick<AgingService, 'getAging'>
   cashflow: Pick<CashflowService, 'getProjection'>
+  cashDay: Pick<CashDayService, 'getDayEnd'>
 }
 
 interface RowOf {
@@ -92,6 +95,7 @@ interface RowOf {
   'party-summary': PartySummaryRow
   'product-summary': ProductSummaryRow
   cashflow: CashflowExportRow
+  'cash-day': CashDayExportRow
 }
 
 export type ListExporters = {
@@ -139,6 +143,11 @@ export function createListExporters(services: ListServices): ListExporters {
       title: 'Nakit akışı',
       columns: CASHFLOW_COLUMNS,
       fetchAll: () => cashflowExportRows(services.cashflow.getProjection())
+    },
+    'cash-day': {
+      title: 'Gün sonu kasa',
+      columns: CASH_DAY_COLUMNS,
+      fetchAll: (filters) => cashDayExportRows(services.cashDay.getDayEnd(filters))
     }
   }
 }

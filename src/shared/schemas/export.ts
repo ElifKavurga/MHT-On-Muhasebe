@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { accountPartyListRequestSchema } from './account-party'
 import { agingRequestSchema } from './aging'
+import { cashDayRequestSchema } from './cash-day'
 import { partySummaryRequestSchema } from './party-summary'
 import { productListRequestSchema } from './product'
 import { productSummaryRequestSchema } from './product-summary'
@@ -57,6 +58,12 @@ export const exportListRequestSchema = z.discriminatedUnion('list', [
     list: z.literal('cashflow'),
     format,
     filters: z.strictObject({})
+  }),
+  /** Gün sonu kasa raporu (hesap özeti ve günün hareketleri); süzgeç ekrandaki gün ve hesaptır. */
+  z.strictObject({
+    list: z.literal('cash-day'),
+    format,
+    filters: cashDayRequestSchema
   })
 ])
 
