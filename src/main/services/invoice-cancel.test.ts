@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppErrorCode } from '@shared/constants/error-codes'
 import { SessionStore } from '../auth/session-store'
 import { runMigrations } from '../db/migration-runner'
@@ -215,5 +215,27 @@ describe('oturum denetimi', () => {
     session.start(1, 'elif')
     expect(service.getById({ id: inv.id }).status).toBe('ISSUED')
     expect(stock()).toBe(96)
+  })
+})
+
+describe('iptal tarihi', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('Türkiye saatine göredir: gece 00:30 iptali UTC önceki gün değil, o güne yazılır', () => {
+    const id = service.create(sale()).id
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // 31 Mart 21:30 UTC = 1 Nisan 00:30 Türkiye saati.
+    vi.setSystemTime(new Date('2026-03-31T21:30:00Z'))
+    service.cancel({ id })
+    const dates = (sql: string): string[] =>
+      (db.prepare(sql).all(id) as { date: string }[]).map((r) => r.date)
+    expect(
+      dates("SELECT date FROM AccountMovement WHERE invoice_id = ? AND movement_type = 'CANCEL'")
+    ).toEqual(['2026-04-01'])
+    expect(dates("SELECT date FROM StockMovement WHERE invoice_id = ? AND type = 'IN'")).toEqual([
+      '2026-04-01'
+    ])
   })
 })

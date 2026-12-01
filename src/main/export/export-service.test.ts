@@ -205,6 +205,35 @@ describe('ExportService', () => {
     )
   })
 
+  it('cari özeti: süzgeçteki dönem ve türle, ekrandaki satırlar', async () => {
+    db.prepare(
+      "INSERT INTO AccountParty (name, type, code) VALUES ('Özet Müşteri', 'CUSTOMER', 'O1')"
+    ).run()
+    const id = (db.prepare("SELECT id FROM AccountParty WHERE code = 'O1'").get() as { id: number })
+      .id
+    db.prepare(
+      "INSERT INTO AccountMovement (account_party_id, movement_type, debit_amount, credit_amount, date) VALUES (?, 'INVOICE_SALES', 12000, 0, '2026-11-10')"
+    ).run(id)
+    const filters = {
+      startDate: '2026-11-01',
+      endDate: '2026-11-30',
+      type: 'CUSTOMER' as const,
+      status: 'all' as const
+    }
+    const screen = reports.getPartySummary(filters)
+    chosen = join(dir, 'cari.csv')
+    const r = await service().exportList({ list: 'party-summary', format: 'csv', filters })
+    expect(r).toMatchObject({ status: 'saved', rowCount: screen.rows.length })
+    expect(choose).toHaveBeenCalledWith('Cari özeti-2026-11-30.csv', 'csv')
+    const lines = readFileSync(join(dir, 'cari.csv')).subarray(3).toString('utf8').split('\r\n')
+    expect(lines[0]).toBe(
+      'Cari kodu;Cari;Tür;Durum;Dönem başı bakiye;Borç;Alacak;Dönem sonu bakiye;Satış faturası;Satış adedi;Alış faturası;Alış adedi;Tahsilat;Ödeme'
+    )
+    expect(lines).toContain(
+      'O1;Özet Müşteri;Müşteri;Aktif;0,00;120,00;0,00;120,00;0,00;0;0,00;0;0,00;0,00'
+    )
+  })
+
   it('dönem raporu ters aralıkla dışa aktarılamaz', async () => {
     const run = createIpcHandler('export:list', (r) => service().exportList(r))
     const result = await run({

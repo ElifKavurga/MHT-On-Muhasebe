@@ -8,6 +8,7 @@ import {
   type InvoiceDraftUpdateInput,
   type InvoiceInput
 } from '@shared/schemas/invoice'
+import { toDateOnly } from '@shared/utils/date'
 import { computeInvoice, vatOf } from '@shared/utils/invoice-calc'
 import { INVOICE_TYPE_LABELS, type InvoiceType } from '@shared/types/invoice'
 import type { SessionStore } from '../auth/session-store'
@@ -213,7 +214,8 @@ export class InvoiceService {
       // Taslak stok ve bakiyeyi etkilemediği için ters kayıt gerekmez.
       if (invoice.status === 'ISSUED') {
         const isSales = invoice.type === 'SALES'
-        const today = new Date().toISOString().slice(0, 10)
+        // İptal günü Türkiye saatine göre (UTC değil): gece 00:00–03:00 iptali önceki güne düşmesin.
+        const today = toDateOnly(new Date().toISOString())
         for (const item of invoice.items) {
           this.repo.adjustStock(item.productId, isSales ? item.quantity : -item.quantity)
           this.repo.addStockMovement({

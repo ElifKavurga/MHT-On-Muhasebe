@@ -1,7 +1,9 @@
 import type Database from 'better-sqlite3'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
+import { partySummaryRequestSchema } from '@shared/schemas/party-summary'
 import { periodReportRequestSchema } from '@shared/schemas/report'
 import type { SessionStore } from '../auth/session-store'
+import { PartySummaryRepository } from '../repositories/party-summary-repository'
 import { ReportRepository } from '../repositories/report-repository'
 
 /** Finansal raporlar. Karar desteğidir; resmî muhasebe değildir. */
@@ -9,7 +11,8 @@ export class ReportService {
   constructor(
     db: Database.Database,
     private readonly session: SessionStore,
-    private readonly repo = new ReportRepository(db)
+    private readonly repo = new ReportRepository(db),
+    private readonly parties = new PartySummaryRepository(db)
   ) {}
 
   /**
@@ -46,4 +49,32 @@ export class ReportService {
       isEmpty: income.invoiceCount + expense.invoiceCount === 0 && !moved
     }
   }
+
+  /**
+   * Cari özet raporu (FR-49): dönem başı bakiye, dönem borç/alacak, dönem sonu bakiye (cari
+   * ekstresiyle aynı hareketlerden), dönemin satış/alış faturaları ve tahsilat/ödemeleri.
+   */
+  getPartySummary(
+    request: IpcRequest<'report:get-party-summary'>
+  ): IpcResponse<'report:get-party-summary'> {
+    this.session.require()
+    const filters = partySummaryRequestSchema.parse(request)
+    const rows = this.parties.rows(filters)
+    const sum = (key: SummedKey): number => rows.reduce((total, r) => total + r[key], 0)
+    const totals = {
+      opening: sum('opening'),
+      debit: sum('debit'),
+      credit: sum('credit'),
+      closing: sum('closing'),
+      sales: sum('sales'),
+      salesCount: sum('salesCount'),
+      purchases: sum('purchases'),
+      purchaseCount: sum('purchaseCount'),
+      collections: sum('collections'),
+      payments: sum('payments')
+    }
+    return { startDate: filters.startDate, endDate: filters.endDate, rows, totals }
+  }
 }
+
+type SummedKey = keyof IpcResponse<'report:get-party-summary'>['totals']

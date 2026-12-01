@@ -1,7 +1,6 @@
-import { DatePicker, Segmented, Space, Table, Tabs, Tag, Typography } from 'antd'
-import type { RangePickerProps } from 'antd/es/date-picker'
+import { Space, Table, Tabs, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AppPanelCard } from '@renderer/components/AppPanelCard'
 import { PanelSurface } from '@renderer/components/PanelSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -13,29 +12,23 @@ import type { PeriodReport } from '@shared/schemas/report'
 import { formatTL } from '@shared/utils/currency'
 import './dashboard/dashboard.css'
 import { AgingTab } from './reports/AgingTab'
+import { PartySummaryTab } from './reports/PartySummaryTab'
+import { PeriodBar, useReportRange } from './reports/PeriodBar'
 import {
   type CashRow,
   type InvoiceSideRow,
-  type PeriodKey,
-  PERIOD_OPTIONS,
   PROFIT_LABELS,
   PROFIT_NOTE,
-  type RangeSelection,
   type ReportState,
   cashNet,
   cashRows,
-  getRememberedSelection,
   invoiceSideRows,
   loadPeriodReport,
   profitTone,
   rangeLabel,
-  rememberSelection,
-  resolveSelection,
-  todayInTurkey,
   vatLabel
 } from './reports/reports-model'
 
-const DATE_FORMAT = 'DD.MM.YYYY'
 const PROFIT_TAG_COLOR = { profit: 'success', loss: 'error', neutral: 'default' } as const
 
 const money = (v: number): string => formatTL(v)
@@ -156,34 +149,18 @@ function ReportBody({ report }: { report: PeriodReport }): React.JSX.Element {
   )
 }
 
-type PickerValue = RangePickerProps['value']
-
 /**
- * Özel aralık seçicisinin değeri (antd'nin kendi tarih nesnesi). Sayfadan çıkıp dönünce seçici boş
- * görünmesin diye seçimle birlikte bellekte tutulur.
- */
-let rememberedPickerValue: PickerValue = null
-
-/**
- * Raporlar (özet stili): dönem seçimi ve dönem raporu (FR-43). Dönem değişince rapor kendiliğinden
- * yenilenir; seçim sayfadan çıkıp dönünce korunur ve sayfadaki tüm bölümler bunu kullanır.
+ * Dönem raporu (FR-43). Dönem değişince rapor kendiliğinden yenilenir; seçim tüm sekmelerde ortaktır
+ * ve sayfadan çıkıp dönünce korunur.
  */
 function PeriodReportTab(): React.JSX.Element {
-  const [selection, setSelection] = useState<RangeSelection>(getRememberedSelection)
-  const [pickerValue, setPickerValue] = useState<PickerValue>(rememberedPickerValue)
+  const range = useReportRange()
+  const { resolved, rangeKey } = range
   const [loaded, setLoaded] = useState<{ key: string; state: ReportState } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
-
-  const resolved = resolveSelection(selection, todayInTurkey())
-  const rangeKey = resolved.ok ? `${resolved.range.startDate}|${resolved.range.endDate}` : null
   const requestKey = `${rangeKey ?? ''}#${String(reloadKey)}`
   // Yükleniyor durumu türetilir: yanıt güncel aralık ve yeniden deneme sayısına ait değilse veri gelmemiştir.
   const state: ReportState = loaded?.key === requestKey ? loaded.state : { status: 'loading' }
-
-  const select = useCallback((next: RangeSelection): void => {
-    rememberSelection(next)
-    setSelection(next)
-  }, [])
 
   useEffect(() => {
     if (!rangeKey) return
@@ -198,52 +175,18 @@ function PeriodReportTab(): React.JSX.Element {
     }
   }, [rangeKey, reloadKey])
 
-  const showCustomHint = selection.period === 'custom' && !resolved.ok
-  const customFilled = selection.custom.from !== '' || selection.custom.to !== ''
-
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-      <section aria-label="Dönem" className="mht-dash-actions">
-        <Segmented<PeriodKey>
-          options={[...PERIOD_OPTIONS]}
-          value={selection.period}
-          onChange={(period) => {
-            select({ ...selection, period })
-          }}
-        />
-        {selection.period === 'custom' ? (
-          <DatePicker.RangePicker
-            format={DATE_FORMAT}
-            placeholder={['Başlangıç tarihi', 'Bitiş tarihi']}
-            aria-label="Tarih aralığı"
-            value={pickerValue}
-            status={showCustomHint && customFilled ? 'error' : undefined}
-            onChange={(dates, [from, to]) => {
-              rememberedPickerValue = dates
-              setPickerValue(dates)
-              select({ ...selection, custom: { from, to } })
-            }}
-          />
-        ) : null}
-        {/* Hazır dönemin hangi günleri kapsadığı; özel aralıkta tarihler seçicide görünür. */}
-        {resolved.ok && selection.period !== 'custom' ? (
-          <Typography.Text type="secondary">{rangeLabel(resolved.range)}</Typography.Text>
-        ) : null}
-        <div style={{ flex: 1 }} />
+      <PeriodBar range={range}>
         {resolved.ok ? (
           <ExportButton
             target={{ list: 'period-report', filters: resolved.range }}
             disabled={state.status !== 'ready'}
           />
         ) : null}
-      </section>
-      {showCustomHint ? (
-        <Typography.Text type={customFilled ? 'danger' : 'secondary'}>
-          {resolved.message}
-        </Typography.Text>
-      ) : null}
+      </PeriodBar>
 
-      {showCustomHint ? null : state.status === 'loading' ? (
+      {!resolved.ok ? null : state.status === 'loading' ? (
         <LoadingState message="Rapor hazırlanıyor" />
       ) : state.status === 'error' ? (
         <ErrorState
@@ -265,11 +208,12 @@ function PeriodReportTab(): React.JSX.Element {
   )
 }
 
-type ReportTab = 'period' | 'aging'
+type ReportTab = 'period' | 'party' | 'aging'
 let rememberedTab: ReportTab = 'period'
 
 /**
- * Raporlar (özet stili): dönem raporu (FR-43) ve alacak/borç yaşlandırma (FR-44) sekmeleri. Seçili
+ * Raporlar (özet stili): dönem raporu (FR-43), cari özeti (FR-49) ve alacak/borç yaşlandırma (FR-44)
+ * sekmeleri. Seçili
  * sekme ve her sekmenin seçimi uygulama açıkken korunur.
  */
 export function ReportsPage(): React.JSX.Element {
@@ -289,6 +233,7 @@ export function ReportsPage(): React.JSX.Element {
           destroyOnHidden
           items={[
             { key: 'period', label: 'Dönem raporu', children: <PeriodReportTab /> },
+            { key: 'party', label: 'Cari özeti', children: <PartySummaryTab /> },
             { key: 'aging', label: 'Yaşlandırma', children: <AgingTab /> }
           ]}
         />

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { accountPartyListRequestSchema } from './account-party'
 import { agingRequestSchema } from './aging'
+import { partySummaryRequestSchema } from './party-summary'
 import { productListRequestSchema } from './product'
 import { periodReportRequestSchema } from './report'
 
@@ -37,6 +38,12 @@ export const exportListRequestSchema = z.discriminatedUnion('list', [
     list: z.literal('aging'),
     format,
     filters: agingRequestSchema
+  }),
+  /** Cari özet raporu; süzgeç ekrandaki dönem, tür ve durumdur. */
+  z.strictObject({
+    list: z.literal('party-summary'),
+    format,
+    filters: partySummaryRequestSchema
   })
 ])
 

@@ -262,4 +262,20 @@ test('vize demo senaryosu', async () => {
     await page.getByText('Borçlar', { exact: true }).click()
     await expect(page.getByRole('row', { name: /Toptan Elektronik/ })).toContainText('9.600,00 ₺')
   })
+
+  await test.step('rapor: cari özeti (dönem seçimi sekmeler arasında ortak)', async () => {
+    await page.getByRole('tab', { name: 'Cari özeti' }).click()
+    // Dönem raporu sekmesinde seçilen "Bu yıl" burada da seçili.
+    await expect(page.getByRole('radio', { name: 'Bu yıl' })).toBeChecked()
+    // Ahmet: satış 3.900,00 borç, tahsilat 1.000,00 alacak, dönem sonu 2.900,00.
+    const row = page.getByRole('row', { name: /Ahmet Yılmaz/ })
+    await expect(row).toContainText('3.900,00 ₺')
+    await expect(row).toContainText('1.000,00 ₺')
+    await expect(row).toContainText('2.900,00 ₺')
+    // Tedarikçi: alış 9.600,00 alacak, dönem sonu eksi (biz borçluyuz).
+    await expect(page.getByRole('row', { name: /Toptan Elektronik/ })).toContainText('-9.600,00 ₺')
+    await row.click()
+    await expect(page.getByRole('dialog')).toContainText('Cari detayı: Ahmet Yılmaz')
+    await page.keyboard.press('Escape')
+  })
 })
