@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AppPanelCard } from '@renderer/components/AppPanelCard'
 import { PanelSurface } from '@renderer/components/PanelSurface'
 import { CompanyInfoForm } from '@renderer/components/company/CompanyInfoForm'
+import { PrintSettingsTab } from '@renderer/components/settings/PrintSettingsTab'
 import { StockSettingsTab } from '@renderer/components/settings/StockSettingsTab'
 import { SecurityTab } from '@renderer/components/security/SecurityTab'
 import { ErrorState } from '@renderer/components/common/ErrorState'
@@ -17,7 +18,7 @@ import {
   loadCompanyInfo
 } from './settings/settings-model'
 
-/** Ayarlar sayfası (panel stili): şimdilik Firma bilgileri sekmesi. */
+/** Ayarlar sayfası (panel stili): firma bilgileri, güvenlik, stok ve yazdırma sekmeleri. */
 export function SettingsPage(): React.JSX.Element {
   const [loaded, setLoaded] = useState<{ key: number; state: CompanyLoadState } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -92,6 +93,12 @@ export function SettingsPage(): React.JSX.Element {
             body
           ) : tab === 'security' ? (
             <SecurityTab />
+          ) : tab === 'print' ? (
+            <PrintSettingsTab
+              onNotice={(notice) => {
+                void messageApi.success(notice)
+              }}
+            />
           ) : (
             <StockSettingsTab
               onSaved={(notice) => {

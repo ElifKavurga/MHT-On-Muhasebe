@@ -16,6 +16,7 @@ import { GoogleTokenStore, TOKEN_FILE_NAME } from '@main/google/token-store'
 import { registerIpcHandlers } from '@main/ipc'
 import { getLogger, initLogging } from '@main/logging'
 import { ensureSingleInstance } from '@main/single-instance'
+import { ElectronPrintRenderer } from '@main/print/electron-print-renderer'
 
 let mainWindow: BrowserWindow | null = null
 let backupScheduler: BackupScheduler | null = null
@@ -50,6 +51,22 @@ async function chooseExportPath(
   }
   const result = mainWindow
     ? await dialog.showSaveDialog(mainWindow, options)
+    : await dialog.showSaveDialog(options)
+  return result.canceled || !result.filePath ? null : result.filePath
+}
+
+/** PDF'in kaydedileceği dosyayı seçtirir (önerilen adla); vazgeçerse null. */
+async function choosePdfPath(defaultName: string): Promise<string | null> {
+  const options: Electron.SaveDialogOptions = {
+    title: 'PDF olarak kaydet',
+    buttonLabel: 'Kaydet',
+    defaultPath: join(app.getPath('documents'), defaultName),
+    filters: [{ name: 'PDF belgesi (.pdf)', extensions: ['pdf'] }]
+  }
+  // Önizleme penceresinden çağrılırsa pencere ona bağlanır.
+  const owner = BrowserWindow.getFocusedWindow() ?? mainWindow
+  const result = owner
+    ? await dialog.showSaveDialog(owner, options)
     : await dialog.showSaveDialog(options)
   return result.canceled || !result.filePath ? null : result.filePath
 }
@@ -176,6 +193,11 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       chooseBackupFolder,
       chooseRestoreFile,
       chooseExportPath,
+      choosePdfPath,
+      printRenderer: new ElectronPrintRenderer({
+        parent: () => mainWindow,
+        log: getLogger('print')
+      }),
       database: { dbPath: getDbPath(), close: closeDb, relaunch: relaunchSoon },
       google: googleConfig,
       openExternal: openGoogleSignIn,

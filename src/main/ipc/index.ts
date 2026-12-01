@@ -39,6 +39,7 @@ import { DriveRetentionService } from '../services/drive-retention-service'
 import { SetupRestoreService } from '../services/setup-restore-service'
 import { type ChooseSavePath, ExportService } from '../export/export-service'
 import { createListExporters } from '../export/list-exporters'
+import { type ChoosePdfPath, type PrintRenderer, PrintService } from '../print/print-service'
 import type { GoogleConfig } from '../google/google-config'
 import type { GoogleTokenStore } from '../google/token-store'
 import { type ChooseFile, type DatabaseHandle, RestoreService } from '../services/restore-service'
@@ -70,6 +71,10 @@ export interface IpcDependencies {
   openExternal: (url: string) => Promise<void>
   /** Dışa aktarma dosyasının kaydedileceği yeri kullanıcıya seçtirir (kayıt penceresi). */
   chooseExportPath: ChooseSavePath
+  /** PDF'in kaydedileceği dosyayı kullanıcıya seçtirir (kayıt penceresi). */
+  choosePdfPath: ChoosePdfPath
+  /** Belge HTML'ini Electron'da PDF'e çeviren ve önizleme penceresini açan katman. */
+  printRenderer: PrintRenderer
   /** Kurulumda Drive'dan indirilen yedeklerin geçici klasörü (açılışta temizlenir). */
   downloadDir: string
   /** İşletim sistemine göre ağ bağlantısı var mı (Electron `net.isOnline`); Drive kuyruğu için. */
@@ -187,6 +192,12 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     }),
     chooseSavePath: deps.chooseExportPath,
     log: getLogger('export')
+  })
+  const printing = new PrintService(db, session, {
+    renderer: deps.printRenderer,
+    company: { get: () => company.get() },
+    choosePdfPath: deps.choosePdfPath,
+    log: getLogger('print')
   })
   const setupRestore = new SetupRestoreService(db, {
     restore: deps.backupService ? restore : null,
@@ -312,6 +323,8 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('backup:get-status', () => backupQueries.getStatus())
   handleIpc('backup:get-indicator', () => backupQueries.getIndicator())
   handleIpc('export:list', (request) => exports.exportList(request))
+  handleIpc('print:preview', (request) => printing.preview(request))
+  handleIpc('print:save-pdf', (request) => printing.savePdf(request))
   handleIpc('backup:create-now', () => manualBackup.createNow())
   handleIpc('backup:pick-restore-file', () => restore.pickFile())
   handleIpc('backup:restore', (request) => restore.restore(request))

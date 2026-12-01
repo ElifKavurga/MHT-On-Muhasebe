@@ -119,6 +119,10 @@ export interface Api {
   readonly export: {
     readonly list: Call<'export:list'>
   }
+  readonly print: {
+    readonly preview: Call<'print:preview'>
+    readonly savePdf: Call<'print:save-pdf'>
+  }
   readonly google: {
     readonly getStatus: Call<'google:get-status'>
     readonly connect: Call<'google:connect'>

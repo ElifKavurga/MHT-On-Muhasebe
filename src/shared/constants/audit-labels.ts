@@ -42,7 +42,8 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   [AUDIT_ACTIONS.BACKUP_RESTORE]: 'Yedekten geri yüklendi',
   [AUDIT_ACTIONS.GOOGLE_CONNECT]: 'Google hesabı bağlandı',
   [AUDIT_ACTIONS.GOOGLE_DISCONNECT]: 'Google bağlantısı kesildi',
-  [AUDIT_ACTIONS.LIST_EXPORT]: 'Liste dışa aktarıldı'
+  [AUDIT_ACTIONS.LIST_EXPORT]: 'Liste dışa aktarıldı',
+  [AUDIT_ACTIONS.DOCUMENT_PDF_SAVE]: 'Belge PDF olarak kaydedildi'
 }
 
 export const ENTITY_TYPE_LABELS: Readonly<Record<string, string>> = {
@@ -61,6 +62,7 @@ export const ENTITY_TYPE_LABELS: Readonly<Record<string, string>> = {
   BackupLog: 'Yedek',
   Google: 'Google',
   Export: 'Dışa aktarma',
+  Document: 'Belge',
   Setting: 'Ayar'
 }
 

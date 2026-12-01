@@ -155,6 +155,10 @@ export const api: Api = Object.freeze({
   export: Object.freeze({
     list: (request: IpcRequest<'export:list'>) => invoke('export:list', request)
   }),
+  print: Object.freeze({
+    preview: (request: IpcRequest<'print:preview'>) => invoke('print:preview', request),
+    savePdf: (request: IpcRequest<'print:save-pdf'>) => invoke('print:save-pdf', request)
+  }),
   google: Object.freeze({
     getStatus: () => invoke('google:get-status'),
     connect: () => invoke('google:connect'),

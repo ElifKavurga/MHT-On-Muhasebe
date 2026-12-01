@@ -52,6 +52,11 @@ import {
 } from '../schemas/backup'
 import { exportListRequestSchema, exportListResponseSchema } from '../schemas/export'
 import {
+  printDocumentRequestSchema,
+  printPreviewResponseSchema,
+  printSavePdfResponseSchema
+} from '../schemas/print'
+import {
   accountPartyIdRequestSchema,
   accountPartyInputSchema,
   accountPartyListRequestSchema,
@@ -239,6 +244,10 @@ export const ipcContract = {
   'product:list': { request: productListRequestSchema, response: productListResponseSchema },
   /** Listeyi (ekrandaki süzgeçle tüm sayfalar) .xlsx/.csv olarak kaydeder; yer main'de seçilir. */
   'export:list': { request: exportListRequestSchema, response: exportListResponseSchema },
+  /** Belgeyi (HTML main'de üretilir) yazdır önizleme penceresinde açar. */
+  'print:preview': { request: printDocumentRequestSchema, response: printPreviewResponseSchema },
+  /** Belgeyi A4 PDF olarak üretir; yer main'deki kayıt penceresinde seçilir. */
+  'print:save-pdf': { request: printDocumentRequestSchema, response: printSavePdfResponseSchema },
   'product:get-by-id': { request: productIdRequestSchema, response: productRecordSchema },
   'product:create': { request: productInputSchema, response: productRecordSchema },
   'product:update': { request: productUpdateRequestSchema, response: productRecordSchema },

@@ -281,7 +281,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 ## Sprint 7 — Ticari tamamlayıcılar, içe aktarma ve çıktılar
 
 ### S7-A1 Yazdırma ve PDF
-- [ ] 1.1 Yazdırma altyapısı (printToPDF ve yazdır önizleme)
+- [x] 1.1 Yazdırma altyapısı (printToPDF ve yazdır önizleme) — `src/main/print/`: HTML main'de üretilir (A4 `@page`, CSP `default-src 'none'`, kaçışlama, yalnızca data: görsel); betiksiz/preload'suz/sandbox'lı ayrı oturumlu pencere, yalnızca belgenin geçici dosyası yüklenir. `print:preview` (menülü önizleme: Ctrl+P yazdır, Ctrl+S PDF, Esc kapat; `before-input-event`) ve `print:save-pdf` (kayıt penceresi, geçici dosya + rename). PDF kaydı denetime (`DOCUMENT_PDF_SAVE`, yalnızca belge adı); yazıcıya gönderme kaydedilmez (kullanıcı kararı). Ayarlar > Yazdırma'da deneme sayfası. Testler: şablon/kaçış, servis (vazgeç, yazma/üretim hatası, oturum, IPC), kısayol, model; E2E gerçek A4 PDF ve önizleme. **Açık:** yazıcıya gönderme yalnızca elle denenebilir (Windows penceresi)
 - [ ] 1.2 Fatura şablonu (A4)
 - [ ] 1.3 Cari ekstre ve rapor şablonları
 - [ ] 1.4 Ctrl+P ve PDF kaydet
