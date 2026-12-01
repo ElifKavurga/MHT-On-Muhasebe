@@ -520,3 +520,156 @@ describe('getCharts', () => {
     expect(() => service.getCharts()).toThrow(AppError)
   })
 })
+
+describe('getRecentActivities: kayıt bağlantıları', () => {
+  it('fatura satırında fatura ve cari, nakit hareketinde cari ve hesap kimliği döner', () => {
+    invoice('SALES', CUSTOMER, '2026-02-01', 10_000)
+    cash.createCollection({
+      accountPartyId: CUSTOMER,
+      cashAccountId: 2,
+      amount: 1_000,
+      date: '2026-02-02'
+    })
+    const [collection, sale] = service.getRecentActivities().items
+    expect(collection).toMatchObject({
+      invoiceId: null,
+      accountPartyId: CUSTOMER,
+      cashAccountId: 2
+    })
+    expect(sale).toMatchObject({ invoiceId: 1, accountPartyId: CUSTOMER, cashAccountId: null })
+  })
+})
+
+describe('getUpcomingDues', () => {
+  const dueInvoice = (
+    type: 'SALES' | 'PURCHASE',
+    party: number,
+    issueDate: string,
+    dueDate: string | null,
+    unitPrice: number
+  ): void => {
+    invoices.create({
+      type,
+      accountPartyId: party,
+      issueDate,
+      dueDate,
+      items: [{ productId: 1, quantity: 1, unitPrice, vatRate: 20 }]
+    })
+  }
+
+  it('geciken ve 7 gün içindeki açık faturalar, en eski vade önce; sonrası listelenmez', () => {
+    dueInvoice('SALES', CUSTOMER, '2026-01-01', '2026-02-10', 1_000) // 5 gün gecikti
+    dueInvoice('PURCHASE', SUPPLIER, '2026-01-02', '2026-02-15', 2_000) // bugün
+    dueInvoice('SALES', CUSTOMER, '2026-01-03', '2026-02-22', 3_000) // 7 gün kaldı
+    dueInvoice('SALES', CUSTOMER, '2026-01-04', '2026-02-23', 4_000) // 8 gün: dışarıda
+    const d = service.getUpcomingDues()
+    expect(d.soonDays).toBe(7)
+    expect(d.items.map((i) => [i.invoiceId, i.type, i.dueDate, i.daysLeft, i.remaining])).toEqual([
+      [1, 'SALES', '2026-02-10', -5, 1_200],
+      [2, 'PURCHASE', '2026-02-15', 0, 2_400],
+      [3, 'SALES', '2026-02-22', 7, 3_600]
+    ])
+    expect(d.overdue).toEqual({ count: 1, amount: 1_200 })
+    expect(d.upcoming).toEqual({ count: 2, amount: 6_000 })
+  })
+
+  it('ödenmiş fatura çıkar, kısmi ödenmişte kalan tutar gösterilir; taslak ve iptal yok', () => {
+    dueInvoice('SALES', CUSTOMER, '2026-01-01', '2026-02-01', 1_000) // 1.200, tamamen ödenir
+    dueInvoice('SALES', CUSTOMER, '2026-01-02', '2026-02-02', 1_000) // 1.200, 300 ödenir
+    dueInvoice('SALES', CUSTOMER, '2026-01-03', '2026-02-03', 1_000)
+    invoices.cancel({ id: 3 })
+    invoices.createDraft({
+      type: 'SALES',
+      accountPartyId: CUSTOMER,
+      issueDate: '2026-01-04',
+      dueDate: '2026-02-04',
+      items: [{ productId: 1, quantity: 1, unitPrice: 1_000, vatRate: 20 }]
+    })
+    cash.createCollection({ accountPartyId: CUSTOMER, cashAccountId: 1, amount: 1_500 })
+    const d = service.getUpcomingDues()
+    expect(d.items.map((i) => [i.invoiceId, i.remaining])).toEqual([[2, 900]])
+  })
+
+  it('vade tarihi yazılmamış fatura düzenlendiği gün vadeli (peşin) sayılır', () => {
+    dueInvoice('SALES', CUSTOMER, '2026-02-01', null, 1_000)
+    expect(service.getUpcomingDues().items[0]).toMatchObject({
+      dueDate: '2026-02-01',
+      dueDateMissing: true,
+      daysLeft: -14
+    })
+  })
+
+  it('pencere ayardan okunur; geçersiz ayar varsayılana döner', () => {
+    dueInvoice('SALES', CUSTOMER, '2026-01-01', '2026-03-01', 1_000) // 14 gün kaldı
+    db.prepare("INSERT INTO Setting (key, value) VALUES ('dashboard.due_soon_days', '30')").run()
+    expect(service.getUpcomingDues()).toMatchObject({ soonDays: 30, upcoming: { count: 1 } })
+    db.prepare("UPDATE Setting SET value = 'abc' WHERE key = 'dashboard.due_soon_days'").run()
+    expect(service.getUpcomingDues()).toMatchObject({ soonDays: 7, upcoming: { count: 0 } })
+  })
+
+  it('en fazla 8 satır döner, toplamlar tümünü kapsar', () => {
+    for (let i = 1; i <= 10; i++) dueInvoice('SALES', CUSTOMER, '2026-01-01', '2026-02-01', 1_000)
+    const d = service.getUpcomingDues()
+    expect(d.items).toHaveLength(8)
+    expect(d.overdue).toEqual({ count: 10, amount: 12_000 })
+  })
+})
+
+describe('getCriticalStock', () => {
+  const product = (name: string, critical: number, active = 1): number =>
+    Number(
+      db
+        .prepare('INSERT INTO Product (name, critical_stock_level, is_active) VALUES (?, ?, ?)')
+        .run(name, critical, active).lastInsertRowid
+    )
+  const move = (productId: number, type: 'IN' | 'OUT', quantity: number): void => {
+    db.prepare(
+      "INSERT INTO StockMovement (product_id, type, quantity, unit_price, date) VALUES (?, ?, ?, 0, '2026-02-01')"
+    ).run(productId, type, quantity)
+  }
+
+  it('stok hareketlerden türetilir; kritik seviyede veya altındakiler, en çok eksilen önce', () => {
+    const a = product('Kalem A', 5)
+    move(a, 'IN', 10)
+    move(a, 'OUT', 5) // 5 = kritik seviye
+    const b = product('Defter B', 10)
+    move(b, 'IN', 2) // 2 < 10
+    const c = product('Silgi C', 5)
+    move(c, 'IN', 6) // 6 > 5, kritik değil
+    db.prepare('UPDATE Product SET stock_quantity = 999 WHERE id = ?').run(b)
+    const s = service.getCriticalStock()
+    expect(s.items.map((i) => [i.name, i.stock, i.criticalLevel])).toEqual([
+      ['Defter B', 2, 10],
+      ['Kalem A', 5, 5]
+    ])
+    expect(s.total).toBe(2)
+  })
+
+  it('kritik seviyesi tanımsız (0) ürün yalnızca stok eksiye düşerse listelenir', () => {
+    const a = product('Tanımsız', 0) // stok 0, listelenmez
+    const b = product('Eksi', 0)
+    move(b, 'OUT', 3)
+    expect(service.getCriticalStock().items.map((i) => [i.productId, i.stock])).toEqual([[b, -3]])
+    expect(a).toBeGreaterThan(0)
+  })
+
+  it('pasif ürün listelenmez; en fazla 8 satır, toplam ayrı', () => {
+    product('Pasif', 5, 0)
+    for (let i = 1; i <= 9; i++) product(`Ürün ${String(i)}`, 1)
+    const s = service.getCriticalStock()
+    expect(s.items).toHaveLength(8)
+    expect(s.total).toBe(9)
+    expect(s.items.some((i) => i.name === 'Pasif')).toBe(false)
+  })
+
+  it('oturum ister; kanallar sözleşmeye uyar', async () => {
+    const dues = createIpcHandler('dashboard:get-upcoming-dues', () => service.getUpcomingDues())
+    const stock = createIpcHandler('dashboard:get-critical-stock', () => service.getCriticalStock())
+    expect(await dues(undefined)).toMatchObject({ ok: true })
+    expect(await stock(undefined)).toMatchObject({ ok: true })
+    expect(await stock({ x: 1 })).toMatchObject({ ok: false, code: 'VALIDATION_ERROR' })
+    session.end()
+    expect(() => service.getUpcomingDues()).toThrow(AppError)
+    expect(() => service.getCriticalStock()).toThrow(AppError)
+  })
+})

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { monthRange, previousMonthToDate, previousPeriod } from './period'
+import {
+  addDays,
+  daysBetween,
+  lastMonths,
+  monthRange,
+  previousMonthToDate,
+  previousPeriod
+} from './period'
 
 describe('monthRange', () => {
   it.each([
@@ -71,5 +78,25 @@ describe('previousMonthToDate', () => {
     ['2026-12-31', '2026-11-01', '2026-11-30']
   ])('%s -> %s … %s', (day, startDate, endDate) => {
     expect(previousMonthToDate(day)).toEqual({ startDate, endDate })
+  })
+})
+
+describe('addDays / daysBetween', () => {
+  it('ay ve yıl sınırını geçer; yaz saatinden etkilenmez', () => {
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02')
+    expect(addDays('2026-03-28', 2)).toBe('2026-03-30')
+    expect(daysBetween('2026-02-15', '2026-02-10')).toBe(-5)
+    expect(daysBetween('2026-03-28', '2026-03-30')).toBe(2)
+    expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1)
+  })
+})
+
+describe('lastMonths', () => {
+  it('bu ay dahil son N ay, yıl sınırıyla', () => {
+    expect(lastMonths('2026-02-15', 3)).toEqual({
+      months: ['2025-12', '2026-01', '2026-02'],
+      startDate: '2025-12-01',
+      endDate: '2026-02-28'
+    })
   })
 })

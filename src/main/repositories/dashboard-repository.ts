@@ -1,6 +1,8 @@
 import type Database from 'better-sqlite3'
 import type {
   ActivityKind,
+  CriticalStock,
+  CriticalStockItem,
   DashboardSummary,
   MonthlyTotals,
   PeriodSales,
@@ -15,6 +17,20 @@ interface ActivityRow {
   party_name: string
   amount: number
   reference: string | null
+  invoice_id: number | null
+  party_id: number | null
+  cash_account_id: number | null
+}
+
+export interface DueInvoiceRow {
+  id: number
+  invoiceNumber: string | null
+  type: 'SALES' | 'PURCHASE'
+  partyId: number
+  partyName: string
+  dueDate: string
+  dueDateMissing: 0 | 1
+  grandTotal: number
 }
 
 export interface SalesInvoiceRow {
@@ -132,6 +148,45 @@ export class DashboardRepository {
       .all(range.startDate, range.endDate) as SalesInvoiceRow[]
   }
 
+  /**
+   * Vadesi `until` gününe kadar (dahil) olan onaylı faturalar; vade yoksa düzenleme tarihi esas
+   * alınır (peşin). Kalan tutar servis katmanında düşülür.
+   */
+  issuedDueUntil(until: string): DueInvoiceRow[] {
+    return this.db
+      .prepare(
+        `SELECT i.id, i.invoice_number AS invoiceNumber, i.type, i.account_party_id AS partyId,
+                p.name AS partyName, COALESCE(i.due_date, i.issue_date) AS dueDate,
+                i.due_date IS NULL AS dueDateMissing, i.grand_total AS grandTotal
+           FROM Invoice i JOIN AccountParty p ON p.id = i.account_party_id
+          WHERE i.status = 'ISSUED' AND COALESCE(i.due_date, i.issue_date) <= ?
+          ORDER BY dueDate, i.id`
+      )
+      .all(until) as DueInvoiceRow[]
+  }
+
+  /**
+   * Kritik stoktaki aktif ürünler: kritik seviye tanımlı (> 0) ve stok bu seviyede ya da altında,
+   * veya stok eksiye düşmüş. Stok, ürün kartındaki alandan değil stok hareketlerinden türetilir.
+   * Kritik seviyenin en çok altına inmiş olan önce.
+   */
+  criticalStock(limit: number): CriticalStock {
+    const base = `
+      SELECT p.id AS productId, p.code, p.name, p.unit, p.critical_stock_level AS criticalLevel,
+             COALESCE(SUM(CASE m.type WHEN 'IN' THEN m.quantity ELSE -m.quantity END), 0) AS stock
+        FROM Product p LEFT JOIN StockMovement m ON m.product_id = p.id
+       WHERE p.is_active = 1
+       GROUP BY p.id
+      HAVING (p.critical_stock_level > 0 AND stock <= p.critical_stock_level) OR stock < 0`
+    const items = this.db
+      .prepare(`${base} ORDER BY stock - criticalLevel, name LIMIT ?`)
+      .all(limit) as CriticalStockItem[]
+    const { total } = this.db.prepare(`SELECT COUNT(*) AS total FROM (${base})`).get() as {
+      total: number
+    }
+    return { items, total }
+  }
+
   /** Onaylı faturalar ve nakit hareketleri; tarihe, sonra kayıt zamanına göre yeniden eskiye. */
   recentActivities(limit: number): RecentActivity[] {
     const rows = this.db
@@ -140,14 +195,16 @@ export class DashboardRepository {
            SELECT 'INVOICE-' || i.id AS key,
                   CASE i.type WHEN 'SALES' THEN 'SALES_INVOICE' ELSE 'PURCHASE_INVOICE' END AS kind,
                   i.issue_date AS date, p.name AS party_name, i.grand_total AS amount,
-                  i.invoice_number AS reference, i.created_at AS created_at, i.id AS id, 1 AS src
+                  i.invoice_number AS reference, i.created_at AS created_at, i.id AS id, 1 AS src,
+                  i.id AS invoice_id, i.account_party_id AS party_id, NULL AS cash_account_id
              FROM Invoice i JOIN AccountParty p ON p.id = i.account_party_id
             WHERE i.status = 'ISSUED'
            UNION ALL
            SELECT 'CASH-' || m.id,
                   CASE m.type WHEN 'IN' THEN 'COLLECTION' ELSE 'PAYMENT' END,
                   m.date, COALESCE(p.name, a.name), m.amount,
-                  NULL, m.created_at, m.id, 2
+                  NULL, m.created_at, m.id, 2,
+                  NULL, m.account_party_id, m.cash_account_id
              FROM CashMovement m
              JOIN CashAccount a ON a.id = m.cash_account_id
              LEFT JOIN AccountParty p ON p.id = m.account_party_id
@@ -163,7 +220,10 @@ export class DashboardRepository {
       date: r.date,
       partyName: r.party_name,
       amount: r.amount,
-      reference: r.reference
+      reference: r.reference,
+      invoiceId: r.invoice_id,
+      accountPartyId: r.party_id,
+      cashAccountId: r.cash_account_id
     }))
   }
 }

@@ -1,32 +1,27 @@
 import { BankOutlined, FileTextOutlined, InboxOutlined, TeamOutlined } from '@ant-design/icons'
-import { Button, Space, Table, Tag, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import { Alert, Button, Space, Typography } from 'antd'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { AppPanelCard } from '@renderer/components/AppPanelCard'
 import { PanelSurface } from '@renderer/components/PanelSurface'
-import { EmptyState } from '@renderer/components/common/EmptyState'
-import { ErrorState } from '@renderer/components/common/ErrorState'
-import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
-import type { DashboardCharts, DashboardSummary, RecentActivity } from '@shared/schemas/dashboard'
-import { formatTL } from '@shared/utils/currency'
-import { formatDate } from '@shared/utils/date'
 import type { PageProps } from './registry'
 import { DashboardChartCards } from './dashboard/DashboardChartCards'
+import {
+  CriticalStockCard,
+  RecentActivitiesCard,
+  UpcomingDuesCard
+} from './dashboard/DashboardLists'
+import { DashboardRecordModals } from './dashboard/DashboardRecordModals'
 import { KpiCards } from './dashboard/KpiCards'
 import './dashboard/dashboard.css'
 import {
-  ACTIVITY_LABELS,
-  ACTIVITY_TAG_COLOR,
   type LoadState,
-  SAMPLE_UPCOMING_DUES,
-  dueLabel,
-  dueTone,
   loadCharts,
+  loadCriticalStock,
   loadRecentActivities,
-  loadSummary
+  loadSummary,
+  loadUpcomingDues
 } from './dashboard/dashboard-model'
 import { QUICK_ACTIONS, type QuickActionKey } from './dashboard/quick-actions'
+import { type OpenedRecord, type RecordTarget, openRecord } from './dashboard/record-target'
 
 const ACTION_ICONS: Record<QuickActionKey, ReactNode> = {
   'yeni-fatura': <FileTextOutlined />,
@@ -35,71 +30,55 @@ const ACTION_ICONS: Record<QuickActionKey, ReactNode> = {
   'yeni-urun': <InboxOutlined />
 }
 
-const DUE_TAG_COLOR = { overdue: 'error', soon: 'warning', later: 'default' } as const
-
-const ACTIVITY_COLUMNS: ColumnsType<RecentActivity> = [
-  {
-    title: 'İşlem türü',
-    dataIndex: 'kind',
-    width: 140,
-    render: (kind: RecentActivity['kind']) => (
-      <Tag color={ACTIVITY_TAG_COLOR[kind]}>{ACTIVITY_LABELS[kind]}</Tag>
-    )
-  },
-  { title: 'Tarih', dataIndex: 'date', width: 110, render: (v: string) => formatDate(v) },
-  { title: 'Cari / hesap', dataIndex: 'partyName', width: TEXT_COLUMN_WIDTH, ellipsis: true },
-  {
-    title: 'Tutar',
-    dataIndex: 'amount',
-    ...MONEY_COLUMN,
-    render: (v: number) => formatTL(v)
-  }
-]
-
 const LOADING: { status: 'loading' } = { status: 'loading' }
 
-/** Özet (ana sayfa): KPI kartları, grafikler ve son işlemler gerçek veridir; vadeler örnektir (S6-A1.4). */
-export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
-  const [reloadKey, setReloadKey] = useState(0)
-  const [summaryLoaded, setSummaryLoaded] = useState<{
-    key: number
-    state: LoadState<DashboardSummary>
-  } | null>(null)
-  const [chartsLoaded, setChartsLoaded] = useState<{
-    key: number
-    state: LoadState<DashboardCharts>
-  } | null>(null)
-  const [activitiesLoaded, setActivitiesLoaded] = useState<{
-    key: number
-    state: LoadState<RecentActivity[]>
-  } | null>(null)
-
-  // Yükleniyor durumu türetilir: yanıtın anahtarı güncel istekle uyuşmuyorsa veri henüz gelmemiştir.
-  const summary: LoadState<DashboardSummary> =
-    summaryLoaded?.key === reloadKey ? summaryLoaded.state : LOADING
-  const charts: LoadState<DashboardCharts> =
-    chartsLoaded?.key === reloadKey ? chartsLoaded.state : LOADING
-  const activities: LoadState<RecentActivity[]> =
-    activitiesLoaded?.key === reloadKey ? activitiesLoaded.state : LOADING
-
+/**
+ * Yükleyiciyi `reloadKey` her değiştiğinde çalıştırır. Yükleniyor durumu türetilir: yanıtın anahtarı
+ * güncel istekle uyuşmuyorsa veri henüz gelmemiştir.
+ */
+function useKeyedLoad<T>(load: () => Promise<LoadState<T>>, reloadKey: number): LoadState<T> {
+  const [loaded, setLoaded] = useState<{ key: number; state: LoadState<T> } | null>(null)
   useEffect(() => {
     let cancelled = false
-    void loadSummary(window.api.dashboard).then((state) => {
-      if (!cancelled) setSummaryLoaded({ key: reloadKey, state })
-    })
-    void loadCharts(window.api.dashboard).then((state) => {
-      if (!cancelled) setChartsLoaded({ key: reloadKey, state })
-    })
-    void loadRecentActivities(window.api.dashboard).then((state) => {
-      if (!cancelled) setActivitiesLoaded({ key: reloadKey, state })
+    void load().then((state) => {
+      if (!cancelled) setLoaded({ key: reloadKey, state })
     })
     return () => {
       cancelled = true
     }
-  }, [reloadKey])
+  }, [load, reloadKey])
+  return loaded?.key === reloadKey ? loaded.state : LOADING
+}
+
+const fetchSummary = (): ReturnType<typeof loadSummary> => loadSummary(window.api.dashboard)
+const fetchCharts = (): ReturnType<typeof loadCharts> => loadCharts(window.api.dashboard)
+const fetchActivities = (): ReturnType<typeof loadRecentActivities> =>
+  loadRecentActivities(window.api.dashboard)
+const fetchDues = (): ReturnType<typeof loadUpcomingDues> => loadUpcomingDues(window.api.dashboard)
+const fetchStock = (): ReturnType<typeof loadCriticalStock> =>
+  loadCriticalStock(window.api.dashboard)
+
+/** Özet (ana sayfa): KPI kartları, grafikler, yaklaşan vadeler, kritik stok ve son işlemler. */
+export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
+  const [reloadKey, setReloadKey] = useState(0)
+  const summary = useKeyedLoad(fetchSummary, reloadKey)
+  const charts = useKeyedLoad(fetchCharts, reloadKey)
+  const activities = useKeyedLoad(fetchActivities, reloadKey)
+  const dues = useKeyedLoad(fetchDues, reloadKey)
+  const stock = useKeyedLoad(fetchStock, reloadKey)
+  const [opened, setOpened] = useState<OpenedRecord | null>(null)
+  const [openError, setOpenError] = useState<string | null>(null)
 
   const reload = useCallback(() => {
     setReloadKey((n) => n + 1)
+  }, [])
+
+  const open = useCallback((target: RecordTarget) => {
+    setOpenError(null)
+    void openRecord(window.api, target).then((outcome) => {
+      if (outcome.ok) setOpened(outcome.opened)
+      else setOpenError(outcome.message)
+    })
   }, [])
 
   return (
@@ -134,49 +113,57 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
           <DashboardChartCards charts={charts} onRetry={reload} />
         </section>
 
-        <section aria-label="Listeler" className="mht-dash-row">
-          <AppPanelCard title="Son işlemler">
-            {activities.status === 'loading' ? (
-              <LoadingState message="Son işlemler yükleniyor" />
-            ) : activities.status === 'error' ? (
-              <ErrorState message={activities.message} hint="Tekrar deneyin" onRetry={reload} />
-            ) : activities.data.length === 0 ? (
-              <EmptyState
-                title="Henüz işlem bulunmuyor"
-                description="Fatura veya tahsilat girildikçe burada listelenir"
-              />
-            ) : (
-              <Table<RecentActivity>
-                size="small"
-                rowKey="key"
-                pagination={false}
-                scroll={tableScroll(ACTIVITY_COLUMNS)}
-                columns={ACTIVITY_COLUMNS}
-                dataSource={activities.data}
-              />
-            )}
-          </AppPanelCard>
-          <AppPanelCard title="Yaklaşan vadeler" extra={<Tag>Örnek veri</Tag>}>
-            {SAMPLE_UPCOMING_DUES.length === 0 ? (
-              <EmptyState title="Yaklaşan vade bulunmuyor" />
-            ) : (
-              <ul className="mht-dash-list">
-                {SAMPLE_UPCOMING_DUES.map((d) => (
-                  <li key={d.id}>
-                    <span>
-                      {d.dueDate} · {d.party} ({d.kind})
-                    </span>
-                    <span>
-                      <Tag color={DUE_TAG_COLOR[dueTone(d.daysLeft)]}>{dueLabel(d.daysLeft)}</Tag>
-                      <span className="mht-money">{formatTL(d.cents)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </AppPanelCard>
+        {openError ? (
+          <Alert
+            type="error"
+            showIcon
+            title={openError}
+            closable={{
+              onClose: () => {
+                setOpenError(null)
+              }
+            }}
+          />
+        ) : null}
+
+        <section aria-label="Yaklaşan vadeler ve kritik stok" className="mht-dash-row">
+          <UpcomingDuesCard
+            state={dues}
+            onRetry={reload}
+            onOpen={open}
+            onShowAll={() => {
+              onNavigate('faturalar')
+            }}
+          />
+          <CriticalStockCard
+            state={stock}
+            onRetry={reload}
+            onOpen={open}
+            onShowAll={() => {
+              onNavigate('urun-stok')
+            }}
+          />
+        </section>
+
+        <section aria-label="Son işlemler">
+          <RecentActivitiesCard
+            state={activities}
+            onRetry={reload}
+            onOpen={open}
+            onShowAll={() => {
+              onNavigate('faturalar')
+            }}
+          />
         </section>
       </Space>
+
+      <DashboardRecordModals
+        opened={opened}
+        onClose={() => {
+          setOpened(null)
+        }}
+        onChanged={reload}
+      />
     </PanelSurface>
   )
 }

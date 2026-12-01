@@ -93,3 +93,13 @@ export function lastMonths(day: string, count: number): { months: string[] } & D
     endDate: monthRange(day).endDate
   }
 }
+
+/** "2026-12-30" + 3 -> "2027-01-02". */
+export function addDays(day: string, days: number): string {
+  return fromUtc(new Date(toUtc(day).getTime() + days * DAY_MS))
+}
+
+/** `to` - `from` gün sayısı; `to` önceyse negatif. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / DAY_MS)
+}

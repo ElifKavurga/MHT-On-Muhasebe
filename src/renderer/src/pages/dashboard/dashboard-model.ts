@@ -1,14 +1,19 @@
 import type { IpcResult } from '@shared/types/ipc'
 import type {
   ActivityKind,
+  CriticalStock,
+  CriticalStockItem,
   DashboardCharts,
   DashboardSummary,
-  RecentActivity
+  RecentActivity,
+  UpcomingDue,
+  UpcomingDues
 } from '@shared/schemas/dashboard'
+import { formatTL } from '@shared/utils/currency'
 
 /**
  * Özet ekranı modeli. Tutarlar tam sayı kuruştur. KPI kartları `kpi-model.ts`'de, grafikler
- * `chart-model.ts`'de; yaklaşan vadeler örnek veridir (S6-A1.4'te bağlanır).
+ * `chart-model.ts`'de, kayda gitme `record-target.ts`'de.
  */
 
 export const SUMMARY_ERROR_MESSAGE = 'Özet göstergeler yüklenemedi'
@@ -17,6 +22,11 @@ export const CHARTS_ERROR_MESSAGE = 'Grafikler yüklenemedi'
 
 export type LoadState<T> =
   { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: T }
+
+interface ListsApi {
+  getUpcomingDues: () => Promise<IpcResult<UpcomingDues>>
+  getCriticalStock: () => Promise<IpcResult<CriticalStock>>
+}
 
 interface DashboardApi {
   getSummary: () => Promise<IpcResult<DashboardSummary>>
@@ -69,50 +79,11 @@ export const ACTIVITY_TAG_COLOR: Record<ActivityKind, string> = {
   PAYMENT: 'default'
 }
 
-export type DueTone = 'overdue' | 'soon' | 'later'
+export type DueTone = 'overdue' | 'soon'
 
-export interface UpcomingDue {
-  id: string
-  party: string
-  kind: string
-  dueDate: string
-  /** Bugüne göre gün farkı; negatif gecikmiş demektir. */
-  daysLeft: number
-  cents: number
-}
-
-export const SAMPLE_UPCOMING_DUES: readonly UpcomingDue[] = [
-  {
-    id: 'd1',
-    party: 'Örnek Ticaret',
-    kind: 'Çek',
-    dueDate: '12.11.2026',
-    daysLeft: -2,
-    cents: 1_250_000
-  },
-  {
-    id: 'd2',
-    party: 'Deneme Market',
-    kind: 'Senet',
-    dueDate: '17.11.2026',
-    daysLeft: 3,
-    cents: 840_000
-  },
-  {
-    id: 'd3',
-    party: 'Sample Tedarik',
-    kind: 'Fatura',
-    dueDate: '30.11.2026',
-    daysLeft: 16,
-    cents: 2_310_000
-  }
-]
-
-export const DUE_SOON_DAYS = 7
-
+/** Listede yalnızca geciken ve yaklaşan vadeler vardır: geçmişse gecikti, değilse yaklaşıyor. */
 export function dueTone(daysLeft: number): DueTone {
-  if (daysLeft < 0) return 'overdue'
-  return daysLeft <= DUE_SOON_DAYS ? 'soon' : 'later'
+  return daysLeft < 0 ? 'overdue' : 'soon'
 }
 
 /** Durum renge ek olarak yazıyla da verilir. */
@@ -120,4 +91,38 @@ export function dueLabel(daysLeft: number): string {
   if (daysLeft < 0) return `${-daysLeft} gün gecikti`
   if (daysLeft === 0) return 'Bugün'
   return `${daysLeft} gün kaldı`
+}
+
+/** Satış faturası tahsil edilecek, alış faturası ödenecek tutardır. */
+export const DUE_KIND_LABELS: Record<UpcomingDue['type'], string> = {
+  SALES: 'Tahsil edilecek',
+  PURCHASE: 'Ödenecek'
+}
+
+/** Vade bloğunun özet satırı: "2 geciken (12.000,00 ₺) · 7 gün içinde 3 (8.400,00 ₺)". */
+export function duesSummaryText(d: UpcomingDues): string {
+  const parts: string[] = []
+  if (d.overdue.count > 0) parts.push(`${d.overdue.count} geciken (${formatTL(d.overdue.amount)})`)
+  if (d.upcoming.count > 0)
+    parts.push(`${d.soonDays} gün içinde ${d.upcoming.count} (${formatTL(d.upcoming.amount)})`)
+  return parts.join(' · ')
+}
+
+/** Kritik stok satırının metni: "3 ADET · kritik seviye 5"; eksi stokta "stok eksiye düştü". */
+export function criticalStockText(item: CriticalStockItem): string {
+  const stock = `${item.stock} ${item.unit}`
+  return item.stock < 0
+    ? `${stock} · stok eksiye düştü`
+    : `${stock} · kritik seviye ${item.criticalLevel}`
+}
+
+export const DUES_ERROR_MESSAGE = 'Yaklaşan vadeler yüklenemedi'
+export const STOCK_ERROR_MESSAGE = 'Kritik stok yüklenemedi'
+
+export function loadUpcomingDues(api: ListsApi): Promise<LoadState<UpcomingDues>> {
+  return toState(() => api.getUpcomingDues(), DUES_ERROR_MESSAGE)
+}
+
+export function loadCriticalStock(api: ListsApi): Promise<LoadState<CriticalStock>> {
+  return toState(() => api.getCriticalStock(), STOCK_ERROR_MESSAGE)
 }

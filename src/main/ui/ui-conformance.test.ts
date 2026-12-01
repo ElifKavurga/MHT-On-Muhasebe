@@ -63,8 +63,20 @@ describe('ana sayfalar: durumlar ve sayfalama', () => {
     'Backups'
   ]
 
+  /** Sayfa ve kendi bileşen klasöründeki .tsx dosyaları (ör. pages/dashboard/ altındaki kartlar). */
+  const pageSource = (name: string): string => {
+    const folder = join(ROOT, 'pages', name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase())
+    let parts: string[] = []
+    try {
+      parts = tsxFiles(folder).map((f) => readFileSync(f, 'utf8'))
+    } catch {
+      // Klasörü olmayan sayfa yalnızca kendi dosyasıyla denetlenir.
+    }
+    return [read(`pages/${name}Page.tsx`), ...parts].join('\n')
+  }
+
   it.each(pages)('%sPage yükleniyor, boş ve hata durumlarını kullanır', (name) => {
-    const src = read(`pages/${name}Page.tsx`)
+    const src = pageSource(name)
     expect(src).toMatch(/<LoadingState\b/)
     expect(src).toMatch(/<EmptyState\b/)
     expect(src).toMatch(/<ErrorState\b/)

@@ -9,9 +9,12 @@ import {
   loadCharts,
   loadRecentActivities,
   loadSummary,
-  SAMPLE_UPCOMING_DUES,
+  criticalStockText,
   dueLabel,
-  dueTone
+  dueTone,
+  duesSummaryText,
+  loadCriticalStock,
+  loadUpcomingDues
 } from './dashboard-model'
 
 describe('yaklaşan vadeler', () => {
@@ -19,14 +22,12 @@ describe('yaklaşan vadeler', () => {
     expect(dueTone(-1)).toBe('overdue')
     expect(dueTone(0)).toBe('soon')
     expect(dueTone(7)).toBe('soon')
-    expect(dueTone(8)).toBe('later')
   })
 
   it('durum metni renge ek olarak yazıyla verilir', () => {
     expect(dueLabel(-2)).toBe('2 gün gecikti')
     expect(dueLabel(0)).toBe('Bugün')
     expect(dueLabel(3)).toBe('3 gün kaldı')
-    expect(SAMPLE_UPCOMING_DUES.length).toBeGreaterThan(0)
   })
 })
 
@@ -101,5 +102,48 @@ describe('son işlem türleri', () => {
       expect(ACTIVITY_LABELS[kind]).not.toBe('')
       expect(ACTIVITY_TAG_COLOR[kind]).not.toBe('')
     }
+  })
+})
+
+describe('vade ve kritik stok metinleri', () => {
+  it('vade özeti yalnızca olan grupları söyler', () => {
+    const base = { soonDays: 7, items: [] }
+    expect(
+      duesSummaryText({
+        ...base,
+        overdue: { count: 2, amount: 120_000 },
+        upcoming: { count: 3, amount: 84_000 }
+      })
+    ).toBe('2 geciken (1.200,00 ₺) · 7 gün içinde 3 (840,00 ₺)')
+    expect(
+      duesSummaryText({
+        ...base,
+        overdue: { count: 0, amount: 0 },
+        upcoming: { count: 1, amount: 100 }
+      })
+    ).toBe('7 gün içinde 1 (1,00 ₺)')
+  })
+
+  it('kritik stok metni; eksi stokta ayrı ifade', () => {
+    const item = { productId: 1, code: null, name: 'Kalem', unit: 'ADET', criticalLevel: 5 }
+    expect(criticalStockText({ ...item, stock: 3 })).toBe('3 ADET · kritik seviye 5')
+    expect(criticalStockText({ ...item, stock: -2 })).toBe('-2 ADET · stok eksiye düştü')
+  })
+
+  it('yükleyiciler hata durumunu döner', async () => {
+    const api = {
+      getUpcomingDues: () => Promise.reject(new Error('x')),
+      getCriticalStock: () =>
+        Promise.resolve({
+          ok: false as const,
+          code: 'UNAUTHORIZED' as const,
+          message: 'Oturum yok'
+        })
+    }
+    expect(await loadUpcomingDues(api)).toEqual({
+      status: 'error',
+      message: 'Yaklaşan vadeler yüklenemedi'
+    })
+    expect(await loadCriticalStock(api)).toEqual({ status: 'error', message: 'Oturum yok' })
   })
 })

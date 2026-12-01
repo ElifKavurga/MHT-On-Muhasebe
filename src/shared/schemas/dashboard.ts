@@ -73,8 +73,64 @@ export const recentActivitySchema = z.object({
   /** Cari adı; carisi olmayan nakit hareketinde hesap adı. */
   partyName: z.string(),
   amount: z.number().int(),
-  reference: z.string().nullable()
+  reference: z.string().nullable(),
+  /** İlgili kayda gitmek için: fatura satırında fatura, nakit hareketinde cari veya hesap. */
+  invoiceId: z.number().int().nullable(),
+  accountPartyId: z.number().int().nullable(),
+  cashAccountId: z.number().int().nullable()
 })
+
+/** Yaklaşan vade penceresi (gün) ayarı; ekranı yok. Vadesi bugünden bu kadar gün içinde olan faturalar listelenir. */
+export const DUE_SOON_DAYS_KEY = 'dashboard.due_soon_days'
+export const DEFAULT_DUE_SOON_DAYS = 7
+/** Ana sayfa bloklarında gösterilen en fazla satır; toplam adet ayrıca döner. */
+export const DASHBOARD_LIST_LIMIT = 8
+
+export const upcomingDueSchema = z.object({
+  invoiceId: z.number().int(),
+  invoiceNumber: z.string().nullable(),
+  type: z.enum(['SALES', 'PURCHASE']),
+  accountPartyId: z.number().int(),
+  partyName: z.string(),
+  /** Vade tarihi; faturada vade yoksa düzenleme tarihi (peşin sayılır). */
+  dueDate: z.string(),
+  /** Faturada vade tarihi yazılı değilse true. */
+  dueDateMissing: z.boolean(),
+  /** Bugüne göre gün farkı; negatif gecikmiş demektir. */
+  daysLeft: z.number().int(),
+  /** Kalan tutar (KDV dahil), kuruş. */
+  remaining: z.number().int().positive()
+})
+
+export const upcomingDuesSchema = z.object({
+  /** Yaklaşan vade penceresi (gün). */
+  soonDays: z.number().int().positive(),
+  /** En eski vade önce, en fazla `DASHBOARD_LIST_LIMIT` satır. */
+  items: z.array(upcomingDueSchema),
+  overdue: z.object({ count: z.number().int(), amount: z.number().int() }),
+  upcoming: z.object({ count: z.number().int(), amount: z.number().int() })
+})
+
+export const criticalStockItemSchema = z.object({
+  productId: z.number().int(),
+  code: z.string().nullable(),
+  name: z.string(),
+  unit: z.string(),
+  /** Stok hareketlerinden türeyen bakiye; eksi olabilir. */
+  stock: z.number().int(),
+  criticalLevel: z.number().int().nonnegative()
+})
+
+export const criticalStockSchema = z.object({
+  /** Kritik seviyeye en çok inmiş önce, en fazla `DASHBOARD_LIST_LIMIT` satır. */
+  items: z.array(criticalStockItemSchema),
+  total: z.number().int().nonnegative()
+})
+
+export type UpcomingDue = z.output<typeof upcomingDueSchema>
+export type UpcomingDues = z.output<typeof upcomingDuesSchema>
+export type CriticalStockItem = z.output<typeof criticalStockItemSchema>
+export type CriticalStock = z.output<typeof criticalStockSchema>
 
 export const recentActivitiesSchema = z.object({
   items: z.array(recentActivitySchema)
