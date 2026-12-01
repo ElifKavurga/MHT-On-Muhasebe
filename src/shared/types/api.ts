@@ -96,6 +96,12 @@ export interface Api {
     readonly updateDraft: Call<'invoice:update-draft'>
     readonly cancel: Call<'invoice:cancel'>
   }
+  readonly notification: {
+    readonly list: Call<'notification:list'>
+    readonly unreadCount: Call<'notification:unread-count'>
+    readonly markRead: Call<'notification:mark-read'>
+    readonly markAllRead: Call<'notification:mark-all-read'>
+  }
   readonly report: {
     readonly getPeriod: Call<'report:get-period'>
     readonly getAging: Call<'report:get-aging'>

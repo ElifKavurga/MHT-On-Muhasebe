@@ -13,7 +13,9 @@ import { CashAccountService } from '../services/cash-account-service'
 import { CategoryService } from '../services/category-service'
 import { UnitService } from '../services/unit-service'
 import { WarehouseService } from '../services/warehouse-service'
+import { NOTIFICATION_RULES } from '../notifications/rules'
 import { AgingService } from '../services/aging-service'
+import { NotificationService } from '../services/notification-service'
 import { ReportService } from '../services/report-service'
 import { DemoService } from '../services/demo-service'
 import { DashboardService } from '../services/dashboard-service'
@@ -164,6 +166,11 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     database: deps.database,
     log: getLogger('backup')
   })
+  const notifications = new NotificationService(db, session, {
+    rules: NOTIFICATION_RULES,
+    bookkeeping,
+    log: getLogger('notification')
+  })
   const exports = new ExportService(db, session, {
     exporters: createListExporters({ accountParties, products, reports, aging }),
     chooseSavePath: deps.chooseExportPath,
@@ -272,6 +279,10 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('report:get-aging', (request) => aging.getAging(request))
   handleIpc('report:get-party-summary', (request) => reports.getPartySummary(request))
   handleIpc('report:get-product-summary', (request) => reports.getProductSummary(request))
+  handleIpc('notification:list', (request) => notifications.list(request))
+  handleIpc('notification:unread-count', () => notifications.unreadCount())
+  handleIpc('notification:mark-read', (request) => notifications.markRead(request))
+  handleIpc('notification:mark-all-read', () => notifications.markAllRead())
   handleIpc('demo:seed-data', () => demo.seedData())
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
   handleIpc('dashboard:get-summary', (request) => dashboard.getSummaryStats(request))

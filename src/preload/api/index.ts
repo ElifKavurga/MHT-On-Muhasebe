@@ -128,6 +128,13 @@ export const api: Api = Object.freeze({
   accountMovement: Object.freeze({
     list: (request: IpcRequest<'account-movement:list'>) => invoke('account-movement:list', request)
   }),
+  notification: Object.freeze({
+    list: (request?: IpcRequest<'notification:list'>) => invoke('notification:list', request),
+    unreadCount: () => invoke('notification:unread-count'),
+    markRead: (request: IpcRequest<'notification:mark-read'>) =>
+      invoke('notification:mark-read', request),
+    markAllRead: () => invoke('notification:mark-all-read')
+  }),
   report: Object.freeze({
     getPeriod: (request: IpcRequest<'report:get-period'>) => invoke('report:get-period', request),
     getAging: (request: IpcRequest<'report:get-aging'>) => invoke('report:get-aging', request),
