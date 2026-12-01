@@ -92,3 +92,10 @@ describe('ana sayfalar: durumlar ve sayfalama', () => {
     }
   )
 })
+
+describe('klavye erişimi (NFR-03)', () => {
+  it('dışa aktar menüsü açılınca odak menüye geçer (ok tuşları ve Enter ile seçilir)', () => {
+    const src = read('components/export/ExportButton.tsx')
+    expect(src).toMatch(/<Dropdown\s+autoFocus\b/)
+  })
+})

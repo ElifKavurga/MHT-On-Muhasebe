@@ -33,7 +33,9 @@ export function ExportButton({ target, disabled }: ExportButtonProps): React.JSX
   return (
     <>
       {messageHolder}
+      {/* autoFocus: menü açılınca odak menüye geçer; ok tuşları ve Enter ile biçim seçilir (NFR-03). */}
       <Dropdown
+        autoFocus
         disabled={disabled || running}
         trigger={['click']}
         menu={{
