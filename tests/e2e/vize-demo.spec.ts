@@ -6,7 +6,7 @@ import {
   type Locator,
   type Page
 } from '@playwright/test'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -228,5 +228,22 @@ test('vize demo senaryosu', async () => {
     await expect(page.getByText('Dönem sonu').first()).toBeVisible()
     await expect(page.getByText('6.000,00 ₺').first()).toBeVisible()
     await expect(page.getByRole('button', { name: /Dışa aktar/ })).toBeEnabled()
+  })
+
+  await test.step('rapor: Excel/CSV dışa aktarma', async () => {
+    // Windows kayıt penceresi otomatik testte açılamaz; main süreçte seçilen yol taklit edilir.
+    const file = join(userDataDir, 'donem-raporu.csv')
+    await app.evaluate(({ dialog }, target) => {
+      dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath: target })
+    }, file)
+    await page.getByRole('button', { name: /Dışa aktar/ }).click()
+    await page.getByText('CSV (.csv)').click()
+    await expect(page.getByText(/satır kaydedildi: donem-raporu\.csv/)).toBeVisible()
+    expect(existsSync(file)).toBe(true)
+    const csv = readFileSync(file).subarray(3).toString('utf8')
+    // Ekrandaki rakamlar dosyada: satış KDV hariç 3.250,00, dahil 3.900,00, kasa dönem sonu 6.000,00.
+    expect(csv).toContain('Gelir;Satış (KDV hariç);3250,00;1')
+    expect(csv).toContain('Gelir;Satış (KDV dahil);3900,00;')
+    expect(csv).toContain('Nakit (toplam);Dönem sonu;6000,00;')
   })
 })
