@@ -11,6 +11,7 @@ import { runMigrations } from '../db/migration-runner'
 import { loadMigrations } from '../db/migrations-loader'
 import { createIpcHandler } from '../ipc/handler'
 import { AccountPartyService } from '../services/account-party-service'
+import { AgingService } from '../services/aging-service'
 import { ProductService } from '../services/product-service'
 import { ReportService } from '../services/report-service'
 import {
@@ -54,7 +55,12 @@ afterEach(() => {
 
 function service(): ExportService {
   return new ExportService(db, session, {
-    exporters: createListExporters({ accountParties: parties, products, reports }),
+    exporters: createListExporters({
+      accountParties: parties,
+      products,
+      reports,
+      aging: new AgingService(db, session)
+    }),
     chooseSavePath: choose,
     now: () => new Date(2026, 10, 30, 10, 0)
   })
@@ -164,6 +170,39 @@ describe('ExportService', () => {
     const csv = readFileSync(join(dir, 'rapor.csv')).subarray(3).toString('utf8')
     expect(csv).toContain('Nakit (toplam);Giriş;1500,00;')
     expect(csv).toContain('Gelir;Satış (KDV hariç);0,00;0')
+  })
+
+  it('yaşlandırma: iki taraf tek dosyada, taraf ve dilim sütunlarıyla; satırlar ekrandakiyle aynı', async () => {
+    const aging = new AgingService(db, session)
+    db.prepare(
+      "INSERT INTO AccountParty (name, type, code) VALUES ('Yaşlı Müşteri', 'CUSTOMER', 'Y1')"
+    ).run()
+    const party = (
+      db.prepare("SELECT id FROM AccountParty WHERE code = 'Y1'").get() as { id: number }
+    ).id
+    db.prepare(
+      "INSERT INTO Invoice (invoice_number, type, account_party_id, issue_date, due_date, subtotal, vat_total, grand_total, status) VALUES ('Y-1', 'SALES', ?, '2026-08-01', '2026-08-15', 10000, 0, 10000, 'ISSUED')"
+    ).run(party)
+    db.prepare(
+      "INSERT INTO AccountMovement (account_party_id, invoice_id, movement_type, debit_amount, credit_amount, date) VALUES (?, (SELECT id FROM Invoice WHERE invoice_number = 'Y-1'), 'INVOICE_SALES', 10000, 0, '2026-08-01')"
+    ).run(party)
+    const filters = { asOfDate: '2026-11-30' }
+    const screen = aging.getAging(filters)
+    chosen = join(dir, 'yas.csv')
+    const r = await service().exportList({ list: 'aging', format: 'csv', filters })
+    expect(r).toMatchObject({
+      status: 'saved',
+      rowCount: screen.receivable.rows.length + screen.payable.rows.length
+    })
+    expect(choose).toHaveBeenCalledWith('Yaşlandırma-2026-11-30.csv', 'csv')
+    const lines = readFileSync(join(dir, 'yas.csv')).subarray(3).toString('utf8').split('\r\n')
+    expect(lines[0]).toBe(
+      'Taraf;Rapor tarihi;Cari kodu;Cari;Durum;Vadesi gelmemiş;1-30 gün;31-60 gün;61-90 gün;90+ gün;Avans;Toplam;Açık fatura;En eski gecikme (gün)'
+    )
+    // 15 Ağustos vadeli fatura 30 Kasım'da 107 gün gecikmiş: 90+ dilimi.
+    expect(lines[1]).toBe(
+      'Alacak;30.11.2026;Y1;Yaşlı Müşteri;Aktif;0,00;0,00;0,00;0,00;100,00;0,00;100,00;1;107'
+    )
   })
 
   it('dönem raporu ters aralıkla dışa aktarılamaz', async () => {

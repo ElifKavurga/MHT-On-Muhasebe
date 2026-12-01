@@ -98,6 +98,7 @@ export interface Api {
   }
   readonly report: {
     readonly getPeriod: Call<'report:get-period'>
+    readonly getAging: Call<'report:get-aging'>
   }
   readonly demo: {
     readonly seedData: Call<'demo:seed-data'>

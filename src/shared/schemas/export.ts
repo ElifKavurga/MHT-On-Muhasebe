@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { accountPartyListRequestSchema } from './account-party'
+import { agingRequestSchema } from './aging'
 import { productListRequestSchema } from './product'
 import { periodReportRequestSchema } from './report'
 
@@ -30,6 +31,12 @@ export const exportListRequestSchema = z.discriminatedUnion('list', [
     list: z.literal('period-report'),
     format,
     filters: periodReportRequestSchema
+  }),
+  /** Alacak/borç yaşlandırma (iki taraf tek dosyada, "Taraf" sütunuyla); süzgeç rapor tarihidir. */
+  z.strictObject({
+    list: z.literal('aging'),
+    format,
+    filters: agingRequestSchema
   })
 ])
 

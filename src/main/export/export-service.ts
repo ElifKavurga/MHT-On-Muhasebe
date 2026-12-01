@@ -124,6 +124,8 @@ export class ExportService {
         return prepare(this.deps.exporters.product, request.filters)
       case 'period-report':
         return prepare(this.deps.exporters['period-report'], request.filters)
+      case 'aging':
+        return prepare(this.deps.exporters.aging, request.filters)
     }
   }
 }

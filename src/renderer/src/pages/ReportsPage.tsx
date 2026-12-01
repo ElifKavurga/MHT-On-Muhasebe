@@ -1,4 +1,4 @@
-import { DatePicker, Segmented, Space, Table, Tag, Typography } from 'antd'
+import { DatePicker, Segmented, Space, Table, Tabs, Tag, Typography } from 'antd'
 import type { RangePickerProps } from 'antd/es/date-picker'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
@@ -12,6 +12,7 @@ import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/ta
 import type { PeriodReport } from '@shared/schemas/report'
 import { formatTL } from '@shared/utils/currency'
 import './dashboard/dashboard.css'
+import { AgingTab } from './reports/AgingTab'
 import {
   type CashRow,
   type InvoiceSideRow,
@@ -167,7 +168,7 @@ let rememberedPickerValue: PickerValue = null
  * Raporlar (özet stili): dönem seçimi ve dönem raporu (FR-43). Dönem değişince rapor kendiliğinden
  * yenilenir; seçim sayfadan çıkıp dönünce korunur ve sayfadaki tüm bölümler bunu kullanır.
  */
-export function ReportsPage(): React.JSX.Element {
+function PeriodReportTab(): React.JSX.Element {
   const [selection, setSelection] = useState<RangeSelection>(getRememberedSelection)
   const [pickerValue, setPickerValue] = useState<PickerValue>(rememberedPickerValue)
   const [loaded, setLoaded] = useState<{ key: string; state: ReportState } | null>(null)
@@ -201,70 +202,96 @@ export function ReportsPage(): React.JSX.Element {
   const customFilled = selection.custom.from !== '' || selection.custom.to !== ''
 
   return (
+    <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+      <section aria-label="Dönem" className="mht-dash-actions">
+        <Segmented<PeriodKey>
+          options={[...PERIOD_OPTIONS]}
+          value={selection.period}
+          onChange={(period) => {
+            select({ ...selection, period })
+          }}
+        />
+        {selection.period === 'custom' ? (
+          <DatePicker.RangePicker
+            format={DATE_FORMAT}
+            placeholder={['Başlangıç tarihi', 'Bitiş tarihi']}
+            aria-label="Tarih aralığı"
+            value={pickerValue}
+            status={showCustomHint && customFilled ? 'error' : undefined}
+            onChange={(dates, [from, to]) => {
+              rememberedPickerValue = dates
+              setPickerValue(dates)
+              select({ ...selection, custom: { from, to } })
+            }}
+          />
+        ) : null}
+        {/* Hazır dönemin hangi günleri kapsadığı; özel aralıkta tarihler seçicide görünür. */}
+        {resolved.ok && selection.period !== 'custom' ? (
+          <Typography.Text type="secondary">{rangeLabel(resolved.range)}</Typography.Text>
+        ) : null}
+        <div style={{ flex: 1 }} />
+        {resolved.ok ? (
+          <ExportButton
+            target={{ list: 'period-report', filters: resolved.range }}
+            disabled={state.status !== 'ready'}
+          />
+        ) : null}
+      </section>
+      {showCustomHint ? (
+        <Typography.Text type={customFilled ? 'danger' : 'secondary'}>
+          {resolved.message}
+        </Typography.Text>
+      ) : null}
+
+      {showCustomHint ? null : state.status === 'loading' ? (
+        <LoadingState message="Rapor hazırlanıyor" />
+      ) : state.status === 'error' ? (
+        <ErrorState
+          message={state.message}
+          hint="Tekrar deneyin"
+          onRetry={() => {
+            setReloadKey((n) => n + 1)
+          }}
+        />
+      ) : state.status === 'empty' ? (
+        <EmptyState
+          title="Bu dönemde işlem bulunmuyor"
+          description="Başka bir dönem seçin veya fatura ve tahsilat girin"
+        />
+      ) : (
+        <ReportBody report={state.report} />
+      )}
+    </Space>
+  )
+}
+
+type ReportTab = 'period' | 'aging'
+let rememberedTab: ReportTab = 'period'
+
+/**
+ * Raporlar (özet stili): dönem raporu (FR-43) ve alacak/borç yaşlandırma (FR-44) sekmeleri. Seçili
+ * sekme ve her sekmenin seçimi uygulama açıkken korunur.
+ */
+export function ReportsPage(): React.JSX.Element {
+  const [tab, setTab] = useState<ReportTab>(rememberedTab)
+  return (
     <PanelSurface>
       <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
         <Typography.Title level={4} style={{ margin: 0 }}>
           Raporlar
         </Typography.Title>
-
-        <section aria-label="Dönem" className="mht-dash-actions">
-          <Segmented<PeriodKey>
-            options={[...PERIOD_OPTIONS]}
-            value={selection.period}
-            onChange={(period) => {
-              select({ ...selection, period })
-            }}
-          />
-          {selection.period === 'custom' ? (
-            <DatePicker.RangePicker
-              format={DATE_FORMAT}
-              placeholder={['Başlangıç tarihi', 'Bitiş tarihi']}
-              aria-label="Tarih aralığı"
-              value={pickerValue}
-              status={showCustomHint && customFilled ? 'error' : undefined}
-              onChange={(dates, [from, to]) => {
-                rememberedPickerValue = dates
-                setPickerValue(dates)
-                select({ ...selection, custom: { from, to } })
-              }}
-            />
-          ) : null}
-          {/* Hazır dönemin hangi günleri kapsadığı; özel aralıkta tarihler seçicide görünür. */}
-          {resolved.ok && selection.period !== 'custom' ? (
-            <Typography.Text type="secondary">{rangeLabel(resolved.range)}</Typography.Text>
-          ) : null}
-          <div style={{ flex: 1 }} />
-          {resolved.ok ? (
-            <ExportButton
-              target={{ list: 'period-report', filters: resolved.range }}
-              disabled={state.status !== 'ready'}
-            />
-          ) : null}
-        </section>
-        {showCustomHint ? (
-          <Typography.Text type={customFilled ? 'danger' : 'secondary'}>
-            {resolved.message}
-          </Typography.Text>
-        ) : null}
-
-        {showCustomHint ? null : state.status === 'loading' ? (
-          <LoadingState message="Rapor hazırlanıyor" />
-        ) : state.status === 'error' ? (
-          <ErrorState
-            message={state.message}
-            hint="Tekrar deneyin"
-            onRetry={() => {
-              setReloadKey((n) => n + 1)
-            }}
-          />
-        ) : state.status === 'empty' ? (
-          <EmptyState
-            title="Bu dönemde işlem bulunmuyor"
-            description="Başka bir dönem seçin veya fatura ve tahsilat girin"
-          />
-        ) : (
-          <ReportBody report={state.report} />
-        )}
+        <Tabs
+          activeKey={tab}
+          onChange={(key) => {
+            rememberedTab = key as ReportTab
+            setTab(key as ReportTab)
+          }}
+          destroyOnHidden
+          items={[
+            { key: 'period', label: 'Dönem raporu', children: <PeriodReportTab /> },
+            { key: 'aging', label: 'Yaşlandırma', children: <AgingTab /> }
+          ]}
+        />
       </Space>
     </PanelSurface>
   )

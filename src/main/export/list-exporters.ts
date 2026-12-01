@@ -5,8 +5,10 @@ import type { ExportListName, exportListRequestSchema } from '@shared/schemas/ex
 import { MAX_PAGE_SIZE } from '@shared/schemas/account-party'
 import type { AccountPartyService } from '../services/account-party-service'
 import type { ProductService } from '../services/product-service'
+import type { AgingService } from '../services/aging-service'
 import type { ReportService } from '../services/report-service'
 import type { ExportColumn } from './export-format'
+import { AGING_COLUMNS, type AgingExportRow, agingExportRows } from './aging-rows'
 import { REPORT_LINE_COLUMNS, type ReportLine, periodReportLines } from './report-lines'
 
 type ExportRequest = z.output<typeof exportListRequestSchema>
@@ -72,12 +74,14 @@ export interface ListServices {
   accountParties: Pick<AccountPartyService, 'list'>
   products: Pick<ProductService, 'list'>
   reports: Pick<ReportService, 'getPeriodReport'>
+  aging: Pick<AgingService, 'getAging'>
 }
 
 interface RowOf {
   'account-party': AccountPartyRecord
   product: ProductRecord
   'period-report': ReportLine
+  aging: AgingExportRow
 }
 
 export type ListExporters = {
@@ -105,6 +109,11 @@ export function createListExporters(services: ListServices): ListExporters {
       title: 'Dönem raporu',
       columns: REPORT_LINE_COLUMNS,
       fetchAll: (range) => periodReportLines(services.reports.getPeriodReport(range))
+    },
+    aging: {
+      title: 'Yaşlandırma',
+      columns: AGING_COLUMNS,
+      fetchAll: (filters) => agingExportRows(services.aging.getAging(filters))
     }
   }
 }

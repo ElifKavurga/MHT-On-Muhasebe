@@ -246,4 +246,20 @@ test('vize demo senaryosu', async () => {
     expect(csv).toContain('Gelir;Satış (KDV dahil);3900,00;')
     expect(csv).toContain('Nakit (toplam);Dönem sonu;6000,00;')
   })
+
+  await test.step('rapor: alacak/borç yaşlandırma ve cari detayına geçiş', async () => {
+    await page.getByRole('tab', { name: 'Yaşlandırma' }).click()
+    // Satış 3.900,00 - tahsilat 1.000,00 = 2.900,00 açık alacak; vadesi bugün, gecikme yok.
+    const row = page.getByRole('row', { name: /Ahmet Yılmaz/ })
+    await expect(row).toContainText('2.900,00 ₺')
+    await expect(row).toContainText('Vadesinde')
+    await expect(page.getByText(/Toplam alacak 2\.900,00 ₺ · vadesi geçmiş yok/)).toBeVisible()
+    await row.click()
+    await expect(page.getByRole('dialog')).toContainText('Cari detayı: Ahmet Yılmaz')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+    // Alış 20 x 400,00 + %20 KDV = 9.600,00 açık borç.
+    await page.getByText('Borçlar', { exact: true }).click()
+    await expect(page.getByRole('row', { name: /Toptan Elektronik/ })).toContainText('9.600,00 ₺')
+  })
 })

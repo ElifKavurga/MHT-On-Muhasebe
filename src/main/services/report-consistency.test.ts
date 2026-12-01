@@ -17,6 +17,7 @@ import { DemoService } from './demo-service'
 import { InvoicePaymentService } from './invoice-payment-service'
 import { InvoiceService } from './invoice-service'
 import { ProductService } from './product-service'
+import { AgingService } from './aging-service'
 import { ReportService } from './report-service'
 
 /**
@@ -288,7 +289,8 @@ describe('dışa aktarılan rapor ekrandakiyle aynıdır', () => {
       exporters: createListExporters({
         accountParties: new AccountPartyService(db, session),
         products: new ProductService(db, session),
-        reports
+        reports,
+        aging: new AgingService(db, session)
       }),
       chooseSavePath: () => Promise.resolve(file)
     })

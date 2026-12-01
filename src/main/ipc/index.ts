@@ -13,6 +13,7 @@ import { CashAccountService } from '../services/cash-account-service'
 import { CategoryService } from '../services/category-service'
 import { UnitService } from '../services/unit-service'
 import { WarehouseService } from '../services/warehouse-service'
+import { AgingService } from '../services/aging-service'
 import { ReportService } from '../services/report-service'
 import { DemoService } from '../services/demo-service'
 import { DashboardService } from '../services/dashboard-service'
@@ -96,6 +97,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   const demo = new DemoService(db, session)
   const invoicePayments = new InvoicePaymentService(db, session)
   const reports = new ReportService(db, session)
+  const aging = new AgingService(db, session)
   const manualBackup = new ManualBackupService(
     db,
     session,
@@ -163,7 +165,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     log: getLogger('backup')
   })
   const exports = new ExportService(db, session, {
-    exporters: createListExporters({ accountParties, products, reports }),
+    exporters: createListExporters({ accountParties, products, reports, aging }),
     chooseSavePath: deps.chooseExportPath,
     log: getLogger('export')
   })
@@ -267,6 +269,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('cash-movement:transfer', (request) => cashMovements.transferBetweenAccounts(request))
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
   handleIpc('report:get-period', (request) => reports.getPeriodReport(request))
+  handleIpc('report:get-aging', (request) => aging.getAging(request))
   handleIpc('demo:seed-data', () => demo.seedData())
   handleIpc('demo:reset-and-seed', () => demo.resetAndSeed())
   handleIpc('dashboard:get-summary', (request) => dashboard.getSummaryStats(request))
