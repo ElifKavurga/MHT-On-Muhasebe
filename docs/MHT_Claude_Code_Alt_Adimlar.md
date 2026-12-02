@@ -299,6 +299,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 3.2 `IncomeExpense` migration ve sayfası
   - Not: Migration 017 (`IncomeExpense`, `CashMovement.income_expense_id`). Kategori sabit listedir (`shared/constants/income-expense.ts`); tutar KDV'siz, tek kasa/banka hesabına bağlı. Kayıt + nakit hareketi + bakiye tek transaction; iptal ters hareketle (silme yok). Sayfa: Kasa/banka > Gelir/gider sekmesi. Dönem raporu farkı fatura dışı gelir/gideri içerir (`other`), sıra dışı gider kuralı da. Açık: gün sonu raporunda bu hareketler "diğer giriş/çıkış" görünür; Ctrl+N bu sekmede bağlı değil.
 - [x] 3.3 Testler
+  - Not: `returns-income-expense-consistency.test.ts`: alış, satış, kısmi iade (biri iptal), alış iadesi, tahsilat ve gelir/gider (biri iptal) senaryosunda stok, cari ve kasa bakiyesi hareket toplamıyla, dönem raporu ham tablolarla doğrulanır. Bilinçli bozmalar (rapor işareti, fatura dışı fark, iptal ters hareketi, iade stok yönü, iade iptalinde stok, iade cari düşümü) testi kırdı. Önceki testler: `invoice-return.test.ts`, `income-expense-service.test.ts`.
 
 ### S7-A4 Çek/senet (Should)
 - [ ] 4.1 `Cheque` migration, servis ve durumlar
