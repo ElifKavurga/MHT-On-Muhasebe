@@ -11,6 +11,7 @@ işaretlenerek kullanılır. Gerçek müşteri, vergi no, parola ve kurtarma kod
       yedeği çalışmaz, uygulama yine de çalışır).
 - [ ] Dosya USB'ye kopyalandı. Bütünlük için SHA-256 (02.12.2026 derlemesi):
       `9DB24871E2D7850EBC4D1321DAF10907458FDDD47D91C2632118B8FB31DE66F8`
+      (güncel özet ve imza durumu için: `npm run dist:kontrol`; yeniden derlenen dosyanın özeti değişir)
       Dükkânda kontrol: `Get-FileHash .\MHT-On-Muhasebe-Kurulum-0.1.0.exe`
 - [ ] Yanında: Excel şablonları için ürün/cari listesi (varsa), dükkânın firma bilgileri (unvan, adres,
       telefon, vergi dairesi/no, logo PNG/JPEG), açılış bakiyeleri (kasa, banka, cari borç/alacak).
@@ -20,7 +21,7 @@ işaretlenerek kullanılır. Gerçek müşteri, vergi no, parola ve kurtarma kod
 
 - [ ] Windows 10/11 x64 olduğunu doğrula. Önceki kurulum/veri klasörü yok (`%APPDATA%\MHT Ön Muhasebe`).
 - [ ] Kurulum dosyasını çalıştır. İmzasız olduğu için SmartScreen "Windows bilgisayarınızı korudu"
-      derse: Ek bilgi → Yine de çalıştır. Kurulum klasörünü varsayılan bırak (kullanıcı başına kurulum,
+      derse: Ek bilgi → Yine de çalıştır (ayrıntı: `docs/KOD_IMZALAMA.md`). Kurulum klasörünü varsayılan bırak (kullanıcı başına kurulum,
       yönetici şifresi gerekmez).
 - [ ] Masaüstü kısayolundan aç; açılış hatasız, giriş/kurulum ekranı geliyor.
 
