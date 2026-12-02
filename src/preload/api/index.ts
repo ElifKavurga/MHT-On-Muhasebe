@@ -155,6 +155,9 @@ export const api: Api = Object.freeze({
   export: Object.freeze({
     list: (request: IpcRequest<'export:list'>) => invoke('export:list', request)
   }),
+  importFile: Object.freeze({
+    read: (request: IpcRequest<'import:read'>) => invoke('import:read', request)
+  }),
   importTemplate: Object.freeze({
     save: (request: IpcRequest<'import-template:save'>) => invoke('import-template:save', request)
   }),

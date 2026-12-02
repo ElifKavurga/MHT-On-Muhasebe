@@ -12,6 +12,7 @@ import {
 import { CustomerDetailModal } from '@renderer/components/customers/CustomerDetailModal'
 import { CustomerStatementModal } from '@renderer/components/customers/CustomerStatementModal'
 import { TableSurface } from '@renderer/components/TableSurface'
+import { ImportButton } from '@renderer/components/import/ImportButton'
 import { ImportTemplateButton } from '@renderer/components/import/ImportTemplateButton'
 import { ExportButton } from '@renderer/components/export/ExportButton'
 import { withoutPaging } from '@renderer/components/export/export-model'
@@ -238,6 +239,7 @@ export function CustomersPage(): React.JSX.Element {
         style={{ width: 120 }}
       />
       <div style={{ flex: 1 }} />
+      <ImportButton kind="account-party" />
       <ImportTemplateButton kind="account-party" />
       <ExportButton
         target={{ list: 'account-party', filters: withoutPaging(toListRequest(filters)) }}

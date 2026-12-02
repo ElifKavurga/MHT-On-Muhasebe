@@ -51,6 +51,7 @@ import {
   setupRestoreRequestSchema
 } from '../schemas/backup'
 import { exportListRequestSchema, exportListResponseSchema } from '../schemas/export'
+import { importReadRequestSchema, importReadResponseSchema } from '../schemas/import-read'
 import {
   importTemplateSaveRequestSchema,
   importTemplateSaveResponseSchema
@@ -248,6 +249,7 @@ export const ipcContract = {
   'product:list': { request: productListRequestSchema, response: productListResponseSchema },
   /** Listeyi (ekrandaki süzgeçle tüm sayfalar) .xlsx/.csv olarak kaydeder; yer main'de seçilir. */
   'export:list': { request: exportListRequestSchema, response: exportListResponseSchema },
+  'import:read': { request: importReadRequestSchema, response: importReadResponseSchema },
   'import-template:save': {
     request: importTemplateSaveRequestSchema,
     response: importTemplateSaveResponseSchema

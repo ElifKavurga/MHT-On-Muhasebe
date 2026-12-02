@@ -289,7 +289,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 
 ### S7-A2 Excel içe aktarma
 - [x] 2.1 Ürün ve cari şablon dosyaları — sütun kuralları tek yerde (`shared/constants/import-templates.ts`; A2.2 eşleştirmesi de buradan okuyacak), `main/import/` (`template-workbook.ts`, `ImportTemplateService`), kanal `import-template:save` (Zod, oturum, kayıt penceresi; denetim kaydı yok, veri içermez). .xlsx: "Şablon" (yalnızca başlıklar, zorunlular mavi), "Örnek" (2 satır, içe aktarılmaz), "Açıklama" (kurallar). Cariler ve Ürün/stok sayfalarında "Şablon indir". Testler: sayfa/başlık içeriği, örnekler gerçek ürün/cari şemalarından geçer, vazgeç/uzantı/oturum/yazma hatası; E2E iki şablon indirme. **Açık:** açılış stoğu ve bakiyesi şablonda yok (hareketlerden oluşur); gerçek Excel'de açılmadı
-- [x] 2.2 Dosya okuma, sütun eşleştirme, önizleme
+- [x] 2.2 Dosya okuma, sütun eşleştirme, önizleme — kanal `import:read` (Zod, oturum): main'de dosya seçtirilir (.xlsx, ≤5 MB, ≤5.000 satır, ≤50 sütun), exceljs ile okunur (`read-workbook.ts`: "Şablon" sayfası yoksa ilki; tarih/formül/zengin metin düz metne; boş satır atlanır), tüm satırlar main'de belirteçle tutulur (`ImportReadService.get(token)`, A2.3/2.4 kullanacak), arayüze ilk 10 satır + önerilen eşleştirme gider (`shared/utils/import-mapping.ts`: Türkçe harf/boşluk önemsiz). "İçe aktar" penceresi Cariler ve Ürün/stok'ta: alan başına sütun seçimi, zorunlu alan uyarısı, önizleme; veritabanına yazmaz. Testler: okuma/tür çevirme/sınırlar/bozuk dosya/oturum/belirteç, eşleştirme; E2E ürün dosyası eşleştirme önizlemesi. **Açık:** doğrulama ve kayıt (A2.3, 2.4); CSV yok; pencere şimdilik yalnızca "Kapat"
 - [x] 2.3 Doğrulama ve hatalı satır raporu
 - [x] 2.4 Tek transaction'da kaydetme; testler
 

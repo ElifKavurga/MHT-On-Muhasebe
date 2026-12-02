@@ -286,6 +286,28 @@ test('vize demo senaryosu', async () => {
     await page.screenshot({ path: join('test-results', 'import-template-button.png') })
   })
 
+  await test.step('içe aktarma: dosya okuma, sütun eşleştirme, önizleme (S7-A2.2)', async () => {
+    await goTo('Ürün/stok')
+    const file = join(userDataDir, 'urunler-ice.xlsx')
+    const wb = new ExcelJS.Workbook()
+    const ws = wb.addWorksheet('Liste')
+    ws.addRow(['ÜRÜN ADI', 'satış fiyatı', 'Barkod'])
+    ws.addRow(['Mouse pad', 120, '5550001'])
+    ws.addRow(['Kulaklık', 800, '5550002'])
+    await wb.xlsx.writeFile(file)
+    await app.evaluate(({ dialog }, p) => {
+      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [p] })
+    }, file)
+    await page.getByRole('button', { name: 'İçe aktar' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('urunler-ice.xlsx · Liste sayfası · 2 satır')
+    await expect(dialog.getByRole('row', { name: /Mouse pad/ })).toContainText('120')
+    await expect(dialog.getByRole('row', { name: /Kulaklık/ })).toContainText('5550002')
+    await page.screenshot({ path: join('test-results', 'import-mapping.png') })
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+  })
+
   await test.step('stok kontrolü: 20 giriş - 5 çıkış = 15', async () => {
     await goTo('Ürün/stok')
     // Sütunlar: kod, barkod, ad, birim, KDV, alış, satış, stok.

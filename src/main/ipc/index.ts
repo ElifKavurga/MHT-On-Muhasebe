@@ -39,6 +39,7 @@ import { DriveRetentionService } from '../services/drive-retention-service'
 import { SetupRestoreService } from '../services/setup-restore-service'
 import { type ChooseSavePath, ExportService } from '../export/export-service'
 import { createListExporters } from '../export/list-exporters'
+import { type ChooseImportFile, ImportReadService } from '../import/import-read-service'
 import { ImportTemplateService } from '../import/import-template-service'
 import { type ChoosePdfPath, type PrintRenderer, PrintService } from '../print/print-service'
 import type { GoogleConfig } from '../google/google-config'
@@ -72,6 +73,7 @@ export interface IpcDependencies {
   openExternal: (url: string) => Promise<void>
   /** Dışa aktarma dosyasının kaydedileceği yeri kullanıcıya seçtirir (kayıt penceresi). */
   chooseExportPath: ChooseSavePath
+  chooseImportFile: ChooseImportFile
   /** PDF'in kaydedileceği dosyayı kullanıcıya seçtirir (kayıt penceresi). */
   choosePdfPath: ChoosePdfPath
   /** Belge HTML'ini Electron'da PDF'e çeviren ve önizleme penceresini açan katman. */
@@ -193,6 +195,10 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     }),
     chooseSavePath: deps.chooseExportPath,
     log: getLogger('export')
+  })
+  const importReader = new ImportReadService(session, {
+    chooseFile: deps.chooseImportFile,
+    log: getLogger('import')
   })
   const importTemplates = new ImportTemplateService(session, {
     chooseSavePath: deps.chooseExportPath,
@@ -334,6 +340,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('backup:get-status', () => backupQueries.getStatus())
   handleIpc('backup:get-indicator', () => backupQueries.getIndicator())
   handleIpc('export:list', (request) => exports.exportList(request))
+  handleIpc('import:read', (request) => importReader.read(request))
   handleIpc('import-template:save', (request) => importTemplates.save(request))
   handleIpc('print:preview', (request) => printing.preview(request))
   handleIpc('print:save-pdf', (request) => printing.savePdf(request))

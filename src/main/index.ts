@@ -85,6 +85,20 @@ async function chooseRestoreFile(): Promise<string | null> {
   return result.canceled ? null : (result.filePaths[0] ?? null)
 }
 
+/** İçe aktarılacak Excel dosyasını seçtirir; vazgeçerse null. */
+async function chooseImportFile(kind: 'product' | 'account-party'): Promise<string | null> {
+  const options: Electron.OpenDialogOptions = {
+    title: kind === 'product' ? 'Ürün dosyasını seçin' : 'Cari dosyasını seçin',
+    buttonLabel: 'Dosyayı seç',
+    properties: ['openFile'],
+    filters: [{ name: 'Excel çalışma kitabı (.xlsx)', extensions: ['xlsx'] }]
+  }
+  const result = mainWindow
+    ? await dialog.showOpenDialog(mainWindow, options)
+    : await dialog.showOpenDialog(options)
+  return result.canceled ? null : (result.filePaths[0] ?? null)
+}
+
 /** Yalnızca Google giriş adresi sistem tarayıcısında açılır; başka adres reddedilir. */
 async function openGoogleSignIn(url: string): Promise<void> {
   if (!url.startsWith('https://accounts.google.com/')) throw new Error('beklenmeyen adres')
@@ -193,6 +207,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       chooseBackupFolder,
       chooseRestoreFile,
       chooseExportPath,
+      chooseImportFile,
       choosePdfPath,
       printRenderer: new ElectronPrintRenderer({
         parent: () => mainWindow,
