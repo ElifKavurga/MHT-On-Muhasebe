@@ -119,9 +119,11 @@ export function mergeParties(lists: readonly AccountPartyRecord[][]): AccountPar
 /** Ürün seçilince satırın varsayılanları: satışta satış fiyatı, alışta alış fiyatı ve ürünün KDV oranı. */
 export function productDefaults(
   type: InvoiceType,
-  product: Pick<ProductRecord, 'salePrice' | 'purchasePrice' | 'vatRate'>
+  product: Pick<ProductRecord, 'salePrice' | 'purchasePrice' | 'vatRate'>,
+  /** Satışta carinin fiyat listesindeki fiyat (kuruş); varsa kart fiyatının yerine önerilir. */
+  listPrice: number | null = null
 ): Pick<InvoiceItemFormValues, 'unitPrice' | 'vatRate'> {
-  const cents = type === 'SALES' ? product.salePrice : product.purchasePrice
+  const cents = type === 'SALES' ? (listPrice ?? product.salePrice) : product.purchasePrice
   return { unitPrice: formatTL(cents, { symbol: false }), vatRate: product.vatRate }
 }
 

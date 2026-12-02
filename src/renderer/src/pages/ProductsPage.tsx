@@ -14,6 +14,8 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
+import { BulkPriceModal } from '@renderer/components/products/BulkPriceModal'
+import { PriceListsModal } from '@renderer/components/products/PriceListsModal'
 import { CatalogManagerModal } from '@renderer/components/products/CatalogManagerModal'
 import { ProductFormModal } from '@renderer/components/products/ProductFormModal'
 import type { ProductFormMode } from '@renderer/components/products/product-form-model'
@@ -57,6 +59,8 @@ export function ProductsPage(): React.JSX.Element {
   const [formTarget, setFormTarget] = useState<ProductFormMode | null>(null)
   const [movementsOf, setMovementsOf] = useState<ProductRecord | null>(null)
   const [catalogOpen, setCatalogOpen] = useState(false)
+  const [priceListsOpen, setPriceListsOpen] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
   const [messageApi, messageHolder] = message.useMessage()
 
   // Arama kutusu yazıldıkça her tuşta değil, kısa bir beklemeden sonra süzgece işlenir.
@@ -232,6 +236,20 @@ export function ProductsPage(): React.JSX.Element {
       <ExportButton target={{ list: 'product', filters: withoutPaging(toListRequest(filters)) }} />
       <Button
         onClick={() => {
+          setPriceListsOpen(true)
+        }}
+      >
+        Fiyat listeleri
+      </Button>
+      <Button
+        onClick={() => {
+          setBulkOpen(true)
+        }}
+      >
+        Toplu fiyat güncelle
+      </Button>
+      <Button
+        onClick={() => {
           setCatalogOpen(true)
         }}
       >
@@ -333,6 +351,23 @@ export function ProductsPage(): React.JSX.Element {
         onSaved={(_record, notice) => {
           setFormTarget(null)
           void messageApi.success(notice)
+          reload()
+        }}
+      />
+      <PriceListsModal
+        open={priceListsOpen}
+        onClose={() => {
+          setPriceListsOpen(false)
+        }}
+      />
+      <BulkPriceModal
+        open={bulkOpen}
+        onClose={() => {
+          setBulkOpen(false)
+        }}
+        onApplied={(text) => {
+          setBulkOpen(false)
+          void messageApi.success(text)
           reload()
         }}
       />

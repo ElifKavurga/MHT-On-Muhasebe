@@ -27,6 +27,7 @@ import { ProductService } from '../services/product-service'
 import { AccountMovementService } from '../services/account-movement-service'
 import { CashMovementService } from '../services/cash-movement-service'
 import { ChequeService } from '../services/cheque-service'
+import { PriceListService } from '../services/price-list-service'
 import { IncomeExpenseService } from '../services/income-expense-service'
 import { StockMovementService } from '../services/stock-movement-service'
 import { SettingService } from '../services/setting-service'
@@ -111,6 +112,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   const cashMovements = new CashMovementService(db, session)
   const incomeExpenses = new IncomeExpenseService(db, session)
   const cheques = new ChequeService(db, session)
+  const priceLists = new PriceListService(db, session)
   const dashboard = new DashboardService(db, session)
   const demo = new DemoService(db, session)
   const invoicePayments = new InvoicePaymentService(db, session)
@@ -330,6 +332,11 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('invoice-payment:list-by-invoice', (request) => invoicePayments.listByInvoice(request))
   handleIpc('cash-movement:transfer', (request) => cashMovements.transferBetweenAccounts(request))
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
+  handleIpc('price-list:list', () => priceLists.list())
+  handleIpc('price-list:get', (request) => priceLists.get(request))
+  handleIpc('price-list:save', (request) => priceLists.save(request))
+  handleIpc('price-list:party-prices', (request) => priceLists.partyPrices(request))
+  handleIpc('price-list:bulk-update', (request) => priceLists.bulkUpdate(request))
   handleIpc('cheque:list', (request) => cheques.list(request))
   handleIpc('cheque:get', (request) => cheques.get(request))
   handleIpc('cheque:create', (request) => cheques.create(request))

@@ -95,6 +95,12 @@ function InvoiceForm({
   const [products, setProducts] = useState<ProductRecord[] | null>(null)
   const [partyLoad, setPartyLoad] = useState<PartyLoad | null>(null)
   const [lookupFailed, setLookupFailed] = useState(false)
+  // Carinin bağlı fiyat listesi (yalnızca satışta); yeni seçilen ürünün birim fiyatı buradan önerilir.
+  const [loadedPrices, setLoadedPrices] = useState<{
+    partyId: number
+    name: string
+    prices: Map<number, number>
+  } | null>(null)
 
   const { control, handleSubmit, setValue, getValues, formState } = useForm<InvoiceFormValues>({
     defaultValues: valuesFor(target)
@@ -104,6 +110,35 @@ function InvoiceForm({
   const items = useWatch({ control, name: 'items' })
   const generalDiscount = useWatch({ control, name: 'discountTotal' })
   const totals = liveTotals(items, generalDiscount)
+  const partyId = useWatch({ control, name: 'accountPartyId' })
+  // Liste yalnızca şu anki satış carisine aitse geçerlidir.
+  const priceList = type === 'SALES' && loadedPrices?.partyId === partyId ? loadedPrices : null
+
+  useEffect(() => {
+    if (type !== 'SALES' || partyId === null) return
+    let cancelled = false
+    window.api.priceList
+      .partyPrices({ accountPartyId: partyId })
+      .then((r) => {
+        if (cancelled) return
+        setLoadedPrices(
+          r.ok && r.data.name !== null
+            ? {
+                partyId,
+                name: r.data.name,
+                prices: new Map(r.data.prices.map((p) => [p.productId, p.price]))
+              }
+            : null
+        )
+      })
+      .catch(() => {
+        // Liste fiyatı isteğe bağlıdır; alınamazsa kart fiyatı kullanılır.
+        if (!cancelled) setLoadedPrices(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [type, partyId])
 
   // Ürünler pencere açılınca bir kez yüklenir.
   useEffect(() => {
@@ -255,7 +290,11 @@ function InvoiceForm({
                   clearError(`items.${String(index)}.productId`)
                   const product = products?.find((p) => p.id === id)
                   if (product) {
-                    const defaults = productDefaults(getValues('type'), product)
+                    const defaults = productDefaults(
+                      getValues('type'),
+                      product,
+                      priceList?.prices.get(product.id) ?? null
+                    )
                     setValue(`items.${index}.unitPrice`, defaults.unitPrice)
                     setValue(`items.${index}.vatRate`, defaults.vatRate)
                   }
@@ -476,6 +515,12 @@ function InvoiceForm({
                   clearError('accountPartyId')
                 }}
               />
+              {priceList ? (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  Fiyat listesi: {priceList.name}. Yeni eklenen ürünün birim fiyatı listeden gelir;
+                  değiştirebilirsiniz.
+                </Typography.Text>
+              ) : null}
             </Form.Item>
           )}
         />

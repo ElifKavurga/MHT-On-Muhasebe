@@ -138,6 +138,16 @@ import {
   chequeTransitionInputSchema
 } from '../schemas/cheque'
 import {
+  bulkPriceRequestSchema,
+  bulkPriceResponseSchema,
+  partyPricesRequestSchema,
+  partyPricesResponseSchema,
+  priceListDetailSchema,
+  priceListGetRequestSchema,
+  priceListInputSchema,
+  priceListListResponseSchema
+} from '../schemas/price-list'
+import {
   incomeExpenseCancelRequestSchema,
   incomeExpenseInputSchema,
   incomeExpenseListRequestSchema,
@@ -359,6 +369,14 @@ export const ipcContract = {
   'cheque:get': { request: chequeGetRequestSchema, response: chequeRecordSchema },
   'cheque:create': { request: chequeInputSchema, response: chequeRecordSchema },
   'cheque:transition': { request: chequeTransitionInputSchema, response: chequeRecordSchema },
+  'price-list:list': { request: z.undefined(), response: priceListListResponseSchema },
+  'price-list:get': { request: priceListGetRequestSchema, response: priceListDetailSchema },
+  'price-list:save': { request: priceListInputSchema, response: priceListDetailSchema },
+  'price-list:party-prices': {
+    request: partyPricesRequestSchema,
+    response: partyPricesResponseSchema
+  },
+  'price-list:bulk-update': { request: bulkPriceRequestSchema, response: bulkPriceResponseSchema },
   'income-expense:list': {
     request: incomeExpenseListRequestSchema,
     response: incomeExpenseListResponseSchema

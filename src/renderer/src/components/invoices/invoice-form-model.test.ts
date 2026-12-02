@@ -472,3 +472,13 @@ describe('taslak düzenleme modeli', () => {
     expect(draftSuccessMessage('edit')).toBe('Taslak fatura güncellendi')
   })
 })
+
+describe('productDefaults liste fiyatı (S7-A5.3)', () => {
+  const product = { salePrice: 10_000, purchasePrice: 6_000, vatRate: 20 as const }
+  it('satışta liste fiyatı kart fiyatının yerine önerilir; alışta kullanılmaz', () => {
+    expect(productDefaults('SALES', product, 9_000).unitPrice).toBe('90,00')
+    expect(productDefaults('SALES', product, null).unitPrice).toBe('100,00')
+    expect(productDefaults('SALES', product).unitPrice).toBe('100,00')
+    expect(productDefaults('PURCHASE', product, 9_000).unitPrice).toBe('60,00')
+  })
+})

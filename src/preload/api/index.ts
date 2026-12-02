@@ -127,12 +127,20 @@ export const api: Api = Object.freeze({
       invoke('cash-movement:transfer', request),
     list: (request: IpcRequest<'cash-movement:list'>) => invoke('cash-movement:list', request)
   }),
+  priceList: Object.freeze({
+    list: () => invoke('price-list:list'),
+    get: (request: IpcRequest<'price-list:get'>) => invoke('price-list:get', request),
+    save: (request: IpcRequest<'price-list:save'>) => invoke('price-list:save', request),
+    partyPrices: (request: IpcRequest<'price-list:party-prices'>) =>
+      invoke('price-list:party-prices', request),
+    bulkUpdate: (request: IpcRequest<'price-list:bulk-update'>) =>
+      invoke('price-list:bulk-update', request)
+  }),
   cheque: Object.freeze({
     list: (request: IpcRequest<'cheque:list'>) => invoke('cheque:list', request),
     get: (request: IpcRequest<'cheque:get'>) => invoke('cheque:get', request),
     create: (request: IpcRequest<'cheque:create'>) => invoke('cheque:create', request),
-    transition: (request: IpcRequest<'cheque:transition'>) =>
-      invoke('cheque:transition', request)
+    transition: (request: IpcRequest<'cheque:transition'>) => invoke('cheque:transition', request)
   }),
   incomeExpense: Object.freeze({
     list: (request: IpcRequest<'income-expense:list'>) => invoke('income-expense:list', request),
