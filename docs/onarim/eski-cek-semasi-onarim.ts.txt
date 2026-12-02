@@ -1,0 +1,76 @@
+import Database from 'better-sqlite3'
+import { writeFileSync } from 'node:fs'
+import { it } from 'vitest'
+import { runMigrations } from './migration-runner'
+import { loadMigrations } from './migrations-loader'
+
+/** Tek seferlik: depoda olmayan eski çek şemasını stash/restore ile depodaki 013-018 geçmişine bağlar. */
+it('gerçek DB onarımı', () => {
+  const path = process.env.REAL_COPY ?? ''
+  const out: string[] = []
+  const db = new Database(path)
+  const q = <T>(sql: string): T[] => db.prepare(sql).all() as T[]
+  const n = (sql: string): number => (db.prepare(sql).get() as { n: number }).n
+  const before = {
+    cheque: n('SELECT COUNT(*) n FROM Cheque'),
+    chequeMoves: n("SELECT COUNT(*) n FROM AccountMovement WHERE movement_type LIKE 'CHEQUE_%'"),
+    cashLinks: n('SELECT COUNT(*) n FROM CashMovement WHERE cheque_id IS NOT NULL'),
+    allMoves: n('SELECT COUNT(*) n FROM AccountMovement'),
+    cashMoves: n('SELECT COUNT(*) n FROM CashMovement'),
+    balances: JSON.stringify(q('SELECT id, borc_bakiye, alacak_bakiye FROM AccountParty ORDER BY id'))
+  }
+  out.push('ÖNCE ' + JSON.stringify({ ...before, balances: undefined }))
+
+  // 1) Stash (FK kapalı, tek transaction)
+  db.pragma('foreign_keys = OFF')
+  db.exec('BEGIN')
+  db.exec(`CREATE TABLE _stash_cheque AS SELECT * FROM Cheque;
+    CREATE TABLE _stash_am AS SELECT * FROM AccountMovement WHERE movement_type LIKE 'CHEQUE_%';
+    CREATE TABLE _stash_cm AS SELECT id, cheque_id FROM CashMovement WHERE cheque_id IS NOT NULL;
+    DELETE FROM AccountMovement WHERE movement_type LIKE 'CHEQUE_%';
+    DROP INDEX idx_cheque_due_date; DROP INDEX idx_cheque_status; DROP INDEX idx_cheque_party;
+    DROP INDEX idx_account_movement_cheque;`)
+  const cmSql = (db.prepare("SELECT sql FROM sqlite_master WHERE name = 'CashMovement'").get() as { sql: string }).sql
+  const indexes = q<{ name: string; sql: string }>(
+    "SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'CashMovement' AND sql IS NOT NULL"
+  )
+  const cols = q<{ name: string }>('SELECT name FROM pragma_table_info(\'CashMovement\')').map((c) => c.name).filter((c) => c !== 'cheque_id')
+  const newSql = cmSql.replace(/,\s*cheque_id INTEGER REFERENCES Cheque \(id\)/, '').replace('CashMovement', 'CashMovement_new')
+  if (/cheque/i.test(newSql)) throw new Error('cheque_id kaldırılamadı')
+  db.exec(newSql)
+  db.exec(`INSERT INTO CashMovement_new (${cols.join(',')}) SELECT ${cols.join(',')} FROM CashMovement;
+    DROP TABLE CashMovement; ALTER TABLE CashMovement_new RENAME TO CashMovement;`)
+  for (const i of indexes.filter((i) => !/cheque/.test(i.name))) db.exec(i.sql)
+  db.exec('DROP TABLE Cheque')
+  db.exec('COMMIT')
+  db.pragma('foreign_keys = ON')
+  out.push('STASH tamam; CashMovement sütunları: ' + cols.join(','))
+
+  // 2) Depodaki migration'lar
+  runMigrations(db, loadMigrations())
+  out.push('MIGRATION tamam: ' + JSON.stringify(q('SELECT version FROM SchemaMigration ORDER BY version DESC LIMIT 7')))
+
+  // 3) Restore
+  db.exec('BEGIN')
+  db.exec(`INSERT INTO Cheque SELECT * FROM _stash_cheque;
+    INSERT INTO AccountMovement (id, account_party_id, invoice_id, cash_account_id, cheque_id, movement_type, debit_amount, credit_amount, date, description, created_at)
+      SELECT id, account_party_id, invoice_id, cash_account_id, cheque_id, movement_type, debit_amount, credit_amount, date, description, created_at FROM _stash_am;
+    UPDATE CashMovement SET cheque_id = (SELECT cheque_id FROM _stash_cm WHERE _stash_cm.id = CashMovement.id) WHERE id IN (SELECT id FROM _stash_cm);
+    DROP TABLE _stash_cheque; DROP TABLE _stash_am; DROP TABLE _stash_cm;`)
+  db.exec('COMMIT')
+
+  const after = {
+    cheque: n('SELECT COUNT(*) n FROM Cheque'),
+    chequeMoves: n("SELECT COUNT(*) n FROM AccountMovement WHERE movement_type LIKE 'CHEQUE_%'"),
+    cashLinks: n('SELECT COUNT(*) n FROM CashMovement WHERE cheque_id IS NOT NULL'),
+    allMoves: n('SELECT COUNT(*) n FROM AccountMovement'),
+    cashMoves: n('SELECT COUNT(*) n FROM CashMovement'),
+    balances: JSON.stringify(q('SELECT id, borc_bakiye, alacak_bakiye FROM AccountParty ORDER BY id'))
+  }
+  out.push('SONRA ' + JSON.stringify({ ...after, balances: undefined }))
+  out.push('Sayımlar aynı: ' + String(JSON.stringify({ ...before, balances: 0 }) === JSON.stringify({ ...after, balances: 0 })))
+  out.push('Bakiyeler aynı: ' + String(before.balances === after.balances))
+  out.push('integrity: ' + JSON.stringify(q('PRAGMA integrity_check')) + ' fk: ' + JSON.stringify(q('PRAGMA foreign_key_check')))
+  out.push('cari hareket≠bakiye: ' + n('SELECT COUNT(*) n FROM AccountParty p WHERE p.borc_bakiye - p.alacak_bakiye <> COALESCE((SELECT SUM(debit_amount - credit_amount) FROM AccountMovement m WHERE m.account_party_id = p.id), 0)'))
+  writeFileSync(process.env.REAL_OUT ?? '', out.join('\n'))
+})

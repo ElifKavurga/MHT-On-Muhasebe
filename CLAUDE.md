@@ -85,13 +85,13 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1–5 ve Sprint 6'da S6-A1…S6-A6 (ana sayfa, raporlar, yaşlandırma, cari/ürün özeti, uyarılar ve bildirim merkezi, nakit akışı, gün sonu kasa raporu, menüde denetim kaydı sayfası) bitti ve doğrulandı. Sprint 7: S7-A1.1–1.4 (yazdırma altyapısı `src/main/print/`, A4 fatura, ekstre ve rapor çıktıları, Ctrl+P / Ctrl+Shift+P) bitti. S7-A1 doğrulandı; S7-A2.1–2.4 (Excel içe aktarma: şablon, eşleştirme, doğrulama, kayıt) bitti ve doğrulandı; S7-A3.1 (iade faturası) ve S7-A3.2 (fatura dışı gelir/gider) ve S7-A3.3 (iade ve gelir/gider testleri) bitti. S7-A3 doğrulandı. Sıradaki: **S7-A4.1**.
+Sprint 1–5 ve Sprint 6'da S6-A1…S6-A6 (ana sayfa, raporlar, yaşlandırma, cari/ürün özeti, uyarılar ve bildirim merkezi, nakit akışı, gün sonu kasa raporu, menüde denetim kaydı sayfası) bitti ve doğrulandı. Sprint 7: S7-A1.1–1.4 (yazdırma altyapısı `src/main/print/`, A4 fatura, ekstre ve rapor çıktıları, Ctrl+P / Ctrl+Shift+P) bitti. S7-A1 doğrulandı; S7-A2.1–2.4 (Excel içe aktarma: şablon, eşleştirme, doğrulama, kayıt) bitti ve doğrulandı; S7-A3.1 (iade faturası) ve S7-A3.2 (fatura dışı gelir/gider) ve S7-A3.3 (iade ve gelir/gider testleri) bitti. S7-A3 doğrulandı; S7-A4.1 (çek/senet migration 018 ve servis) bitti, gerçek DB onarımı onay bekliyor. Sıradaki: **S7-A4.2**.
 
 Bilinmesi gerekenler:
 - Ayrıntılı geçmiş: `docs/DURUM_GECMISI.md`; her alt adımın notu alt adım dosyasında.
 - Kullanıcıda bekleyen: S5-A6.3 kurtarma tatbikatı (`docs/KURTARMA_TATBIKATI.md`), .xlsx dosyalarının gerçek Excel'de açılması, Drive temizliği ve Wi-Fi kesinti elle testi.
 - Açık: S2-A1.4, S2-A2.1; migration öncesi otomatik yedek yok; uyarı ayar ekranı yok; ürün/stok hareketleri depo/kategori/birim kartlarına bağlı değil.
-- Geliştirme bilgisayarındaki gerçek DB'de depoda olmayan eski çek şeması (`Cheque`, `CHEQUE_*` hareketleri) var: S7-A4'te çakışır; yaşlandırma ve nakit projeksiyonu çeki saymalı.
+- Geliştirme bilgisayarındaki gerçek DB'de depoda olmayan eski çek şeması var; migration 016 bu DB'de hata veriyor (uygulama açılmaz). Kopyada denenmiş onarım: `docs/onarim/eski-cek-semasi-onarim.ts.txt` (gerçek DB'ye uygulanmadı, uygulama kapalıyken yedek alıp çalıştırılır).
 - Google: OAuth istemcisi In production, yalnızca `drive.file`; `client_secret` `.env`'den pakete gömülür (kural 7 istisnası).
 - Derleme PowerShell'den (`npx electron-vite build`); prettier'ı yalnızca değişen dosyalara uygula (CRLF).
 

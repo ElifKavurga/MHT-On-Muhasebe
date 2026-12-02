@@ -130,6 +130,13 @@ import { agingReportSchema, agingRequestSchema } from '../schemas/aging'
 import { cashDayReportSchema, cashDayRequestSchema } from '../schemas/cash-day'
 import { cashProjectionSchema } from '../schemas/cashflow'
 import {
+  chequeGetRequestSchema,
+  chequeInputSchema,
+  chequeListRequestSchema,
+  chequeListResponseSchema,
+  chequeRecordSchema
+} from '../schemas/cheque'
+import {
   incomeExpenseCancelRequestSchema,
   incomeExpenseInputSchema,
   incomeExpenseListRequestSchema,
@@ -347,6 +354,9 @@ export const ipcContract = {
     request: cashMovementListRequestSchema,
     response: cashMovementListResponseSchema
   },
+  'cheque:list': { request: chequeListRequestSchema, response: chequeListResponseSchema },
+  'cheque:get': { request: chequeGetRequestSchema, response: chequeRecordSchema },
+  'cheque:create': { request: chequeInputSchema, response: chequeRecordSchema },
   'income-expense:list': {
     request: incomeExpenseListRequestSchema,
     response: incomeExpenseListResponseSchema

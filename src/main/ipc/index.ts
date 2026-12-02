@@ -26,6 +26,7 @@ import { InvoiceService } from '../services/invoice-service'
 import { ProductService } from '../services/product-service'
 import { AccountMovementService } from '../services/account-movement-service'
 import { CashMovementService } from '../services/cash-movement-service'
+import { ChequeService } from '../services/cheque-service'
 import { IncomeExpenseService } from '../services/income-expense-service'
 import { StockMovementService } from '../services/stock-movement-service'
 import { SettingService } from '../services/setting-service'
@@ -109,6 +110,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   const accountMovements = new AccountMovementService(db, session)
   const cashMovements = new CashMovementService(db, session)
   const incomeExpenses = new IncomeExpenseService(db, session)
+  const cheques = new ChequeService(db, session)
   const dashboard = new DashboardService(db, session)
   const demo = new DemoService(db, session)
   const invoicePayments = new InvoicePaymentService(db, session)
@@ -328,6 +330,9 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('invoice-payment:list-by-invoice', (request) => invoicePayments.listByInvoice(request))
   handleIpc('cash-movement:transfer', (request) => cashMovements.transferBetweenAccounts(request))
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
+  handleIpc('cheque:list', (request) => cheques.list(request))
+  handleIpc('cheque:get', (request) => cheques.get(request))
+  handleIpc('cheque:create', (request) => cheques.create(request))
   handleIpc('income-expense:list', (request) => incomeExpenses.list(request))
   handleIpc('income-expense:create', (request) => incomeExpenses.create(request))
   handleIpc('income-expense:cancel', (request) => incomeExpenses.cancel(request))

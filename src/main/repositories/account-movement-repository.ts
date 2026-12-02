@@ -6,6 +6,8 @@ export interface AccountMovementWrite {
   accountPartyId: number
   invoiceId: number | null
   cashAccountId?: number | null
+  /** Çek/senet hareketlerinde ilgili çek. */
+  chequeId?: number | null
   movementType: AccountMovementType
   debitAmount: number
   creditAmount: number
@@ -65,12 +67,17 @@ export class AccountMovementRepository {
     const result = this.db
       .prepare(
         `INSERT INTO AccountMovement
-          (account_party_id, invoice_id, cash_account_id, movement_type, debit_amount,
+          (account_party_id, invoice_id, cash_account_id, cheque_id, movement_type, debit_amount,
            credit_amount, date, description, created_at)
-         VALUES (@accountPartyId, @invoiceId, @cashAccountId, @movementType, @debitAmount,
+         VALUES (@accountPartyId, @invoiceId, @cashAccountId, @chequeId, @movementType, @debitAmount,
            @creditAmount, @date, @description, @now)`
       )
-      .run({ ...data, cashAccountId: data.cashAccountId ?? null, now: new Date().toISOString() })
+      .run({
+        ...data,
+        cashAccountId: data.cashAccountId ?? null,
+        chequeId: data.chequeId ?? null,
+        now: new Date().toISOString()
+      })
     return Number(result.lastInsertRowid)
   }
 
