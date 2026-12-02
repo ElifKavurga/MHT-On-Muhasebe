@@ -95,7 +95,7 @@ export function checkSecretKey(secretPem, passphrase, publicPem) {
 }
 
 /** Yazılanı göstermeden satır okur. */
-function askHidden(question) {
+export function askHidden(question) {
   return new Promise((resolveAnswer) => {
     const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true })
     const write = rl._writeToOutput
@@ -110,7 +110,7 @@ function askHidden(question) {
   })
 }
 
-async function readPassphrase(confirm) {
+export async function readPassphrase(confirm) {
   if (process.env.MHT_LISANS_PAROLA) return process.env.MHT_LISANS_PAROLA
   const first = await askHidden('Gizli anahtar parolası: ')
   if (!confirm) return first
@@ -126,7 +126,7 @@ function option(args, name, fallback) {
   return i >= 0 && args[i + 1] ? resolve(args[i + 1]) : fallback
 }
 
-function publicPemFrom(source) {
+export function publicPemFrom(source) {
   const m = /LICENSE_PUBLIC_KEY_PEM: string \| null =\s*("(?:[^"\\]|\\.)*")/.exec(source)
   return m ? JSON.parse(m[1]) : null
 }

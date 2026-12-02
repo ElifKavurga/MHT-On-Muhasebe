@@ -21,7 +21,9 @@
     "rebuild": "electron-rebuild -f -w better-sqlite3",
     "test": "vitest run",
     "test:e2e": "electron-vite build && playwright test",
-    "lisans:anahtar": "node tools/lisans/anahtar.mjs"
+    "lisans:anahtar": "node tools/lisans/anahtar.mjs",
+    "lisans:uret": "node tools/lisans/lisans-uret.mjs",
+    "lisans:pencere": "electron tools/lisans/pencere-main.mjs"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.1",

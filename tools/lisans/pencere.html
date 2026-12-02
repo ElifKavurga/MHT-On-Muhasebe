@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MHT lisans üretici</title>
+    <style>
+      body {
+        font:
+          14px/1.5 'Segoe UI',
+          sans-serif;
+        color: #111d2e;
+        background: #eef3fd;
+        margin: 0;
+        padding: 20px;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0 0 12px;
+      }
+      label {
+        display: block;
+        margin: 10px 0 2px;
+        font-weight: 600;
+      }
+      input,
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        border: 1px solid #b8c4dc;
+        border-radius: 6px;
+        font: inherit;
+      }
+      textarea {
+        height: 110px;
+        font-family: Consolas, monospace;
+        font-size: 12px;
+      }
+      button {
+        margin-top: 12px;
+        padding: 7px 14px;
+        border: 0;
+        border-radius: 6px;
+        background: #1550f0;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #fff;
+        color: #1550f0;
+        border: 1px solid #1550f0;
+        margin-left: 6px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #message {
+        margin-top: 12px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        display: none;
+      }
+      #message.error {
+        display: block;
+        background: #fdecea;
+        color: #8a1c14;
+      }
+      #message.ok {
+        display: block;
+        background: #e6f4ea;
+        color: #1e5b2f;
+      }
+      #result {
+        display: none;
+        margin-top: 8px;
+      }
+      small {
+        color: #55627a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Lisans üret</h1>
+    <form id="form" autocomplete="off">
+      <label for="machineId">Bilgisayar kimliği</label>
+      <input id="machineId" placeholder="MHT-XXXXX-XXXXX-XXXXX-XXXXX" />
+      <label for="customer">Müşteri adı</label>
+      <input id="customer" maxlength="200" />
+      <label for="major">Ana sürüm</label>
+      <input id="major" type="number" min="0" max="999" value="1" />
+      <label for="passphrase">Gizli anahtar parolası</label>
+      <input id="passphrase" type="password" />
+      <small>Parola yalnızca bu işlem için kullanılır, saklanmaz.</small>
+      <div><button id="submit" type="submit">Lisans üret</button></div>
+    </form>
+    <div id="message" role="status"></div>
+    <div id="result">
+      <label for="text">Lisans metni (e-postaya yapıştırılabilir)</label>
+      <textarea id="text" readonly></textarea>
+      <button id="copy" type="button" class="secondary">Metni kopyala</button>
+      <p><small id="file"></small></p>
+    </div>
+    <script src="pencere.js"></script>
+  </body>
+</html>

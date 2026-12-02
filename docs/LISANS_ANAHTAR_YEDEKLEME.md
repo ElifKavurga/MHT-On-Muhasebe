@@ -33,7 +33,7 @@ Yedeklenecekler: **gizli anahtar dosyası** ve **parola** (ikisi ayrı yerde dur
 1. Şifreli USB bellek (dükkândan ve bilgisayardan ayrı bir yerde saklanır).
 2. Parola yöneticisi ya da **kişisel** Drive (uygulamanın "MHT Yedekleri" klasörüne ve depoya değil).
 
-`lisans-kayit.json` da aynı yerlere yedeklenir (1.6'dan sonra, her lisans üretiminden sonra güncel kopya).
+`lisans-kayit.json` da aynı yerlere yedeklenir (S9-A1.6'dan beri üretici her lisansı buraya yazar; her lisans üretiminden sonra güncel kopyayı yedekleyin). Gizli anahtar dosyasının parolasıyla birlikte aynı yerde durmasın.
 
 ## Yedekten geri yükleme denemesi (bir kez yapılır)
 

@@ -35,5 +35,10 @@ export default tseslint.config(
     files: ['**/*.mjs'],
     languageOptions: { globals: globals.node }
   },
+  {
+    // Lisans üretici penceresinin sayfa betiği tarayıcı bağlamında çalışır (tools/lisans/pencere.js).
+    files: ['tools/lisans/pencere.js'],
+    languageOptions: { globals: globals.browser }
+  },
   prettier
 )
