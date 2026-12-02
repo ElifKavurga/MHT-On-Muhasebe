@@ -322,9 +322,9 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 - [x] 1.3 Ortak yüzeyler: buz-beyaz panel, açılır menü/Select/Popover/Modal yüzeyi, düğme, etiket (chip), baş harf rozeti
 
 ### S8-A2 Kabuk
-- [ ] 2.1 Bulanık zemin ve yarı saydam yan menü
-- [ ] 2.2 Yan menü açılır/kapanır (176 px ↔ 56 px ikon şeridi), durum hatırlanır; kısayol merkezi dosyada
-- [ ] 2.3 Üst çubuk (menü düğmesi, sayfa başlığı, Ctrl+K arama, bildirim, yedek göstergesi, çıkış) ve ana işlem düğmesi
+- [x] 2.1 Bulanık zemin ve yarı saydam yan menü
+- [x] 2.2 Yan menü açılır/kapanır (232 px ↔ 72 px ikon şeridi, Ctrl+B ve üst çubuk düğmesi), durum hatırlanır; kısayol merkezi dosyada
+- [x] 2.3 Üst çubuk (menü düğmesi, Ctrl+K arama, yedek göstergesi, bildirim, çıkış) yarı saydam; sayfa başlıkları sayfalarda (A4), "Yeni fatura" menünün altında kaldı
 
 ### S8-A3 Ortak liste bileşeni
 - [ ] 3.1 Panel içinde çizgili satır listesi: yatay kaydırma yok, sığmayan sütun birleşir veya gizlenir, uzun metin "…" ile kısalır

@@ -31,7 +31,8 @@ export const themeConfig: ThemeConfig = {
       itemSelectedColor: '#fff',
       itemHoverBg: 'rgb(21 80 240 / 0.06)',
       itemActiveBg: 'rgb(21 80 240 / 0.06)',
-      dropdownWidth: 180
+      dropdownWidth: 180,
+      collapsedWidth: 56
     },
     Button: {
       primaryShadow: 'none',

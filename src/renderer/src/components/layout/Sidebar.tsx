@@ -33,18 +33,26 @@ const ICONS: Record<NavKey, ReactNode> = {
 
 interface SidebarProps {
   activeKey: NavKey
+  /** Daraltılmış: yalnızca ikonlar (üzerine gelince ad görünür). */
+  collapsed: boolean
   onNavigate: (key: NavKey) => void
   onNewInvoice: () => void
 }
 
-export function Sidebar({ activeKey, onNavigate, onNewInvoice }: SidebarProps): React.JSX.Element {
+export function Sidebar({
+  activeKey,
+  collapsed,
+  onNavigate,
+  onNewInvoice
+}: SidebarProps): React.JSX.Element {
   return (
-    <aside className="mht-sidebar">
-      <Logo />
+    <aside className={collapsed ? 'mht-sidebar mht-sidebar--collapsed' : 'mht-sidebar'}>
+      {collapsed ? <Logo variant="mark" width={36} /> : <Logo />}
       <nav aria-label="Ana menü" className="mht-sidebar-nav">
         <Menu
           className="mht-nav"
           mode="inline"
+          inlineCollapsed={collapsed}
           selectedKeys={[activeKey]}
           items={NAV_ITEMS.map((item) => ({
             key: item.key,
@@ -56,8 +64,15 @@ export function Sidebar({ activeKey, onNavigate, onNewInvoice }: SidebarProps): 
           }}
         />
       </nav>
-      <Button type="primary" icon={<PlusOutlined />} block onClick={onNewInvoice}>
-        Yeni fatura
+      <Button
+        type="primary"
+        icon={<PlusOutlined />}
+        block
+        aria-label="Yeni fatura"
+        title={collapsed ? 'Yeni fatura' : undefined}
+        onClick={onNewInvoice}
+      >
+        {collapsed ? null : 'Yeni fatura'}
       </Button>
     </aside>
   )

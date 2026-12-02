@@ -1,9 +1,20 @@
-/* Kabuk: açık, opak kenar çubuğu ve üst çubuk; gölge ve gradyan yok. */
+/* Kabuk: bulanık logo renkli zemin (.mht-backdrop) üstünde yarı saydam menü ve üst çubuk. */
 
 .mht-shell {
   display: flex;
   height: 100%;
   min-width: 0;
+}
+
+/* Zemin kabuğun kendisinde olduğu için sayfa yüzeyleri saydamdır; menü ve üst çubuk lekeleri gösterir. */
+.mht-shell .mht-panel-surface,
+.mht-shell .mht-table-surface {
+  background: transparent;
+}
+
+.mht-shell .mht-panel-surface::before,
+.mht-shell .mht-table-surface::before {
+  display: none;
 }
 
 .mht-sidebar {
@@ -14,8 +25,32 @@
   box-sizing: border-box;
   width: 232px;
   padding: 16px 12px;
-  background: #fff;
+  background: var(--mht-sidebar-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-right: 1px solid var(--mht-border);
+  overflow: hidden;
+  transition: width 0.2s ease;
+}
+
+.mht-sidebar--collapsed {
+  width: 72px;
+  padding-inline: 8px;
+}
+
+.mht-sidebar--collapsed .mht-logo {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.mht-sidebar--collapsed .ant-btn {
+  padding-inline: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mht-sidebar {
+    transition: none;
+  }
 }
 
 .mht-logo {
@@ -33,13 +68,19 @@
 
 .mht-sidebar-nav {
   flex: 1;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
 /* Hap biçimli öğelerin renk ve yuvarlaklığı tema belirteçlerinden gelir. */
-.mht-nav.ant-menu.ant-menu-root.ant-menu-inline {
+.mht-nav.ant-menu.ant-menu-root {
   background: transparent;
   border-inline-end: none;
+}
+
+/* Daraltılmış menü kenar çubuğunun içine tam oturur; yatay kaydırma çıkmaz. */
+.mht-nav.ant-menu.ant-menu-inline-collapsed {
+  width: 100%;
 }
 
 .mht-shell-main {
@@ -58,23 +99,33 @@
   box-sizing: border-box;
   height: 52px;
   padding: 0 16px;
-  background: #fff;
+  background: var(--mht-sidebar-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--mht-border);
+}
+
+.mht-header-start {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .mht-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 360px;
-  max-width: 50%;
+  flex: 0 1 360px;
+  min-width: 0;
   height: 32px;
   padding: 0 10px;
   font: inherit;
   color: rgb(17 29 46 / 0.55);
   text-align: left;
   cursor: pointer;
-  background: #f4f6fa;
+  background: rgb(255 255 255 / 0.55);
   border: 1px solid var(--mht-border);
   border-radius: 999px;
 }
@@ -95,7 +146,7 @@
   padding: 0 6px;
   font: inherit;
   font-size: 12px;
-  background: #fff;
+  background: rgb(255 255 255 / 0.7);
   border: 1px solid var(--mht-border);
   border-radius: 4px;
 }

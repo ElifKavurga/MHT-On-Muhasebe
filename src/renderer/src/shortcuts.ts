@@ -10,6 +10,8 @@ export const SHORTCUTS = {
   /** Yazdırılabilir ekranda belgeyi doğrudan PDF olarak kaydettirir. */
   printPdf: 'Ctrl+Shift+P',
   help: 'F1',
+  /** Yan menüyü daraltır / açar. */
+  toggleMenu: 'Ctrl+B',
   /** Ayrıntı penceresinde önceki/sonraki kayıt (denetim kaydı). */
   previousRecord: 'Alt+↑',
   nextRecord: 'Alt+↓'
@@ -21,6 +23,17 @@ export function recordStep(e: { altKey: boolean; key: string }): -1 | 1 | null {
   if (e.key === 'ArrowUp') return -1
   if (e.key === 'ArrowDown') return 1
   return null
+}
+
+/** `toggleMenu` tuşu: Ctrl+B; Shift/Alt/Meta'lı bileşim değil. */
+export function isToggleMenuShortcut(e: {
+  ctrlKey: boolean
+  shiftKey: boolean
+  altKey: boolean
+  metaKey: boolean
+  key: string
+}): boolean {
+  return e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'b'
 }
 
 export type PrintShortcut = 'preview' | 'pdf'

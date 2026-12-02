@@ -24,7 +24,7 @@ export const designTokens = {
 
   /* Yüzeyler */
   '--mht-sidebar-bg': 'rgb(255 255 255 / 0.55)',
-  '--mht-panel-bg': 'rgb(240 244 254 / 0.78)',
+  '--mht-panel-bg': 'rgb(243 246 254 / 0.9)',
   '--mht-panel-border': 'rgb(255 255 255 / 0.75)',
   '--mht-popup-bg': POPUP_SURFACE,
 
