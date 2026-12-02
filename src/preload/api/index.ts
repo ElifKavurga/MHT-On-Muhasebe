@@ -114,6 +114,9 @@ export const api: Api = Object.freeze({
       invoke('invoice:update-draft', request),
     cancel: (request: IpcRequest<'invoice:cancel'>) => invoke('invoice:cancel', request)
   }),
+  quickSale: Object.freeze({
+    complete: (request: IpcRequest<'quick-sale:complete'>) => invoke('quick-sale:complete', request)
+  }),
   invoicePayment: Object.freeze({
     create: (request: IpcRequest<'invoice-payment:create'>) =>
       invoke('invoice-payment:create', request),

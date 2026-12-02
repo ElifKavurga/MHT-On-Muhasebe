@@ -9,6 +9,8 @@ export interface PrintDocument {
   title: string
   /** Şablonun ürettiği gövde; içindeki tüm veri `escapeHtml` ile kaçışlanmış olmalıdır. */
   bodyHtml: string
+  /** Kâğıt: varsayılan A4; 'receipt' 80 mm fiş. */
+  paper?: 'a4' | 'receipt'
 }
 
 /** Betik ve uzak içerik kapalı; yalnızca satır içi stil ve gömülü (data:) görsel. */
@@ -88,6 +90,21 @@ th { font-weight: 600; background: #eef2f8; }
 }
 `
 
+/** 80 mm fiş: sayfa genişliği 72 mm yazdırılabilir alan; yükseklik içeriğe göre uzar. */
+const RECEIPT_STYLES = `
+@page { size: 80mm 200mm; margin: 4mm; }
+body { font-size: 8.5pt; line-height: 1.3; }
+.receipt { width: 72mm; }
+.receipt table { width: 100%; }
+.receipt td { padding: 0.4mm 0; border: none; }
+.r-title { font-weight: 700; font-size: 10pt; text-align: center; margin: 0 0 1mm; }
+.r-center { text-align: center; }
+.r-item td { padding-top: 1.5mm; }
+.r-totals { border-top: 0.3mm dashed #111d2e; margin-top: 2mm; }
+.r-grand td { font-weight: 700; font-size: 10pt; }
+@media screen { .sheet { width: 80mm; min-height: 0; padding: 4mm; } }
+`
+
 /** Tam HTML belgesi: dil Türkçe, UTF-8, CSP, A4 düzeni; ekranda kâğıt görünümü. */
 export function renderPrintHtml(doc: PrintDocument): string {
   return `<!doctype html>
@@ -96,7 +113,7 @@ export function renderPrintHtml(doc: PrintDocument): string {
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${PRINT_CSP}">
 <title>${escapeHtml(doc.title)}</title>
-<style>${STYLES}</style>
+<style>${STYLES}${doc.paper === 'receipt' ? RECEIPT_STYLES : ''}</style>
 </head>
 <body>
 <main class="sheet">

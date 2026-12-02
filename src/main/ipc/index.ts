@@ -22,6 +22,7 @@ import { ReportService } from '../services/report-service'
 import { DemoService } from '../services/demo-service'
 import { DashboardService } from '../services/dashboard-service'
 import { InvoicePaymentService } from '../services/invoice-payment-service'
+import { QuickSaleService } from '../services/quick-sale-service'
 import { InvoiceService } from '../services/invoice-service'
 import { ProductService } from '../services/product-service'
 import { AccountMovementService } from '../services/account-movement-service'
@@ -116,6 +117,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   const dashboard = new DashboardService(db, session)
   const demo = new DemoService(db, session)
   const invoicePayments = new InvoicePaymentService(db, session)
+  const quickSale = new QuickSaleService(db, session, invoices, invoicePayments)
   const reports = new ReportService(db, session)
   const aging = new AgingService(db, session)
   const cashflow = new CashflowService(db, session)
@@ -329,6 +331,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   )
   handleIpc('cash-movement:create-collection', (request) => cashMovements.createCollection(request))
   handleIpc('cash-movement:create-payment', (request) => cashMovements.createPayment(request))
+  handleIpc('quick-sale:complete', (request) => quickSale.complete(request))
   handleIpc('invoice-payment:create', (request) => invoicePayments.payInvoice(request))
   handleIpc('invoice-payment:list-by-invoice', (request) => invoicePayments.listByInvoice(request))
   handleIpc('cash-movement:transfer', (request) => cashMovements.transferBetweenAccounts(request))

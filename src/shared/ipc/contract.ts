@@ -107,6 +107,7 @@ import {
   stockMovementListRequestSchema,
   stockMovementListResponseSchema
 } from '../schemas/stock-movement'
+import { quickSaleInputSchema, quickSaleResultSchema } from '../schemas/quick-sale'
 import {
   invoicePaymentInputSchema,
   invoicePaymentListRequestSchema,
@@ -357,6 +358,10 @@ export const ipcContract = {
   'invoice-payment:create': {
     request: invoicePaymentInputSchema,
     response: invoicePaymentResultSchema
+  },
+  'quick-sale:complete': {
+    request: quickSaleInputSchema,
+    response: quickSaleResultSchema
   },
   'invoice-payment:list-by-invoice': {
     request: invoicePaymentListRequestSchema,

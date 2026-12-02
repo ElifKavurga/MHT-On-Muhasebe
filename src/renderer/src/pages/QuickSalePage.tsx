@@ -32,13 +32,14 @@ import {
   setQuantity,
   stockShortage
 } from './quick-sale/quick-sale-model'
+import { QuickSalePayModal } from './quick-sale/QuickSalePayModal'
 
 const SEARCH_DEBOUNCE_MS = 250
 
 /**
  * Hızlı satış (S7-A6.1): USB barkod okuyucu klavye gibi yazar ve Enter gönderir; okutulan ürün sepete
  * eklenir, aynı ürün tekrar okutulunca adedi artar. Barkod alanı her işlemden sonra odakta kalır.
- * Sepet yalnızca ekrandadır; ödeme ve fiş S7-A6.2'dedir.
+ * Sepet yalnızca ekrandadır; satış "Ödeme" penceresinde kaydedilir (S7-A6.2).
  */
 export function QuickSalePage(): React.JSX.Element {
   const [cart, setCart] = useState<Cart>([])
@@ -46,6 +47,7 @@ export function QuickSalePage(): React.JSX.Element {
   const [scanError, setScanError] = useState<string | null>(null)
   const [announce, setAnnounce] = useState('')
   const [busy, setBusy] = useState(false)
+  const [paying, setPaying] = useState(false)
   const [options, setOptions] = useState<ProductRecord[]>([])
   const [searchFailed, setSearchFailed] = useState(false)
   const barcodeRef = useRef<InputRef>(null)
@@ -272,6 +274,15 @@ export function QuickSalePage(): React.JSX.Element {
                   {formatTL(totals.grandTotal)}
                 </div>
               </div>
+              <Button
+                type="primary"
+                disabled={cart.length === 0}
+                onClick={() => {
+                  setPaying(true)
+                }}
+              >
+                Ödeme
+              </Button>
               <Popconfirm
                 title="Sepet temizlensin mi?"
                 okText="Temizle"
@@ -291,6 +302,21 @@ export function QuickSalePage(): React.JSX.Element {
           </AppTableCard>
         </div>
       </Space>
+      <QuickSalePayModal
+        open={paying}
+        cart={cart}
+        total={totals.grandTotal}
+        onClose={() => {
+          setPaying(false)
+          refocus()
+        }}
+        onDone={() => {
+          setPaying(false)
+          setCart([])
+          setCode('')
+          refocus()
+        }}
+      />
     </TableSurface>
   )
 }

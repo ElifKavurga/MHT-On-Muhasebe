@@ -20,6 +20,7 @@ import type { ReportService } from '../services/report-service'
 import { renderAccountStatement } from './templates/account-statement'
 import { renderAging } from './templates/aging'
 import { renderCashDay } from './templates/cash-day'
+import { renderReceipt } from './templates/receipt'
 import { type InvoiceParty, renderInvoice } from './templates/invoice'
 import { renderPeriodReport } from './templates/period-report'
 import { renderTestPage } from './templates/test-page'
@@ -141,6 +142,8 @@ export class PrintService {
         const party = this.deps.accountParties.getById({ id: invoice.accountPartyId })
         return renderInvoice(company, invoice, party, this.now())
       }
+      case 'receipt':
+        return renderReceipt(company, this.deps.invoices.getById({ id: request.id }))
       case 'account-statement': {
         const { accountPartyId } = request
         // Ekranla aynı servis: önce cari ve özet (yoksa NOT_FOUND), sonra tüm sayfalar.

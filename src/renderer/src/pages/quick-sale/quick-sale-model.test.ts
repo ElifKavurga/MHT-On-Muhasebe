@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ProductRecord } from '@shared/types/product'
 import {
   LOOKUP_ERROR,
+  accountsFor,
+  changeDue,
+  pickAccount,
+  tlToKurus,
+  toSaleRequest,
   MAX_QUANTITY,
   addProduct,
   cartTotals,
@@ -122,5 +127,38 @@ describe('lookupProduct', () => {
       message: LOOKUP_ERROR
     })
     expect(notFoundMessage('123')).toContain('"123"')
+  })
+})
+
+describe('ödeme', () => {
+  const accounts = [
+    { id: 1, name: 'Kasa', type: 'CASH' as const },
+    { id: 2, name: 'Banka', type: 'BANK' as const },
+    { id: 3, name: 'POS', type: 'POS' as const }
+  ]
+  it('yönteme göre hesap süzülür; son seçim hatırlanır', () => {
+    expect(accountsFor('CASH', accounts).map((a) => a.id)).toEqual([1])
+    expect(accountsFor('CARD', accounts).map((a) => a.id)).toEqual([2, 3])
+    expect(accountsFor('CREDIT', accounts)).toEqual([])
+    const card = accountsFor('CARD', accounts)
+    expect(pickAccount(card, 3)).toBe(3)
+    expect(pickAccount(card, 9)).toBe(2)
+    expect(pickAccount([], 3)).toBeNull()
+  })
+  it('para üstü ve kuruş dönüşümü', () => {
+    expect(tlToKurus(10.1)).toBe(1010)
+    expect(tlToKurus(0.29)).toBe(29)
+    expect(changeDue(15_000, 12_050)).toBe(2_950)
+    expect(changeDue(12_050, 12_050)).toBe(0)
+    expect(changeDue(1_000, 12_050)).toBeNull()
+  })
+  it('istek fiyat taşımaz; veresiyede hesap yoktur', () => {
+    const cart = addProduct([], product(), 2)
+    expect(toSaleRequest(cart, 'CREDIT', 5, 7)).toEqual({
+      items: [{ productId: 1, quantity: 2 }],
+      method: 'CREDIT',
+      cashAccountId: null,
+      accountPartyId: 7
+    })
   })
 })

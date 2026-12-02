@@ -13,6 +13,8 @@ export const printDocumentRequestSchema = z.discriminatedUnion('document', [
   z.strictObject({ document: z.literal('test-page') }),
   /** A4 fatura (satış/alış; taslak ve iptal işaretli). */
   z.strictObject({ document: z.literal('invoice'), id: z.number().int().positive() }),
+  /** 80 mm dar fiş (hızlı satış). */
+  z.strictObject({ document: z.literal('receipt'), id: z.number().int().positive() }),
   /** Cari hesap ekstresi: tüm hareketler (ekrandaki "Cari hareketleri" gibi). */
   z.strictObject({
     document: z.literal('account-statement'),

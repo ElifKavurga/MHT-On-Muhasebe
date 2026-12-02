@@ -1,5 +1,6 @@
 import type { IpcResult } from '@shared/types/ipc'
 import type { ProductRecord } from '@shared/types/product'
+import type { QuickSaleMethod } from '@shared/schemas/quick-sale'
 import { computeInvoice } from '@shared/utils/invoice-calc'
 
 /**
@@ -128,5 +129,61 @@ export async function lookupProduct(api: LookupApi, code: string): Promise<Looku
     return result.data ? { status: 'found', product: result.data } : { status: 'notFound' }
   } catch {
     return { status: 'error', message: LOOKUP_ERROR }
+  }
+}
+
+// ---- Ödeme (S7-A6.2) ----
+
+export interface PayAccount {
+  id: number
+  name: string
+  type: 'CASH' | 'BANK' | 'POS'
+}
+
+/** Yönteme uygun hesaplar: nakit → kasa; kart → banka veya POS; veresiye → hesap yok. */
+export function accountsFor(
+  method: QuickSaleMethod,
+  accounts: readonly PayAccount[]
+): PayAccount[] {
+  if (method === 'CREDIT') return []
+  const types = method === 'CASH' ? ['CASH'] : ['BANK', 'POS']
+  return accounts.filter((a) => types.includes(a.type))
+}
+
+/** Son seçilen hesap listedeyse o; yoksa listenin ilki; liste boşsa null. */
+export function pickAccount(list: readonly PayAccount[], lastId: number | null): number | null {
+  if (lastId !== null && list.some((a) => a.id === lastId)) return lastId
+  return list[0]?.id ?? null
+}
+
+/** TL (ondalıklı giriş) → tam sayı kuruş. */
+export function tlToKurus(tl: number): number {
+  return Math.round(tl * 100)
+}
+
+/** Para üstü: alınan tutardan toplam düşülür; eksikse null (yetersiz). */
+export function changeDue(receivedKurus: number, totalKurus: number): number | null {
+  return receivedKurus >= totalKurus ? receivedKurus - totalKurus : null
+}
+
+export const PAY_ERROR = 'Satış kaydedilemedi. Tekrar deneyin.'
+
+/** Sepeti sunucuya gönderilecek girdiye çevirir; fiyat gönderilmez (sunucu karttan okur). */
+export function toSaleRequest(
+  cart: Cart,
+  method: QuickSaleMethod,
+  cashAccountId: number | null,
+  accountPartyId: number | null
+): {
+  items: { productId: number; quantity: number }[]
+  method: QuickSaleMethod
+  cashAccountId: number | null
+  accountPartyId: number | null
+} {
+  return {
+    items: cart.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+    method,
+    cashAccountId: method === 'CREDIT' ? null : cashAccountId,
+    accountPartyId
   }
 }

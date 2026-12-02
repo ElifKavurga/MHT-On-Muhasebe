@@ -162,6 +162,9 @@ export interface Api {
   readonly accountMovement: {
     readonly list: Call<'account-movement:list'>
   }
+  readonly quickSale: {
+    readonly complete: Call<'quick-sale:complete'>
+  }
   readonly invoicePayment: {
     readonly create: Call<'invoice-payment:create'>
     readonly listByInvoice: Call<'invoice-payment:list-by-invoice'>
