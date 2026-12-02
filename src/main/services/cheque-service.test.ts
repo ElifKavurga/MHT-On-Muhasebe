@@ -166,3 +166,147 @@ describe('liste ve ayrıntı', () => {
     expect(thrown(() => service.get({ id: 99 })).message).toMatch(/bulunamadı/)
   })
 })
+
+describe('durum geçişleri (S7-A4.3)', () => {
+  const CASH = 1
+  const BANK = 2
+  beforeEach(() => {
+    const acc = db.prepare(
+      'INSERT INTO CashAccount (name, type, balance, is_active) VALUES (?, ?, 0, ?)'
+    )
+    acc.run('Kasa', 'CASH', 1)
+    acc.run('Banka', 'BANK', 1)
+    acc.run('Eski', 'CASH', 0)
+  })
+  const cash = (id: number): number =>
+    (db.prepare('SELECT balance AS v FROM CashAccount WHERE id = ?').get(id) as { v: number }).v
+  const movementTypes = (): string[] =>
+    (
+      db.prepare('SELECT movement_type AS t FROM AccountMovement ORDER BY id').all() as {
+        t: string
+      }[]
+    ).map((r) => r.t)
+
+  it('tahsil: kasaya girer, cari değişmez, hareket çeke bağlanır', () => {
+    const c = service.create(cheque())
+    const before = balance(CUSTOMER)
+    const r = service.transition({
+      id: c.id,
+      to: 'COLLECTED',
+      cashAccountId: BANK,
+      date: '2026-05-02'
+    })
+    expect(r).toMatchObject({ status: 'COLLECTED', cashAccountId: BANK })
+    expect(cash(BANK)).toBe(25_000)
+    expect(balance(CUSTOMER)).toBe(before)
+    expect(
+      db
+        .prepare(
+          'SELECT type, amount, date, cheque_id AS id, account_party_id AS p FROM CashMovement'
+        )
+        .all()
+    ).toEqual([{ type: 'IN', amount: 25_000, date: '2026-05-02', id: c.id, p: null }])
+    expect(movementTypes()).toEqual(['CHEQUE_RECEIVED'])
+  })
+
+  it('ödendi: verilen çek kasadan çıkar, cari değişmez', () => {
+    const c = service.create(
+      cheque({ direction: 'ISSUED', accountPartyId: SUPPLIER, amount: 4_000 })
+    )
+    service.transition({ id: c.id, to: 'PAID', cashAccountId: CASH })
+    expect(cash(CASH)).toBe(-4_000)
+    expect(balance(SUPPLIER)).toBe(4_000)
+  })
+
+  it('ciro: ciro edilen cari borçlandırılır, ilk cari değişmez; karşılıksızda ikisi de geri alınır', () => {
+    db.prepare('UPDATE AccountParty SET alacak_bakiye = 30000 WHERE id = 2').run() // tedarikçiye borcumuz
+    const c = service.create(cheque())
+    const first = balance(CUSTOMER)
+    service.transition({ id: c.id, to: 'ENDORSED', endorsedPartyId: SUPPLIER })
+    expect(balance(SUPPLIER)).toBe(-5_000) // 30.000 borcumuz 25.000 azaldı
+    expect(balance(CUSTOMER)).toBe(first)
+    expect(service.get({ id: c.id })).toMatchObject({
+      status: 'ENDORSED',
+      endorsedPartyName: 'Tedarikçi'
+    })
+
+    service.transition({ id: c.id, to: 'BOUNCED' })
+    expect(balance(SUPPLIER)).toBe(-30_000)
+    expect(balance(CUSTOMER)).toBe(first + 25_000)
+    expect(movementTypes()).toEqual([
+      'CHEQUE_RECEIVED',
+      'CHEQUE_ENDORSED',
+      'CHEQUE_BOUNCED',
+      'CHEQUE_BOUNCED'
+    ])
+    expect(count('CashMovement')).toBe(0)
+  })
+
+  it('portföydeki çek karşılıksız çıkınca cari borcu geri döner; verilen çekte alacak geri döner', () => {
+    const r = service.create(cheque())
+    service.transition({ id: r.id, to: 'BOUNCED' })
+    expect(balance(CUSTOMER)).toBe(0)
+    const i = service.create(
+      cheque({ direction: 'ISSUED', accountPartyId: SUPPLIER, documentNumber: 'V-1' })
+    )
+    expect(balance(SUPPLIER)).toBe(25_000)
+    service.transition({ id: i.id, to: 'BOUNCED' })
+    expect(balance(SUPPLIER)).toBe(0)
+  })
+
+  it('iptal: kayıt anındaki cari etkisi ters hareketle geri alınır; kayıt silinmez', () => {
+    const c = service.create(cheque())
+    service.transition({ id: c.id, to: 'CANCELLED' })
+    expect(balance(CUSTOMER)).toBe(0)
+    expect(movementTypes()).toEqual(['CHEQUE_RECEIVED', 'CANCEL'])
+    expect(service.get({ id: c.id }).status).toBe('CANCELLED')
+    const i = service.create(
+      cheque({ direction: 'ISSUED', accountPartyId: SUPPLIER, documentNumber: 'V-1' })
+    )
+    service.transition({ id: i.id, to: 'CANCELLED' })
+    expect(balance(SUPPLIER)).toBe(0)
+  })
+
+  it('izinsiz geçiş, eksik/pasif hesap ve geçersiz ciro reddedilir; hiçbir şey yazılmaz', () => {
+    const c = service.create(cheque())
+    const movesBefore = count('AccountMovement')
+    expect(
+      thrown(() => service.transition({ id: c.id, to: 'PAID', cashAccountId: CASH })).message
+    ).toMatch(/geçirilemez/)
+    expect(() => service.transition({ id: c.id, to: 'COLLECTED' })).toThrow() // hesap şart
+    expect(
+      thrown(() => service.transition({ id: c.id, to: 'COLLECTED', cashAccountId: 3 })).message
+    ).toMatch(/pasif/)
+    expect(
+      thrown(() => service.transition({ id: c.id, to: 'COLLECTED', cashAccountId: 99 })).message
+    ).toMatch(/bulunamadı/)
+    expect(() => service.transition({ id: c.id, to: 'ENDORSED' })).toThrow() // cari şart
+    expect(
+      thrown(() => service.transition({ id: c.id, to: 'ENDORSED', endorsedPartyId: CUSTOMER }))
+        .message
+    ).toMatch(/ciro edilemez/)
+    expect(
+      thrown(() => service.transition({ id: c.id, to: 'ENDORSED', endorsedPartyId: 3 })).message
+    ).toMatch(/pasif/)
+    expect(count('AccountMovement')).toBe(movesBefore)
+    expect(count('CashMovement')).toBe(0)
+    expect(service.get({ id: c.id }).status).toBe('PORTFOLIO')
+
+    service.transition({ id: c.id, to: 'COLLECTED', cashAccountId: CASH })
+    expect(thrown(() => service.transition({ id: c.id, to: 'BOUNCED' })).message).toMatch(
+      /geçirilemez/
+    )
+    expect(thrown(() => service.transition({ id: 99, to: 'CANCELLED' })).message).toMatch(
+      /bulunamadı/
+    )
+  })
+
+  it('denetim kaydı yeni durumu yazar, tutarı yazmaz', () => {
+    const c = service.create(cheque())
+    service.transition({ id: c.id, to: 'CANCELLED' })
+    const a = db
+      .prepare("SELECT details FROM AuditLog WHERE action = 'CHEQUE_TRANSITION'")
+      .get() as { details: string }
+    expect(a.details).toBe('İptal')
+  })
+})

@@ -20,7 +20,7 @@ export interface CashflowExportRow {
 export const CASHFLOW_COLUMNS: readonly ExportColumn<CashflowExportRow>[] = [
   { header: 'Tarih', type: 'date', value: (r) => r.date },
   { header: 'Satır', type: 'text', value: (r) => r.kind, width: 30 },
-  { header: 'Fatura no', type: 'text', value: (r) => r.invoiceNumber, width: 14 },
+  { header: 'Belge no', type: 'text', value: (r) => r.invoiceNumber, width: 14 },
   { header: 'Cari', type: 'text', value: (r) => r.partyName, width: 32 },
   { header: 'Gün başı', type: 'money', value: (r) => r.opening },
   { header: 'Planlı tahsilat', type: 'money', value: (r) => r.inflow },

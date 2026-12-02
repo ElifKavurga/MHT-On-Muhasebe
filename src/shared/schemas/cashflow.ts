@@ -8,12 +8,18 @@ import { z } from 'zod'
  * faturalarının kalan tutarı, vade gününe; vade yazılmamışsa düzenlendiği gün vadeli (peşin) sayılır.
  * Vadesi geçmiş açık faturalar ne zaman ödeneceği belli olmadığı için günlük çizgiye katılmaz; ayrıca
  * toplam olarak ve "gerçekleşirse" dönem sonu bakiyesiyle gösterilir (kullanıcı kararı, 01.12.2026).
- * Çek/senet bu sürümde yok (Sprint 7). Karar desteğidir; kesin değildir.
+ * Çek/senet (S7-A4.3): portföydeki alınan çek vade gününe tahsilat, verilen çek ödeme olarak girer
+ * (cari bakiyeleri çek kaydında zaten düşmüştür; faturanın kalanı çek tutarı kadar azalır, çift
+ * sayılmaz). Karar desteğidir; kesin değildir.
  */
 export const CASHFLOW_HORIZON_DAYS = 30
 
 export const projectionItemSchema = z.object({
-  invoiceId: z.number().int(),
+  /** Fatura kalemlerinde dolu, çek/senet kalemlerinde null. */
+  invoiceId: z.number().int().nullable(),
+  /** Çek/senet kalemlerinde dolu, fatura kalemlerinde null. */
+  chequeId: z.number().int().nullable(),
+  /** Fatura numarası; çek/senet kaleminde "Çek 1001" gibi belge metni. */
   invoiceNumber: z.string().nullable(),
   /** SALES: tahsilat (giriş), PURCHASE: ödeme (çıkış). */
   type: z.enum(['SALES', 'PURCHASE']),

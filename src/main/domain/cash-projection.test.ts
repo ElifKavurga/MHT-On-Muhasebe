@@ -16,6 +16,7 @@ const inv = (
   over: Partial<PlannedInvoice> = {}
 ): PlannedInvoice => ({
   invoiceId: ++seq,
+  chequeId: null,
   invoiceNumber: `F-${String(seq)}`,
   type,
   accountPartyId: 1,
@@ -120,6 +121,7 @@ describe('projeksiyon formülü', () => {
     expect(p.days.find((d) => d.date === '2026-12-10')?.items).toEqual([
       {
         invoiceId: 77,
+        chequeId: null,
         invoiceNumber: expect.any(String) as string,
         type: 'SALES',
         accountPartyId: 1,

@@ -132,7 +132,7 @@ describe('demo veri: projeksiyon ↔ kasa/banka ↔ gün sonu ↔ açık fatural
       sum(late.filter((i) => i.type === 'PURCHASE').map((i) => i.left))
     )
     const items = p.days.flatMap((d) => d.items)
-    expect(items.map((i) => i.invoiceId).sort((a, b) => a - b)).toEqual(
+    expect(items.map((i) => i.invoiceId ?? 0).sort((a, b) => a - b)).toEqual(
       inWindow.map((i) => i.id).sort((a, b) => a - b)
     )
     for (const item of items) {
@@ -151,7 +151,7 @@ describe('demo veri: projeksiyon ↔ kasa/banka ↔ gün sonu ↔ açık fatural
     const amount = Math.min(target.amount, 1_000)
     const dayBefore = cashDay.getDayEnd({ date: TODAY, cashAccountId: null })
     new InvoicePaymentService(db, session).payInvoice({
-      invoiceId: target.invoiceId,
+      invoiceId: target.invoiceId ?? 0,
       cashAccountId: 1,
       amount,
       date: TODAY

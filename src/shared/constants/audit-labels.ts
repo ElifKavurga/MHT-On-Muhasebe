@@ -37,6 +37,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   [AUDIT_ACTIONS.PAYMENT_CREATE]: 'Ödeme yapıldı',
   [AUDIT_ACTIONS.CASH_TRANSFER]: 'Hesaplar arası virman yapıldı',
   [AUDIT_ACTIONS.CHEQUE_CREATE]: 'Çek/senet kaydı eklendi',
+  [AUDIT_ACTIONS.CHEQUE_TRANSITION]: 'Çek/senet durumu değiştirildi',
   [AUDIT_ACTIONS.INCOME_EXPENSE_CREATE]: 'Gelir/gider kaydı eklendi',
   [AUDIT_ACTIONS.INCOME_EXPENSE_CANCEL]: 'Gelir/gider kaydı iptal edildi',
   [AUDIT_ACTIONS.INVOICE_PAYMENT_CREATE]: 'Fatura tahsilatı veya ödemesi girildi',

@@ -169,6 +169,7 @@ export interface Api {
     readonly list: Call<'cheque:list'>
     readonly get: Call<'cheque:get'>
     readonly create: Call<'cheque:create'>
+    readonly transition: Call<'cheque:transition'>
   }
   readonly incomeExpense: {
     readonly list: Call<'income-expense:list'>

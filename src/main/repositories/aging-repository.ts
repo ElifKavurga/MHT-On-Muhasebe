@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { unlinkedPaid } from './unlinked-paid'
 
 /** Rapor tarihinde açık sayılan onaylı fatura (sonradan iptal edilmiş olsa da o gün açıktır). */
 export interface AgingInvoiceRow {
@@ -70,20 +71,7 @@ export class AgingRepository {
 
   /** Faturaya bağlı olmayan tahsilat (satışlara) ve ödeme (alışlara) toplamları, rapor tarihine kadar. */
   unlinkedPaidAsOf(asOf: string): { partyId: number; type: 'SALES' | 'PURCHASE'; paid: number }[] {
-    const rows = this.db
-      .prepare(
-        `SELECT account_party_id AS partyId, movement_type AS kind,
-                SUM(CASE movement_type WHEN 'COLLECTION' THEN credit_amount ELSE debit_amount END) AS paid
-           FROM AccountMovement
-          WHERE movement_type IN ('COLLECTION', 'PAYMENT') AND invoice_id IS NULL AND date <= ?
-          GROUP BY account_party_id, movement_type`
-      )
-      .all(asOf) as { partyId: number; kind: 'COLLECTION' | 'PAYMENT'; paid: number }[]
-    return rows.map((r) => ({
-      partyId: r.partyId,
-      type: r.kind === 'COLLECTION' ? 'SALES' : 'PURCHASE',
-      paid: r.paid
-    }))
+    return unlinkedPaid(this.db, 'AND m.date <= ?', [asOf])
   }
 
   /** Cari net bakiyesi (borç − alacak) rapor tarihine kadarki hareketlerden; tutarlılık için. */

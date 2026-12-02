@@ -333,6 +333,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('cheque:list', (request) => cheques.list(request))
   handleIpc('cheque:get', (request) => cheques.get(request))
   handleIpc('cheque:create', (request) => cheques.create(request))
+  handleIpc('cheque:transition', (request) => cheques.transition(request))
   handleIpc('income-expense:list', (request) => incomeExpenses.list(request))
   handleIpc('income-expense:create', (request) => incomeExpenses.create(request))
   handleIpc('income-expense:cancel', (request) => incomeExpenses.cancel(request))

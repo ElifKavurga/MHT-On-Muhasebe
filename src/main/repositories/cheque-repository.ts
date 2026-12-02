@@ -81,6 +81,28 @@ export class ChequeRepository {
     return Number(result.lastInsertRowid)
   }
 
+  /** Durumu değiştirir; tahsil/ödeme hesabı ve ciro edilen cari verilmişse yazılır. */
+  updateStatus(
+    id: number,
+    status: ChequeStatus,
+    extra: { cashAccountId?: number; endorsedPartyId?: number } = {}
+  ): void {
+    this.db
+      .prepare(
+        `UPDATE Cheque SET status = @status, updated_at = @now,
+           cash_account_id = COALESCE(@cashAccountId, cash_account_id),
+           endorsed_party_id = COALESCE(@endorsedPartyId, endorsed_party_id)
+         WHERE id = @id`
+      )
+      .run({
+        id,
+        status,
+        now: new Date().toISOString(),
+        cashAccountId: extra.cashAccountId ?? null,
+        endorsedPartyId: extra.endorsedPartyId ?? null
+      })
+  }
+
   findById(id: number): ChequeRecord | null {
     const row = this.db.prepare(`${SELECT} WHERE c.id = ?`).get(id) as Row | undefined
     return row ? toRecord(row) : null

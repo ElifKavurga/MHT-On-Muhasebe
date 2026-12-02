@@ -134,7 +134,8 @@ import {
   chequeInputSchema,
   chequeListRequestSchema,
   chequeListResponseSchema,
-  chequeRecordSchema
+  chequeRecordSchema,
+  chequeTransitionInputSchema
 } from '../schemas/cheque'
 import {
   incomeExpenseCancelRequestSchema,
@@ -357,6 +358,7 @@ export const ipcContract = {
   'cheque:list': { request: chequeListRequestSchema, response: chequeListResponseSchema },
   'cheque:get': { request: chequeGetRequestSchema, response: chequeRecordSchema },
   'cheque:create': { request: chequeInputSchema, response: chequeRecordSchema },
+  'cheque:transition': { request: chequeTransitionInputSchema, response: chequeRecordSchema },
   'income-expense:list': {
     request: incomeExpenseListRequestSchema,
     response: incomeExpenseListResponseSchema

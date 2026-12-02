@@ -382,7 +382,7 @@ describe('ExportService', () => {
     expect(r).toMatchObject({ status: 'saved', rowCount: screen.days.length + 3 })
     const lines = readFileSync(chosen).subarray(3).toString('utf8').split('\r\n')
     expect(lines[0]).toBe(
-      'Tarih;Satır;Fatura no;Cari;Gün başı;Planlı tahsilat;Planlı ödeme;Gün sonu'
+      'Tarih;Satır;Belge no;Cari;Gün başı;Planlı tahsilat;Planlı ödeme;Gün sonu'
     )
     expect(lines[1]).toBe('01.12.2026;Gün;;;100,00;0,00;0,00;100,00')
     expect(lines).toContain('03.12.2026;Gün;;;100,00;25,00;0,00;125,00')

@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_FILTERS,
+  availableTransitions,
+  convertTransition,
   convertValues,
   initialValues,
   isOverdue,
   kindDirectionText,
   loadCheques,
   serverFieldErrors,
-  toListRequest
+  toListRequest,
+  transitionEffect,
+  transitionNotice
 } from './cheques-model'
 
 const valid = {
@@ -129,5 +133,51 @@ describe('yardımcılar ve yükleme', () => {
       status: 'error',
       message: 'Çek/senet kayıtları yüklenemedi'
     })
+  })
+})
+
+describe('durum işlemleri', () => {
+  it('izinli işlemler yöne ve duruma göre', () => {
+    expect(availableTransitions({ direction: 'RECEIVED', status: 'PORTFOLIO' })).toEqual(
+      expect.arrayContaining(['COLLECTED', 'ENDORSED', 'BOUNCED', 'CANCELLED'])
+    )
+    expect(availableTransitions({ direction: 'RECEIVED', status: 'ENDORSED' })).toEqual(['BOUNCED'])
+    expect(availableTransitions({ direction: 'ISSUED', status: 'ISSUED' })).toEqual(
+      expect.arrayContaining(['PAID', 'BOUNCED', 'CANCELLED'])
+    )
+    expect(availableTransitions({ direction: 'RECEIVED', status: 'COLLECTED' })).toEqual([])
+  })
+
+  it('tahsil ve ödeme hesap, ciro cari ister; tarih kontrol edilir', () => {
+    const base = { date: '05.12.2026', cashAccountId: null, endorsedPartyId: null }
+    expect(convertTransition(3, 'COLLECTED', base)).toEqual({
+      ok: false,
+      fieldErrors: { cashAccountId: 'Kasa veya banka hesabı seçin' }
+    })
+    expect(convertTransition(3, 'ENDORSED', base)).toMatchObject({ ok: false })
+    expect(convertTransition(3, 'BOUNCED', { ...base, date: '31.02.2026' })).toMatchObject({
+      ok: false,
+      fieldErrors: { date: expect.any(String) as string }
+    })
+    expect(convertTransition(3, 'COLLECTED', { ...base, cashAccountId: 2 })).toEqual({
+      ok: true,
+      input: { id: 3, to: 'COLLECTED', date: '2026-12-05', cashAccountId: 2 }
+    })
+    expect(convertTransition(3, 'ENDORSED', { ...base, endorsedPartyId: 9 })).toEqual({
+      ok: true,
+      input: { id: 3, to: 'ENDORSED', date: '2026-12-05', endorsedPartyId: 9 }
+    })
+    expect(convertTransition(3, 'BOUNCED', base)).toEqual({
+      ok: true,
+      input: { id: 3, to: 'BOUNCED', date: '2026-12-05' }
+    })
+  })
+
+  it('etki metni ve bildirim', () => {
+    expect(transitionEffect({ direction: 'RECEIVED', status: 'ENDORSED' }, 'BOUNCED')).toContain(
+      'ciro edilen carinin'
+    )
+    expect(transitionNotice('CANCELLED')).toBe('Kayıt iptal edildi')
+    expect(transitionNotice('COLLECTED')).toBe('Durum güncellendi: Tahsil edildi')
   })
 })

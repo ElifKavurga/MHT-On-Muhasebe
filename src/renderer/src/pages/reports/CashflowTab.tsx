@@ -88,7 +88,7 @@ function ItemTable({
       render: (t: ProjectionItem['type']) => ITEM_TYPE_LABELS[t]
     },
     {
-      title: 'Fatura no',
+      title: 'Belge no',
       dataIndex: 'invoiceNumber',
       width: 140,
       render: (v: string | null) => v ?? '–'
@@ -111,10 +111,11 @@ function ItemTable({
           size="small"
           type="link"
           onClick={() => {
-            onOpen(r.invoiceId)
+            if (r.invoiceId !== null) onOpen(r.invoiceId)
           }}
+          disabled={r.invoiceId === null}
         >
-          Faturayı aç
+          {r.invoiceId === null ? 'Çek/senet' : 'Faturayı aç'}
         </Button>
       )
     }
@@ -122,7 +123,7 @@ function ItemTable({
   return (
     <Table<ProjectionItem>
       size="small"
-      rowKey="invoiceId"
+      rowKey={(r) => (r.invoiceId === null ? `c${String(r.chequeId)}` : `i${String(r.invoiceId)}`)}
       pagination={false}
       columns={columns}
       dataSource={items}

@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3'
 import { allocateFifo, applyReturnCredits } from '@shared/utils/invoice-remaining'
 import type { InvoiceDetail, InvoiceListItem } from '@shared/schemas/invoice'
 import type { InvoiceStatus, InvoiceType, StockMovementType } from '@shared/types/invoice'
+import { unlinkedPaid } from './unlinked-paid'
 
 export interface InvoiceItemWrite {
   productId: number
@@ -283,21 +284,7 @@ export class InvoiceRepository {
   paidTotals(partyIds: number[]): { partyId: number; type: InvoiceType; paid: number }[] {
     if (partyIds.length === 0) return []
     const marks = partyIds.map(() => '?').join(',')
-    const rows = this.db
-      .prepare(
-        `SELECT account_party_id AS partyId, movement_type AS kind,
-           SUM(CASE movement_type WHEN 'COLLECTION' THEN credit_amount ELSE debit_amount END) AS paid
-         FROM AccountMovement
-         WHERE movement_type IN ('COLLECTION', 'PAYMENT') AND invoice_id IS NULL
-           AND account_party_id IN (${marks})
-         GROUP BY account_party_id, movement_type`
-      )
-      .all(...partyIds) as { partyId: number; kind: 'COLLECTION' | 'PAYMENT'; paid: number }[]
-    return rows.map((r) => ({
-      partyId: r.partyId,
-      type: r.kind === 'COLLECTION' ? 'SALES' : 'PURCHASE',
-      paid: r.paid
-    }))
+    return unlinkedPaid(this.db, `AND m.account_party_id IN (${marks})`, partyIds)
   }
 
   /**

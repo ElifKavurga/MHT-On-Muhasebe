@@ -92,4 +92,36 @@ export const chequeListResponseSchema = z.object({
   total: z.number().int()
 })
 
+/**
+ * Durum geçişi girdisi. Tahsil ve ödemede kasa/banka hesabı, ciroda ciro edilen cari zorunludur.
+ * Tarih verilmezse servis bugünü kullanır. Hangi geçişin izinli olduğunu servis denetler.
+ */
+export const chequeTransitionInputSchema = z
+  .strictObject({
+    id: idSchema('Kayıt seçin'),
+    to: z.enum(['COLLECTED', 'ENDORSED', 'BOUNCED', 'PAID', 'CANCELLED'], {
+      error: 'Yeni durumu seçin'
+    }),
+    date: dateOnly('Tarih geçerli bir tarih olmalı').optional(),
+    cashAccountId: idSchema('Kasa veya banka hesabı seçin').optional(),
+    endorsedPartyId: idSchema('Ciro edilen cariyi seçin').optional()
+  })
+  .superRefine((v, ctx) => {
+    if ((v.to === 'COLLECTED' || v.to === 'PAID') && v.cashAccountId === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cashAccountId'],
+        message: 'Kasa veya banka hesabı seçin'
+      })
+    }
+    if (v.to === 'ENDORSED' && v.endorsedPartyId === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['endorsedPartyId'],
+        message: 'Ciro edilen cariyi seçin'
+      })
+    }
+  })
+export type ChequeTransitionInput = z.output<typeof chequeTransitionInputSchema>
+
 export const chequeGetRequestSchema = z.strictObject({ id: idSchema('Kayıt seçin') })

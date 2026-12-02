@@ -726,4 +726,26 @@ test('vize demo senaryosu', async () => {
     await page.getByTitle('Verilen', { exact: true }).click()
     await expect(page.getByText('Süzgece uyan kayıt yok')).toBeVisible()
   })
+
+  await test.step('çek/senet: tahsil işlemi (S7-A4.3)', async () => {
+    await page.getByLabel('Yön').click()
+    await page.getByTitle('Alınan ve verilen', { exact: true }).click()
+    const row = page.getByRole('row', { name: /C-1001/ })
+    await row.getByRole('button', { name: /için işlem seç/ }).click()
+    await page.getByRole('menuitem', { name: 'Tahsil et' }).click()
+    const dialog = page.getByRole('dialog', { name: /Tahsil et/ })
+    await expect(dialog).toContainText('Cari bakiye değişmez')
+    // Hesap seçmeden olmaz.
+    await dialog.getByRole('button', { name: /^Tahsil et/ }).click()
+    await expect(dialog).toContainText('Kasa veya banka hesabı seçin')
+    await dialog.locator('.ant-select').click()
+    await page
+      .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')
+      .first()
+      .click()
+    await dialog.getByRole('button', { name: /^Tahsil et/ }).click()
+    await expect(page.getByText('Durum güncellendi: Tahsil edildi')).toBeVisible()
+    await expect(page.getByRole('row', { name: /C-1001/ })).toContainText('Tahsil edildi')
+    await expect(page.getByRole('row', { name: /C-1001/ })).not.toContainText('Vadesi geçti')
+  })
 })

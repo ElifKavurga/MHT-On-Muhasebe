@@ -85,13 +85,13 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1–5 ve Sprint 6'da S6-A1…S6-A6 (ana sayfa, raporlar, yaşlandırma, cari/ürün özeti, uyarılar ve bildirim merkezi, nakit akışı, gün sonu kasa raporu, menüde denetim kaydı sayfası) bitti ve doğrulandı. Sprint 7: S7-A1.1–1.4 (yazdırma altyapısı `src/main/print/`, A4 fatura, ekstre ve rapor çıktıları, Ctrl+P / Ctrl+Shift+P) bitti. S7-A1 doğrulandı; S7-A2.1–2.4 (Excel içe aktarma: şablon, eşleştirme, doğrulama, kayıt) bitti ve doğrulandı; S7-A3.1 (iade faturası) ve S7-A3.2 (fatura dışı gelir/gider) ve S7-A3.3 (iade ve gelir/gider testleri) bitti. S7-A3 doğrulandı; S7-A4.1 (çek/senet migration 018 ve servis) bitti, gerçek DB onarıldı (sürüm 18). S7-A4.2 (çek/senet listesi ve formu) bitti. Sıradaki: **S7-A4.3**.
+Sprint 1–5 ve Sprint 6'da S6-A1…S6-A6 (ana sayfa, raporlar, yaşlandırma, cari/ürün özeti, uyarılar ve bildirim merkezi, nakit akışı, gün sonu kasa raporu, menüde denetim kaydı sayfası) bitti ve doğrulandı. Sprint 7: S7-A1.1–1.4 (yazdırma altyapısı `src/main/print/`, A4 fatura, ekstre ve rapor çıktıları, Ctrl+P / Ctrl+Shift+P) bitti. S7-A1 doğrulandı; S7-A2.1–2.4 (Excel içe aktarma: şablon, eşleştirme, doğrulama, kayıt) bitti ve doğrulandı; S7-A3.1 (iade faturası) ve S7-A3.2 (fatura dışı gelir/gider) ve S7-A3.3 (iade ve gelir/gider testleri) bitti. S7-A3 doğrulandı; S7-A4.1 (çek/senet migration 018 ve servis) bitti, gerçek DB onarıldı (sürüm 18). S7-A4.2 (çek/senet listesi ve formu) ve S7-A4.3 (tahsil/ciro/karşılıksız/iptal işlemleri, yaşlandırma ve projeksiyonda çekler) bitti. Sıradaki: **S7-A4.4**.
 
 Bilinmesi gerekenler:
 - Ayrıntılı geçmiş: `docs/DURUM_GECMISI.md`; her alt adımın notu alt adım dosyasında.
 - Kullanıcıda bekleyen: S5-A6.3 kurtarma tatbikatı (`docs/KURTARMA_TATBIKATI.md`), .xlsx dosyalarının gerçek Excel'de açılması, Drive temizliği ve Wi-Fi kesinti elle testi.
 - Açık: S2-A1.4, S2-A2.1; migration öncesi otomatik yedek yok; uyarı ayar ekranı yok; ürün/stok hareketleri depo/kategori/birim kartlarına bağlı değil.
-- Gerçek DB'deki eski çek şeması 02.12.2026'da onarıldı (yedek `mht_local_cek-onarim-oncesi_2026-12-02.db`; betik `docs/onarim/`); yaşlandırma ve nakit projeksiyonu çek hareketlerini saymalı (S7-A4.3).
+- Gerçek DB'deki eski çek şeması 02.12.2026'da onarıldı (yedek `mht_local_cek-onarim-oncesi_2026-12-02.db`; betik `docs/onarim/`); yaşlandırma ve nakit projeksiyonu çek hareketlerini sayıyor (S7-A4.3); eski çek hareketleriyle gerçek DB kopyasında kontrol A4 doğrulamasında.
 - Google: OAuth istemcisi In production, yalnızca `drive.file`; `client_secret` `.env`'den pakete gömülür (kural 7 istisnası).
 - Derleme PowerShell'den (`npx electron-vite build`); prettier'ı yalnızca değişen dosyalara uygula (CRLF).
 

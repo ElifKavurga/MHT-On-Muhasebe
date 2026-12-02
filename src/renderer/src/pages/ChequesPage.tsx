@@ -1,4 +1,16 @@
-import { Alert, Button, Form, Input, Modal, Select, Space, Table, Tag, Typography } from 'antd'
+import {
+  Alert,
+  Button,
+  Dropdown,
+  Form,
+  Input,
+  Modal,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -36,6 +48,8 @@ import {
   DIRECTION_OPTIONS,
   DUE_OPTIONS,
   STATUS_OPTIONS,
+  TRANSITION_ACTIONS,
+  availableTransitions,
   convertValues,
   initialValues,
   isOverdue,
@@ -44,6 +58,7 @@ import {
   serverFieldErrors
 } from './cheques/cheques-model'
 import { todayInTurkey } from './reports/reports-model'
+import { ChequeTransitionModal, type TransitionTarget } from './cheques/ChequeTransitionModal'
 
 const STATUS_TAG_COLOR: Partial<Record<ChequeStatus, string>> = {
   COLLECTED: 'success',
@@ -62,6 +77,7 @@ export function ChequesPage(): React.JSX.Element {
   const [reloadKey, setReloadKey] = useState(0)
   const [formOpen, setFormOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [transition, setTransition] = useState<TransitionTarget | null>(null)
 
   const reload = useCallback(() => {
     setState({ status: 'loading' })
@@ -107,6 +123,35 @@ export function ChequesPage(): React.JSX.Element {
           {isOverdue(c, today) ? <Tag color="warning">Vadesi geçti</Tag> : null}
         </Space>
       )
+    },
+    {
+      title: 'İşlem',
+      key: 'actions',
+      width: 110,
+      render: (_, c) => {
+        const options = availableTransitions(c)
+        if (options.length === 0) return '–'
+        return (
+          <Dropdown
+            trigger={['click']}
+            autoFocus
+            menu={{
+              items: options.map((to) => ({
+                key: to,
+                label: TRANSITION_ACTIONS[to],
+                danger: to === 'BOUNCED' || to === 'CANCELLED'
+              })),
+              onClick: ({ key }) => {
+                setTransition({ cheque: c, to: key as TransitionTarget['to'] })
+              }
+            }}
+          >
+            <Button size="small" aria-label={`${c.documentNumber} için işlem seç`}>
+              İşlem
+            </Button>
+          </Dropdown>
+        )
+      }
     },
     {
       title: 'Açıklama',
@@ -205,6 +250,17 @@ export function ChequesPage(): React.JSX.Element {
           )}
         </AppTableCard>
       </Space>
+      <ChequeTransitionModal
+        target={transition}
+        onClose={() => {
+          setTransition(null)
+        }}
+        onSaved={(text) => {
+          setTransition(null)
+          setNotice(text)
+          reload()
+        }}
+      />
       <Modal
         open={formOpen}
         title="Çek/senet ekle"

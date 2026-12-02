@@ -18,6 +18,7 @@ import {
 
 const item = (type: ProjectionItem['type'], amount: number, id = 1): ProjectionItem => ({
   invoiceId: id,
+  chequeId: null,
   invoiceNumber: `F-${String(id)}`,
   type,
   accountPartyId: 1,
