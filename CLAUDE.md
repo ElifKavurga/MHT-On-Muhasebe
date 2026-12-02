@@ -87,7 +87,7 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1–7 bitti ve doğrulandı (son migration 020). Sprint 8 (tasarım güncellemesi, yalnızca arayüz) bitti ve doğrulandı: tasarım sistemi, kabuk, ortak liste (`AppList`) ve tüm sayfalar. Sıradaki: **Sprint 9**; sıra: A1 dağıtım koruması (lisans), A2 hatayı bildir (e-posta mht.on.muhasebe@gmail.com), A3 güvenlik, A4 test, A5 belgeler, A6 final paketleme, en son A7 pilot (ayrıntı alt adım dosyasında).on.muhasebe@gmail.com), A6.4–6.9 dağıtım koruması (lisans), A4 test, A5 belgeler, A6.1–6.3 sürüm 1.0, en son A1 pilot. Eski Sprint 8 (pilot, hatayı bildir, teslim) Sprint 9 oldu (hocanın onayıyla, 02.12.2026).
+Sprint 1–7 bitti ve doğrulandı (son migration 020). Sprint 8 (tasarım güncellemesi, yalnızca arayüz) bitti ve doğrulandı: tasarım sistemi, kabuk, ortak liste (`AppList`) ve tüm sayfalar. **Sprint 9** sürüyor; sıra: A1 dağıtım koruması (lisans), A2 hatayı bildir (e-posta mht.on.muhasebe@gmail.com), A3 güvenlik, A4 test, A5 belgeler, A6 final paketleme, en son A7 pilot (ayrıntı alt adım dosyasında). S9-A1.1 bitti (lisans tasarımı: `docs/LISANS_TASARIMI.md`); sıradaki **S9-A1.2**.
 
 Bilinmesi gerekenler:
 - Geçmiş ve S1–S7 ayrıntılı notları `docs/arsiv/` altında; gerekmedikçe okuma.
