@@ -19,6 +19,9 @@ import { ensureSingleInstance } from '@main/single-instance'
 import { ElectronPrintRenderer } from '@main/print/electron-print-renderer'
 import { createDemoDatabase, DEMO_DIR_NAME } from '@main/license/demo-database'
 import { LicenseActions } from '@main/license/license-actions'
+import { isLicenseRequestMailto } from '@main/license/license-request'
+import { SettingRepository } from '@main/repositories/setting-repository'
+import { COMPANY_SETTING_KEYS } from '@shared/schemas/company'
 import { registerLicenseHandlers } from '@main/license/license-handlers'
 import { LicenseService } from '@main/license/license-service'
 import { LICENSE_PUBLIC_KEY_PEM } from '@main/license/license-public-key'
@@ -120,6 +123,12 @@ async function openGoogleSignIn(url: string): Promise<void> {
   await shell.openExternal(url)
 }
 
+/** Lisans isteği: yalnızca sabit alıcıya giden mailto sistemin e-posta programında açılır. */
+async function openLicenseMail(url: string): Promise<void> {
+  if (!isLicenseRequestMailto(url)) throw new Error('beklenmeyen adres')
+  await shell.openExternal(url)
+}
+
 /** Geri yüklemeden sonra: yanıt arayüze ulaşsın diye kısa bekleyip uygulamayı yeniden başlatır. */
 function relaunchSoon(): void {
   setTimeout(() => {
@@ -168,7 +177,11 @@ function createBackupService(db: Database.Database): BackupService | null {
 }
 
 /** Lisans servisini kurar; test geçersiz kılmaları yalnızca paketsiz sürümde geçerlidir. */
-function createLicenseService(hasData: () => boolean, demo: boolean): LicenseService {
+function createLicenseService(
+  hasData: () => boolean,
+  demo: boolean,
+  companyTitle: () => string | null = () => null
+): LicenseService {
   const userData = app.getPath('userData')
   const testBuild = !app.isPackaged
   const testKey = testBuild ? process.env['MHT_TEST_LICENSE_PUBLIC_KEY'] : undefined
@@ -186,7 +199,8 @@ function createLicenseService(hasData: () => boolean, demo: boolean): LicenseSer
     getMachineId,
     licenseFile: join(userData, 'lisans.lisans'),
     trial,
-    hasData
+    hasData,
+    companyTitle
   })
 }
 
@@ -258,7 +272,9 @@ async function startDemoMode(googleConfig: ReturnType<typeof getGoogleConfig>): 
         backups: null,
         chooseLicenseFile,
         chooseFolder: chooseBackupFolder,
-        restart: restartApp
+        restart: restartApp,
+        openMail: openLicenseMail,
+        appVersion: app.getVersion()
       })
     )
     registerIpcHandlers(demo.db, {
@@ -330,7 +346,11 @@ if (ensureSingleInstance(app, () => mainWindow)) {
     } catch (err) {
       getLogger('backup').error('Geri yükleme sonrası işlemler tamamlanamadı', { error: err })
     }
-    const license = createLicenseService(() => new UserRepository(db).hasUser(), false)
+    const license = createLicenseService(
+      () => new UserRepository(db).hasUser(),
+      false,
+      () => new SettingRepository(db).get(COMPANY_SETTING_KEYS.title)
+    )
     const locked = (await license.getStatus()).state === 'LOCKED'
     if (locked) {
       // Deneme bitti, lisans yok: yalnızca lisans kanalları açılır; veriye dokunulmaz.
@@ -341,7 +361,9 @@ if (ensureSingleInstance(app, () => mainWindow)) {
           backups: createBackupService(db),
           chooseLicenseFile,
           chooseFolder: chooseBackupFolder,
-          restart: restartApp
+          restart: restartApp,
+          openMail: openLicenseMail,
+          appVersion: app.getVersion()
         })
       )
       createWindow()
@@ -354,7 +376,9 @@ if (ensureSingleInstance(app, () => mainWindow)) {
         backups: backupService,
         chooseLicenseFile,
         chooseFolder: chooseBackupFolder,
-        restart: restartApp
+        restart: restartApp,
+        openMail: openLicenseMail,
+        appVersion: app.getVersion()
       })
     )
     // Kurulumda Drive'dan indirilip geri yüklenmeyen (yarım kalan) dosyalar.

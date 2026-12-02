@@ -18,6 +18,8 @@ export interface LicenseServiceOptions {
   trial: Pick<TrialStore, 'evaluate'>
   /** Bu bilgisayarda gerçek veri (kurulum yapılmış kullanıcı) var mı. */
   hasData: () => boolean
+  /** Kurulumda girilen firma unvanı (lisans isteğinde önerilir). */
+  companyTitle?: () => string | null
 }
 
 const MACHINE_ID_PROBLEM =
@@ -62,7 +64,8 @@ export class LicenseService {
       customer: null,
       licenseNo: null,
       problem: null,
-      hasData
+      hasData,
+      companyTitle: this.options.companyTitle?.() ?? null
     }
     if (!enforced) return base
     const machineId = await this.readMachineId()

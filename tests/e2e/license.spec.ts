@@ -114,6 +114,28 @@ test('deneme bitince kilit, demo, geçersiz ve geçerli lisans', async () => {
     machineId = idText
   })
 
+  await test.step('lisans iste: sabit alıcılı e-posta taslağı kimlik ve unvanla açılır', async () => {
+    if (!app) throw new Error('uygulama açık değil')
+    // Sistem e-posta programı açılmasın; main süreçteki çağrı yakalanır.
+    await app.evaluate(({ shell }) => {
+      const g = globalThis as unknown as { __mails: string[] }
+      g.__mails = []
+      shell.openExternal = (url: string) => {
+        g.__mails.push(url)
+        return Promise.resolve()
+      }
+    })
+    await page.getByLabel('Firma unvanı').fill('E2E Ticaret Ltd.')
+    await page.getByRole('button', { name: 'Lisans iste' }).click()
+    await expect(page.getByText(/E-posta taslağı açıldı/)).toBeVisible()
+    const mails = await app.evaluate(() => (globalThis as unknown as { __mails: string[] }).__mails)
+    expect(mails).toHaveLength(1)
+    const url = decodeURIComponent(mails[0] ?? '')
+    expect(url.startsWith('mailto:mht.on.muhasebe@gmail.com?')).toBe(true)
+    expect(url).toContain(machineId)
+    expect(url).toContain('E2E Ticaret Ltd.')
+  })
+
   await test.step('geçersiz lisans nedeniyle reddedilir ve ekran kilitli kalır', async () => {
     await page.getByLabel('Lisans metni').fill('anlamsız metin')
     await page.getByRole('button', { name: 'Metinden etkinleştir' }).click()

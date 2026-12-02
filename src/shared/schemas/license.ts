@@ -19,7 +19,9 @@ export const licenseStatusSchema = z.object({
   /** Kayıtlı lisans ya da kimlik okuma sorunu; ne yapılacağını söyleyen Türkçe metin. */
   problem: z.string().nullable(),
   /** Bu bilgisayarda kurulum yapılmış, yedeklenecek gerçek veri var mı. */
-  hasData: z.boolean()
+  hasData: z.boolean(),
+  /** Kurulumda girilen firma unvanı (lisans isteğinde önerilir); yoksa null. */
+  companyTitle: z.string().nullable()
 })
 
 export type LicenseStatus = z.infer<typeof licenseStatusSchema>
@@ -36,6 +38,13 @@ export const licenseInstallResponseSchema = z.object({
   /** Uygulama yeniden başlıyor (kilitliyken etkinleştirildi). */
   restarting: z.boolean()
 })
+
+/** Lisans isteği e-posta taslağı: unvan kullanıcı tarafından düzenlenebilir, boş olabilir. */
+export const licenseRequestSchema = z.strictObject({
+  companyTitle: z.string().max(200, 'Unvan çok uzun')
+})
+
+export const licenseRequestResponseSchema = z.object({ opened: z.boolean() })
 
 export const licenseRestartResponseSchema = z.object({ restarting: z.boolean() })
 

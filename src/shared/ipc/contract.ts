@@ -31,6 +31,8 @@ import { auditLogListRequestSchema, auditLogListResponseSchema } from '../schema
 import {
   licenseInstallResponseSchema,
   licenseInstallTextRequestSchema,
+  licenseRequestResponseSchema,
+  licenseRequestSchema,
   licenseRestartResponseSchema,
   licenseSaveBackupResponseSchema,
   licenseStatusSchema
@@ -509,6 +511,8 @@ export const ipcContract = {
   'license:start-demo': { request: z.undefined(), response: licenseRestartResponseSchema },
   /** Demodan çıkar; uygulama yeniden başlar. */
   'license:exit-demo': { request: z.undefined(), response: licenseRestartResponseSchema },
+  /** Lisans isteği: bilgisayar kimliği ve unvanla e-posta taslağını açar (kullanıcı gönderir). */
+  'license:request': { request: licenseRequestSchema, response: licenseRequestResponseSchema },
   /** Kilitliyken gerçek verinin yedeğini seçilen klasöre/USB'ye kopyalar (veri rehin alınmaz). */
   'license:save-backup': { request: z.undefined(), response: licenseSaveBackupResponseSchema },
   /** Google hesabını bağlar: sistem tarayıcısında giriş (loopback + PKCE). */

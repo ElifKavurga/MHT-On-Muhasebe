@@ -52,3 +52,6 @@ export function licenseChip(status: LicenseStatus): LicenseChip | null {
 /** Bilgisayar kimliği Türkçe alt metni için kısa açıklama. */
 export const MACHINE_ID_HELP =
   'Lisans bu bilgisayar kimliğine göre hazırlanır. Lisans isterken bu kimliği iletin.'
+
+/** Lisans isteklerinin gittiği adres (ekranda gösterilir; taslak main süreçte kurulur). */
+export const LICENSE_REQUEST_EMAIL = 'mht.on.muhasebe@gmail.com'

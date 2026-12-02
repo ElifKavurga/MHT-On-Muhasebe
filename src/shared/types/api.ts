@@ -141,6 +141,7 @@ export interface Api {
     readonly installFile: Call<'license:install-file'>
     readonly startDemo: Call<'license:start-demo'>
     readonly exitDemo: Call<'license:exit-demo'>
+    readonly request: Call<'license:request'>
     readonly saveBackup: Call<'license:save-backup'>
   }
   readonly google: {

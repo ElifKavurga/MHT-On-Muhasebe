@@ -14,6 +14,7 @@ function status(over: Partial<LicenseStatus>): LicenseStatus {
     licenseNo: null,
     problem: null,
     hasData: true,
+    companyTitle: null,
     ...over
   }
 }

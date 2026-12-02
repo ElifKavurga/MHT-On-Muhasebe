@@ -11,5 +11,6 @@ export function registerLicenseHandlers(actions: LicenseActions): void {
   handleIpc('license:install-file', () => actions.installFile())
   handleIpc('license:start-demo', () => actions.startDemo())
   handleIpc('license:exit-demo', () => actions.exitDemo())
+  handleIpc('license:request', (request) => actions.requestLicense(request.companyTitle))
   handleIpc('license:save-backup', () => actions.saveBackup())
 }

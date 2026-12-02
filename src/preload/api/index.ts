@@ -207,6 +207,7 @@ export const api: Api = Object.freeze({
     installFile: () => invoke('license:install-file'),
     startDemo: () => invoke('license:start-demo'),
     exitDemo: () => invoke('license:exit-demo'),
+    request: (request: IpcRequest<'license:request'>) => invoke('license:request', request),
     saveBackup: () => invoke('license:save-backup')
   }),
   google: Object.freeze({

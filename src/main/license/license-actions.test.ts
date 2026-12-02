@@ -38,12 +38,14 @@ interface Harness {
   restarts: { demo: boolean }[]
   chosenFolder: { value: string | null }
   chosenFile: { value: string | null }
+  mails: string[]
 }
 
 function harness(expired: boolean, opts: { demo?: boolean; withBackups?: boolean } = {}): Harness {
   const restarts: { demo: boolean }[] = []
   const chosenFolder = { value: null as string | null }
   const chosenFile = { value: null as string | null }
+  const mails: string[] = []
   const license = new LicenseService({
     enforced: true,
     demo: opts.demo ?? false,
@@ -71,9 +73,14 @@ function harness(expired: boolean, opts: { demo?: boolean; withBackups?: boolean
     backups,
     chooseLicenseFile: () => Promise.resolve(chosenFile.value),
     chooseFolder: () => Promise.resolve(chosenFolder.value),
-    restart: (o) => restarts.push(o)
+    restart: (o) => restarts.push(o),
+    openMail: (url) => {
+      mails.push(url)
+      return Promise.resolve()
+    },
+    appVersion: '1.0.0'
   })
-  return { actions, restarts, chosenFolder, chosenFile }
+  return { actions, restarts, chosenFolder, chosenFile, mails }
 }
 
 const licenseText = (): string =>
@@ -170,6 +177,56 @@ describe('kilitliyken yedek kopyalama (veri rehin alınmaz)', () => {
     await expect(harness(false).actions.saveBackup()).rejects.toThrow(/yalnızca etkinleştirme/)
     await expect(harness(true, { withBackups: false }).actions.saveBackup()).rejects.toThrow(
       /yalnızca etkinleştirme/
+    )
+  })
+})
+
+describe('lisans isteği', () => {
+  it('bilgisayar kimliği ve unvanla sabit alıcılı e-posta taslağını açar', async () => {
+    const h = harness(true)
+    expect(await h.actions.requestLicense('Örnek Ticaret')).toEqual({ opened: true })
+    expect(h.mails).toHaveLength(1)
+    const url = decodeURIComponent(h.mails[0] ?? '')
+    expect(url.startsWith('mailto:mht.on.muhasebe@gmail.com?')).toBe(true)
+    expect(url).toContain(MACHINE)
+    expect(url).toContain('Örnek Ticaret')
+  })
+
+  it('denemedeyken de istenebilir', async () => {
+    const h = harness(false)
+    expect(await h.actions.requestLicense('')).toEqual({ opened: true })
+  })
+
+  it('e-posta programı açılamazsa adresi söyleyen hata verir', async () => {
+    const h = harness(true)
+    const failing = new LicenseActions({
+      license: new LicenseService({
+        enforced: true,
+        demo: false,
+        appVersion: '1.0.0',
+        publicKeyPem,
+        getMachineId: () => Promise.resolve(MACHINE),
+        licenseFile: join(dir, 'x.lisans'),
+        trial: {
+          evaluate: () =>
+            Promise.resolve({ endsAt: 0, msLeft: 0, expired: true, clockTampered: false })
+        },
+        hasData: () => true
+      }),
+      backups: null,
+      chooseLicenseFile: () => Promise.resolve(null),
+      chooseFolder: () => Promise.resolve(null),
+      restart: () => undefined,
+      openMail: () => Promise.reject(new Error('program yok')),
+      appVersion: '1.0.0'
+    })
+    await expect(failing.requestLicense('A')).rejects.toThrow(/mht\.on\.muhasebe@gmail\.com/)
+    expect(h.mails).toEqual([])
+  })
+
+  it('demoda kullanılmaz', async () => {
+    await expect(harness(true, { demo: true }).actions.requestLicense('A')).rejects.toThrow(
+      /bu kipte/
     )
   })
 })

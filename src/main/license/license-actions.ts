@@ -4,6 +4,7 @@ import type { IpcResponse } from '@shared/ipc/contract'
 import { assertTargetFolder, copyBackupToFolder } from '../backup/backup-copy'
 import { AppError } from '../errors/app-error'
 import type { BackupService } from '../services/backup-service'
+import { buildLicenseRequestMailto } from './license-request'
 import type { LicenseService } from './license-service'
 
 /** Lisans dosyası küçüktür; bundan büyüğü lisans değildir. */
@@ -17,6 +18,10 @@ export interface LicenseActionsDeps {
   chooseLicenseFile: () => Promise<string | null>
   /** Yedeğin kopyalanacağı klasörü seçtirir; vazgeçerse null. */
   chooseFolder: () => Promise<string | null>
+  /** Sabit alıcılı mailto adresini kullanıcının e-posta programında açar. */
+  openMail: (url: string) => Promise<void>
+  /** Uygulama sürümü (e-posta taslağında yazılır). */
+  appVersion: string
   /** Uygulamayı yeniden başlatır; `demo` açıkken demo bayrağıyla açılır. */
   restart: (options: { demo: boolean }) => void
 }
@@ -72,6 +77,35 @@ export class LicenseActions {
     }
     this.deps.restart({ demo: false })
     return { restarting: true }
+  }
+
+  /**
+   * Lisans isteği: bilgisayar kimliği ve unvanla e-posta taslağını açar. Uygulama e-posta
+   * göndermez; kullanıcı kendi programından gönderir. Demoda ve denetim kapalıyken anlamsızdır.
+   */
+  async requestLicense(companyTitle: string): Promise<IpcResponse<'license:request'>> {
+    const status = await this.deps.license.getStatus()
+    if (status.state === 'DEV' || status.state === 'DEMO') {
+      throw AppError.businessRule('Lisans isteği bu kipte kullanılmaz.')
+    }
+    if (!status.machineId) {
+      throw AppError.businessRule(
+        'Bilgisayar kimliği okunamadı; lisans isteği hazırlanamadı. Uygulamayı yeniden açın.'
+      )
+    }
+    const url = buildLicenseRequestMailto({
+      machineId: status.machineId,
+      companyTitle,
+      appVersion: this.deps.appVersion
+    })
+    try {
+      await this.deps.openMail(url)
+    } catch {
+      throw AppError.businessRule(
+        'E-posta programı açılamadı. Bilgisayar kimliğini kopyalayıp mht.on.muhasebe@gmail.com adresine yazın.'
+      )
+    }
+    return { opened: true }
   }
 
   /** Kilitliyken gerçek verinin yedeğini seçilen klasöre kopyalar; sağlama toplamı doğrulanır. */

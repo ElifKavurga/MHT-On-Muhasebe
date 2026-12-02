@@ -1,7 +1,7 @@
 import { Alert, Button, Divider, Input, Space, Typography } from 'antd'
 import { useState } from 'react'
 import type { LicenseStatus } from '@shared/schemas/license'
-import { MACHINE_ID_HELP } from './license-model'
+import { LICENSE_REQUEST_EMAIL, MACHINE_ID_HELP } from './license-model'
 
 interface LicenseActivationPanelProps {
   status: LicenseStatus
@@ -23,6 +23,7 @@ export function LicenseActivationPanel({
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<Notice>(null)
   const [restarting, setRestarting] = useState(false)
+  const [companyTitle, setCompanyTitle] = useState(status.companyTitle ?? '')
 
   const run = async (action: () => Promise<void>): Promise<void> => {
     setBusy(true)
@@ -61,6 +62,18 @@ export function LicenseActivationPanel({
   const installText = (): Promise<void> =>
     run(async () => {
       handleInstall(await window.api.license.installText({ text }))
+    })
+  const requestLicense = (): Promise<void> =>
+    run(async () => {
+      const result = await window.api.license.request({ companyTitle })
+      setNotice(
+        result.ok
+          ? {
+              type: 'info',
+              text: `E-posta taslağı açıldı. Kendi e-posta programınızdan ${LICENSE_REQUEST_EMAIL} adresine gönderin; lisans dosyası e-postayla gelir.`
+            }
+          : { type: 'error', text: result.message }
+      )
     })
   const saveBackup = (): Promise<void> =>
     run(async () => {
@@ -138,6 +151,33 @@ export function LicenseActivationPanel({
             )}
           </div>
           <Typography.Paragraph type="secondary">{MACHINE_ID_HELP}</Typography.Paragraph>
+
+          <Divider style={{ margin: '12px 0' }} />
+          <Typography.Text strong>Lisans iste</Typography.Text>
+          <Typography.Paragraph type="secondary" style={{ margin: '4px 0 8px' }}>
+            Bilgisayar kimliği ve firma unvanı e-posta taslağına yazılır; taslağı siz gönderirsiniz.
+            Satın alma uygulama dışındadır.
+          </Typography.Paragraph>
+          <Input
+            aria-label="Firma unvanı"
+            placeholder="Firma unvanı"
+            maxLength={120}
+            value={companyTitle}
+            disabled={disabled}
+            onChange={(event) => {
+              setCompanyTitle(event.target.value)
+            }}
+          />
+          <div style={{ marginTop: 8 }}>
+            <Button
+              disabled={disabled || !status.machineId}
+              onClick={() => {
+                void requestLicense()
+              }}
+            >
+              Lisans iste
+            </Button>
+          </div>
 
           <Divider style={{ margin: '12px 0' }} />
           <Typography.Text strong>Lisansı yükle</Typography.Text>
