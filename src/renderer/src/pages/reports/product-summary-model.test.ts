@@ -26,12 +26,23 @@ const base: ProductSummaryRow = {
   salesQty: 0,
   salesNet: 0,
   purchaseQty: 0,
-  purchaseNet: 0
+  purchaseNet: 0,
+  costKnownNet: 0,
+  cost: 0,
+  grossProfit: 0,
+  unknownCostNet: 0
 }
 const report: ProductSummaryReport = {
   ...RANGE,
   rows: [base],
-  totals: { salesNet: 120_000, purchaseNet: 40_000, criticalCount: 1 }
+  totals: {
+    salesNet: 120_000,
+    purchaseNet: 40_000,
+    cost: 0,
+    grossProfit: 0,
+    unknownCostNet: 0,
+    criticalCount: 1
+  }
 }
 
 describe('ürün özeti modeli', () => {

@@ -21,12 +21,14 @@ import {
   type CashRow,
   type InvoiceSideRow,
   PROFIT_LABELS,
+  GROSS_PROFIT_NOTE,
   PROFIT_NOTE,
   type ReportState,
   cashNet,
   cashRows,
   invoiceSideRows,
   loadPeriodReport,
+  marginText,
   profitTone,
   rangeLabel,
   vatLabel
@@ -112,6 +114,15 @@ function ReportBody({ report }: { report: PeriodReport }): React.JSX.Element {
           value={formatTL(report.profit)}
           tag={<Tag color={PROFIT_TAG_COLOR[tone]}>{PROFIT_LABELS[tone]}</Tag>}
           hint={PROFIT_NOTE}
+        />
+        <KpiCard
+          label="Brüt kâr (satış)"
+          value={formatTL(report.grossProfit.profit)}
+          hint={`Net satış ${formatTL(report.grossProfit.salesNet)} − maliyet ${formatTL(report.grossProfit.cost)} · marj ${marginText(report.grossProfit.profit, report.grossProfit.salesNet)}${
+            report.grossProfit.unknownNet > 0
+              ? ` · maliyeti kayıtlı olmayan satış ${formatTL(report.grossProfit.unknownNet)} dışarıda`
+              : ''
+          }. ${GROSS_PROFIT_NOTE}`}
         />
         <KpiCard
           label="KDV durumu"

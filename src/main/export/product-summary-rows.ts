@@ -21,5 +21,8 @@ export const PRODUCT_SUMMARY_COLUMNS: readonly ExportColumn<ProductSummaryRow>[]
   { header: 'Satış miktarı', type: 'number', value: (r) => r.salesQty },
   { header: 'Satış (KDV hariç)', type: 'money', value: (r) => r.salesNet },
   { header: 'Alış miktarı', type: 'number', value: (r) => r.purchaseQty },
-  { header: 'Alış (KDV hariç)', type: 'money', value: (r) => r.purchaseNet }
+  { header: 'Alış (KDV hariç)', type: 'money', value: (r) => r.purchaseNet },
+  { header: 'Satış maliyeti', type: 'money', value: (r) => r.cost },
+  { header: 'Brüt kâr', type: 'money', value: (r) => r.grossProfit },
+  { header: 'Maliyeti kayıtlı olmayan satış', type: 'money', value: (r) => r.unknownCostNet }
 ]

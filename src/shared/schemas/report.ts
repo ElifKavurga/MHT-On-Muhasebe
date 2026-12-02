@@ -65,7 +65,7 @@ export const cashAccountPeriodSchema = z.object({
 /**
  * Dönem raporu (FR-43): gelir, gider, fark, KDV ve nakit. Tüm tutarlar tam sayı kuruştur.
  * Fark = satış−alış (KDV hariç) + fatura dışı gelir − fatura dışı gider (FR-34). Satılan malın
- * maliyeti (ağırlıklı ortalama, FR-18) hesaba katılmaz.
+ * maliyeti bu farka girmez; ayrı `grossProfit` bölümünde (ağırlıklı ortalama maliyet, FR-18, S7-A5.2) verilir.
  */
 export const periodReportSchema = z.object({
   startDate: z.string(),
@@ -76,6 +76,17 @@ export const periodReportSchema = z.object({
   other: otherSideSchema,
   /** income.net - expense.net + other.income - other.expense */
   profit: cents,
+  /**
+   * Satış brüt kârı (S7-A5.2): maliyeti kayıtlı satışlar için KDV hariç net satış − satılan mal
+   * maliyeti (iadeler düşülmüş). Maliyeti kayıtlı olmayan eski satışlar `unknownNet`te ayrı verilir ve
+   * kâra girmez.
+   */
+  grossProfit: z.object({
+    salesNet: cents,
+    cost: cents,
+    profit: cents,
+    unknownNet: cents
+  }),
   vat: z.object({
     /** Satış faturalarında hesaplanan KDV. */
     collected: nonNegative,

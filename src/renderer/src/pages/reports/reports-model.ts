@@ -130,7 +130,13 @@ export const PROFIT_LABELS: Record<ProfitTone, string> = {
 }
 
 // Kâr notu dönem raporu çıktısıyla (main) ortaktır.
-export { PROFIT_NOTE } from '@shared/constants/report-notes'
+export { GROSS_PROFIT_NOTE, PROFIT_NOTE } from '@shared/constants/report-notes'
+
+/** Marj yüzdesi (kâr / net satış), bir ondalık; satış sıfırsa tire. Yalnızca gösterim içindir. */
+export function marginText(profit: number, net: number): string {
+  if (net <= 0) return '–'
+  return `%${(Math.round((profit * 1000) / net) / 10).toLocaleString('tr-TR', { minimumFractionDigits: 1 })}`
+}
 
 export function vatLabel(cents: number): string {
   if (cents > 0) return 'Ödenecek KDV'

@@ -13,6 +13,7 @@ import {
   displayDateToIso,
   getRememberedSelection,
   loadPeriodReport,
+  marginText,
   presetRange,
   profitTone,
   rangeLabel,
@@ -31,6 +32,7 @@ const report = (over: Partial<PeriodReport> = {}): PeriodReport => ({
   expense: side,
   other: { income: 0, expense: 0, incomeCount: 0, expenseCount: 0 },
   profit: 0,
+  grossProfit: { salesNet: 0, cost: 0, profit: 0, unknownNet: 0 },
   vat: { collected: 0, paid: 0, net: 0 },
   cash: { opening: 0, openingEntries: 0, inflow: 0, outflow: 0, closing: 0, accounts: [] },
   isEmpty: true,
@@ -249,5 +251,14 @@ describe('gösterim kuralları', () => {
     expect(vatLabel(5)).toBe('Ödenecek KDV')
     expect(vatLabel(-5)).toBe('Devreden KDV')
     expect(vatLabel(0)).toBe('KDV farkı yok')
+  })
+})
+
+describe('marginText', () => {
+  it('kâr / net satış, bir ondalık; satış yoksa tire', () => {
+    expect(marginText(3_400, 4_000)).toBe('%85,0')
+    expect(marginText(1, 3)).toBe('%33,3')
+    expect(marginText(-500, 1_000)).toBe('%-50,0')
+    expect(marginText(0, 0)).toBe('–')
   })
 })

@@ -4,8 +4,8 @@ import { dateOnly } from './report'
 
 /**
  * Ürün özet raporu (FR-49): seçilen dönemde ürün bazında stok hareketi ile satış/alış miktarı ve
- * tutarı. Stok miktarları adet (tam sayı), tutarlar kuruştur. Kâr/marj yok: satılan malın maliyeti
- * (ağırlıklı ortalama, FR-18) Sprint 7'dedir. Ürünler henüz depo/kategori kartlarına bağlı olmadığı
+ * tutarı. Stok miktarları adet (tam sayı), tutarlar kuruştur. Maliyet ve brüt kâr (S7-A5.2): satılan malın
+ * ağırlıklı ortalama maliyeti (FR-18); maliyeti kayıtlı olmayan eski satışlar kâra girmez. Ürünler henüz depo/kategori kartlarına bağlı olmadığı
  * için o süzgeçler yoktur.
  */
 
@@ -44,7 +44,13 @@ export const productSummaryRowSchema = z.object({
   salesQty: nonNegative,
   salesNet: nonNegative,
   purchaseQty: nonNegative,
-  purchaseNet: nonNegative
+  purchaseNet: nonNegative,
+  /** Maliyeti kayıtlı satışlar: KDV hariç net satış, satılan mal maliyeti, brüt kâr (net − maliyet). */
+  costKnownNet: z.number().int(),
+  cost: z.number().int(),
+  grossProfit: z.number().int(),
+  /** Maliyeti kayıtlı olmayan eski satışların KDV hariç tutarı (kâra girmez). */
+  unknownCostNet: z.number().int()
 })
 
 export const productSummaryReportSchema = z.object({
@@ -55,6 +61,9 @@ export const productSummaryReportSchema = z.object({
   totals: z.object({
     salesNet: nonNegative,
     purchaseNet: nonNegative,
+    cost: z.number().int(),
+    grossProfit: z.number().int(),
+    unknownCostNet: z.number().int(),
     criticalCount: nonNegative
   })
 })

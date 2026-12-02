@@ -10,6 +10,7 @@ const report = (over: Partial<PeriodReport> = {}): PeriodReport => ({
   expense: { ...side, net: 4_000, vat: 800, gross: 4_800, invoiceCount: 1 },
   other: { income: 500, expense: 100, incomeCount: 1, expenseCount: 2 },
   profit: 6_400,
+  grossProfit: { salesNet: 8_000, cost: 5_000, profit: 3_000, unknownNet: 2_000 },
   vat: { collected: 2_000, paid: 800, net: 1_200 },
   cash: {
     opening: 1_000,
@@ -51,6 +52,7 @@ describe('periodReportLines', () => {
       ...Array<string>(3).fill('Gelir'),
       ...Array<string>(3).fill('Gider'),
       ...Array<string>(2).fill('Fatura dışı'),
+      ...Array<string>(4).fill('Brüt kâr'),
       'Fark',
       ...Array<string>(3).fill('KDV'),
       ...Array<string>(5).fill('Nakit (toplam)'),

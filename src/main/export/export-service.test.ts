@@ -259,9 +259,9 @@ describe('ExportService', () => {
       .toString('utf8')
       .split('\r\n')
     expect(lines[0]).toBe(
-      'Stok kodu;Ürün;Birim;Durum;Dönem başı stok;Giriş;Çıkış;Dönem sonu stok;Kritik seviye;Stok durumu;Satış miktarı;Satış (KDV hariç);Alış miktarı;Alış (KDV hariç)'
+      'Stok kodu;Ürün;Birim;Durum;Dönem başı stok;Giriş;Çıkış;Dönem sonu stok;Kritik seviye;Stok durumu;Satış miktarı;Satış (KDV hariç);Alış miktarı;Alış (KDV hariç);Satış maliyeti;Brüt kâr;Maliyeti kayıtlı olmayan satış'
     )
-    expect(lines).toContain('OK1;Özet Kalem;ADET;Aktif;0;4;0;4;5;Kritik;0;0,00;0;0,00')
+    expect(lines).toContain('OK1;Özet Kalem;ADET;Aktif;0;4;0;4;5;Kritik;0;0,00;0;0,00;0,00;0,00;0,00')
   })
 
   it('dönem raporu ters aralıkla dışa aktarılamaz', async () => {

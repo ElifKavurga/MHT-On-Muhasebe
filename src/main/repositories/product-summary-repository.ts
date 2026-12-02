@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { ProfitRepository } from './profit-repository'
 import {
   type ProductSummaryRequest,
   type ProductSummaryRow,
@@ -12,7 +13,11 @@ import {
  * Uçlar dahildir. Dönemde hareketi olmayan ve dönem başı stoku sıfır olan ürün listelenmez.
  */
 export class ProductSummaryRepository {
-  constructor(private readonly db: Database.Database) {}
+  private readonly profit: ProfitRepository
+
+  constructor(private readonly db: Database.Database) {
+    this.profit = new ProfitRepository(db)
+  }
 
   rows({ startDate, endDate, status }: ProductSummaryRequest): ProductSummaryRow[] {
     const statusFilter =
@@ -58,12 +63,24 @@ export class ProductSummaryRepository {
       )
       .all({ start: startDate, end: endDate }) as (Omit<
       ProductSummaryRow,
-      'isActive' | 'closingStock' | 'isCritical'
+      | 'isActive'
+      | 'closingStock'
+      | 'isCritical'
+      | 'costKnownNet'
+      | 'cost'
+      | 'grossProfit'
+      | 'unknownCostNet'
     > & { active: 0 | 1 })[]
+    const profits = this.profit.byProduct(startDate, endDate)
     return rows.map(({ active, ...r }) => {
       const closingStock = r.openingStock + r.stockIn - r.stockOut
+      const p = profits.get(r.productId) ?? { knownNet: 0, cost: 0, unknownNet: 0 }
       return {
         ...r,
+        costKnownNet: p.knownNet,
+        cost: p.cost,
+        grossProfit: p.knownNet - p.cost,
+        unknownCostNet: p.unknownNet,
         isActive: active === 1,
         closingStock,
         isCritical: isCriticalStock(closingStock, r.criticalLevel)

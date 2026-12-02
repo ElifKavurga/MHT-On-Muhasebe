@@ -12,6 +12,7 @@ import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import type { PartyStatusFilter } from '@shared/schemas/party-summary'
 import type { ProductRecord } from '@shared/types/product'
 import { formatTL } from '@shared/utils/currency'
+import { GROSS_PROFIT_NOTE } from '@shared/constants/report-notes'
 import { openRecord } from '../dashboard/record-target'
 import { PeriodBar, useReportRange } from './PeriodBar'
 import {
@@ -65,7 +66,23 @@ const COLUMNS: ColumnsType<ProductSummaryTableRow> = [
   { title: 'Satış miktarı', dataIndex: 'salesQty', ...QTY, width: 85 },
   { title: 'Satış tutarı', dataIndex: 'salesNet', ...SUMMARY_MONEY, render: money },
   { title: 'Alış miktarı', dataIndex: 'purchaseQty', ...QTY, width: 80 },
-  { title: 'Alış tutarı', dataIndex: 'purchaseNet', ...SUMMARY_MONEY, render: money }
+  { title: 'Alış tutarı', dataIndex: 'purchaseNet', ...SUMMARY_MONEY, render: money },
+  { title: 'Satış maliyeti', dataIndex: 'cost', ...SUMMARY_MONEY, render: money },
+  {
+    title: 'Brüt kâr',
+    dataIndex: 'grossProfit',
+    ...SUMMARY_MONEY,
+    render: (v: number, r: ProductSummaryTableRow) =>
+      r.unknownCostNet > 0 ? (
+        <span
+          title={`Maliyeti kayıtlı olmayan ${formatTL(r.unknownCostNet)} tutarında satış kâra girmedi`}
+        >
+          {formatTL(v)} (eksik)
+        </span>
+      ) : (
+        formatTL(v)
+      )
+  }
 ]
 
 /**
@@ -182,8 +199,8 @@ export function ProductSummaryTab(): React.JSX.Element {
           />
           <Typography.Text type="secondary" className="mht-kpi-hint">
             Stok, stok hareketlerinden hesaplanır (iptal ve sayım düzeltmeleri dahil). Satış ve
-            alış, dönemde düzenlenip iptal edilmemiş faturalardır; tutarlar KDV hariçtir. Kâr ve
-            maliyet ortalama maliyet hesabı eklenince gösterilecek.
+            alış, dönemde düzenlenip iptal edilmemiş faturalardır; tutarlar KDV hariçtir.{' '}
+            {GROSS_PROFIT_NOTE}
           </Typography.Text>
         </AppPanelCard>
       )}

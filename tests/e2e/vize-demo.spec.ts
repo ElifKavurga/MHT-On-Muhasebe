@@ -667,6 +667,8 @@ test('vize demo senaryosu', async () => {
     await page.getByRole('tab', { name: 'Dönem raporu' }).click()
     await expect(page.getByRole('row', { name: /Gelir \(fatura dışı\)/ })).toContainText('250,00 ₺')
     await expect(page.getByRole('row', { name: /Gider \(fatura dışı\)/ })).toContainText('0,00 ₺')
+    await expect(page.getByText('Brüt kâr (satış)')).toBeVisible()
+    await page.screenshot({ path: join('test-results', 'gross-profit.png') })
   })
 
   await test.step('çek/senet: boş durum, kayıt, doğrulama ve süzgeç (S7-A4.2)', async () => {

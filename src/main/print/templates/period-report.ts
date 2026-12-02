@@ -1,4 +1,4 @@
-import { PROFIT_NOTE } from '@shared/constants/report-notes'
+import { GROSS_PROFIT_NOTE, PROFIT_NOTE } from '@shared/constants/report-notes'
 import type { CompanyInfo } from '@shared/schemas/company'
 import type { CashAccountPeriod, PeriodReport } from '@shared/schemas/report'
 import { formatTL } from '@shared/utils/currency'
@@ -108,6 +108,13 @@ ${renderSummary('Fark ve KDV', [
   [vatText(report.vat.net), formatTL(report.vat.net)]
 ])}
 <p class="muted">${escapeHtml(PROFIT_NOTE)}</p>
+${renderSummary('Brüt kâr', [
+  ['Satış, maliyeti kayıtlı (KDV hariç)', formatTL(report.grossProfit.salesNet)],
+  ['Satılan mal maliyeti', formatTL(report.grossProfit.cost)],
+  ['Brüt kâr', formatTL(report.grossProfit.profit)],
+  ['Maliyeti kayıtlı olmayan satış (kâra girmez)', formatTL(report.grossProfit.unknownNet)]
+])}
+<p class="muted">${escapeHtml(GROSS_PROFIT_NOTE)}</p>
 <h2>Kasa ve banka</h2>
 ${
   accounts.length === 0

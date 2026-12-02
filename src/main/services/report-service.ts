@@ -1,3 +1,4 @@
+import { ProfitRepository } from '../repositories/profit-repository'
 import type Database from 'better-sqlite3'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import { partySummaryRequestSchema } from '@shared/schemas/party-summary'
@@ -17,7 +18,8 @@ export class ReportService {
     private readonly repo = new ReportRepository(db),
     private readonly parties = new PartySummaryRepository(db),
     private readonly products = new ProductSummaryRepository(db),
-    private readonly incomeExpenses = new IncomeExpenseRepository(db)
+    private readonly incomeExpenses = new IncomeExpenseRepository(db),
+    private readonly profits = new ProfitRepository(db)
   ) {}
 
   /**
@@ -33,6 +35,7 @@ export class ReportService {
     const expense = this.repo.invoiceSide('PURCHASE', range)
     const otherIncome = this.incomeExpenses.sideTotal('INCOME', range.startDate, range.endDate)
     const otherExpense = this.incomeExpenses.sideTotal('EXPENSE', range.startDate, range.endDate)
+    const gross = this.profits.total(range.startDate, range.endDate)
     const accounts = this.repo.cashByAccount(range)
     const total = (key: 'opening' | 'openingEntries' | 'inflow' | 'outflow' | 'closing'): number =>
       accounts.reduce((sum, a) => sum + a[key], 0)
@@ -51,6 +54,12 @@ export class ReportService {
         expenseCount: otherExpense.count
       },
       profit: income.net - expense.net + otherIncome.total - otherExpense.total,
+      grossProfit: {
+        salesNet: gross.knownNet,
+        cost: gross.cost,
+        profit: gross.knownNet - gross.cost,
+        unknownNet: gross.unknownNet
+      },
       vat: { collected: income.vat, paid: expense.vat, net: income.vat - expense.vat },
       cash: {
         opening: total('opening'),
@@ -94,7 +103,7 @@ export class ReportService {
 
   /**
    * Ürün özet raporu (FR-49): stok hareketinden dönem başı/giriş/çıkış/dönem sonu ve kritik durum;
-   * dönemin satış/alış miktarı ve KDV hariç tutarı. Kâr/marj yok (maliyet FR-18, Sprint 7).
+   * dönemin satış/alış miktarı ve KDV hariç tutarı. Maliyet ve brüt kâr: FR-18 (S7-A5.2).
    */
   getProductSummary(
     request: IpcRequest<'report:get-product-summary'>
@@ -109,6 +118,9 @@ export class ReportService {
       totals: {
         salesNet: rows.reduce((sum, r) => sum + r.salesNet, 0),
         purchaseNet: rows.reduce((sum, r) => sum + r.purchaseNet, 0),
+        cost: rows.reduce((sum, r) => sum + r.cost, 0),
+        grossProfit: rows.reduce((sum, r) => sum + r.grossProfit, 0),
+        unknownCostNet: rows.reduce((sum, r) => sum + r.unknownCostNet, 0),
         criticalCount: rows.filter((r) => r.isCritical).length
       }
     }
