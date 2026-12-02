@@ -1,4 +1,4 @@
-import { generateKeyPairSync, type KeyObject } from 'node:crypto'
+import { createPublicKey, generateKeyPairSync, type KeyObject } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   LICENSE_TEXT_PREFIX,
@@ -141,9 +141,19 @@ describe('verifyLicense', () => {
     if (!res.ok) expect(res.message).toMatch(/lisans/i)
   })
 
-  it('gömülü açık anahtar henüz yokken (S9-A1.3 öncesi) test lisansı geçmez', () => {
-    // Anahtar S9-A1.3'te eklenir; eklenince bu test gerçek anahtarla değiştirilmeli.
-    expect(LICENSE_PUBLIC_KEY_PEM).toBeNull()
+  it('gömülü açık anahtar ya henüz yok (null) ya da geçerli bir Ed25519 açık anahtarı', () => {
+    if (LICENSE_PUBLIC_KEY_PEM === null) return
+    const key = createPublicKey(LICENSE_PUBLIC_KEY_PEM)
+    expect(key.asymmetricKeyType).toBe('ed25519')
+    // Gömülü anahtarla, test anahtarıyla imzalanmış lisans geçmemeli.
+    const lic = signLicense(payload(), privateKey)
+    expect(
+      verifyLicense(lic, {
+        publicKeyPem: LICENSE_PUBLIC_KEY_PEM,
+        machineId: MACHINE_A,
+        appVersion: '1.0.0'
+      })
+    ).toMatchObject({ code: 'BAD_SIGNATURE' })
   })
 })
 
