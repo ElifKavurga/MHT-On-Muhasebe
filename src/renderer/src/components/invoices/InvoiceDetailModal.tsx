@@ -6,10 +6,12 @@ import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
 import { PrintButton } from '@renderer/components/print/PrintButton'
 import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
-import { STATUS_TAG, TYPE_TAG, formatIsoDate } from '@renderer/pages/invoices/invoices-list-model'
+import { STATUS_TAG, typeTagOf, formatIsoDate } from '@renderer/pages/invoices/invoices-list-model'
 import type { InvoiceDetail } from '@shared/schemas/invoice'
 import type { InvoicePaymentRecord } from '@shared/schemas/invoice-payment'
 import { formatTL } from '@shared/utils/currency'
+import { InvoiceReturnModal } from './InvoiceReturnModal'
+import { canReturn } from './invoice-return-model'
 import { InvoicePaymentFormModal } from './InvoicePaymentFormModal'
 import {
   type PaymentsState,
@@ -134,6 +136,7 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
   const [payments, setPayments] = useState<PaymentsState>({ status: 'loading' })
   const [paymentsKey, setPaymentsKey] = useState(0)
   const [formOpen, setFormOpen] = useState(false)
+  const [returnOpen, setReturnOpen] = useState(false)
   const [messageApi, messageHolder] = message.useMessage()
   const isIssued = invoice.status === 'ISSUED'
 
@@ -164,7 +167,10 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
   )
 
   const status = paymentStatus(invoice)
-  const paid = paidTotal(invoice)
+  // Kalan tutardan türetilen tutar iadeleri de içerir; tahsilat/ödeme yalnızca iade dışı kısımdır.
+  const paidWithReturns = paidTotal(invoice)
+  const paid =
+    paidWithReturns === null ? null : Math.max(paidWithReturns - invoice.returnedAmount, 0)
   const linkedTotal =
     payments.status === 'ready' ? payments.items.reduce((sum, p) => sum + p.amount, 0) : 0
   const paidLabel = invoice.type === 'SALES' ? 'Tahsil edilen' : 'Ödenen'
@@ -174,12 +180,21 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
     <>
       {messageHolder}
       {/* A4 çıktı: Yazdır menüsü, Ctrl+P ve Ctrl+Shift+P (S7-A1.4). */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginBottom: 12 }}>
+        {canReturn(invoice) ? (
+          <Button
+            onClick={() => {
+              setReturnOpen(true)
+            }}
+          >
+            İade faturası kes
+          </Button>
+        ) : null}
         <PrintButton document={{ document: 'invoice', id: initial.id }} />
       </div>
       <Descriptions size="small" column={2} bordered style={{ marginBottom: 16 }}>
         <Descriptions.Item label="Fatura türü">
-          <Tag color={TYPE_TAG[invoice.type].color}>{TYPE_TAG[invoice.type].text}</Tag>
+          <Tag color={typeTagOf(invoice).color}>{typeTagOf(invoice).text}</Tag>
         </Descriptions.Item>
         <Descriptions.Item label="Durum">
           <Tag color={STATUS_TAG[invoice.status].color}>{STATUS_TAG[invoice.status].text}</Tag>
@@ -194,6 +209,11 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
         <Descriptions.Item label="Vade tarihi">
           {invoice.dueDate ? formatIsoDate(invoice.dueDate) : '—'}
         </Descriptions.Item>
+        {invoice.isReturn ? (
+          <Descriptions.Item label="Kaynak fatura" span={2}>
+            {orDash(invoice.sourceInvoiceNumber)}
+          </Descriptions.Item>
+        ) : null}
         <Descriptions.Item label="Açıklama" span={2}>
           {orDash(invoice.description)}
         </Descriptions.Item>
@@ -287,6 +307,11 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
             <Descriptions.Item label={`${paidLabel} toplam`}>
               <span className="mht-money">{formatTL(paid)}</span>
             </Descriptions.Item>
+            {invoice.returnedAmount > 0 ? (
+              <Descriptions.Item label="İade edilen (mahsup)">
+                <span className="mht-money">{formatTL(invoice.returnedAmount)}</span>
+              </Descriptions.Item>
+            ) : null}
             <Descriptions.Item label="Kalan bakiye">
               <strong className="mht-money">{formatTL(invoice.remainingAmount)}</strong>
             </Descriptions.Item>
@@ -340,6 +365,22 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
           setFormOpen(false)
         }}
         onSaved={onSaved}
+      />
+      <InvoiceReturnModal
+        source={returnOpen ? invoice : null}
+        onClose={() => {
+          setReturnOpen(false)
+        }}
+        onCreated={(created) => {
+          setReturnOpen(false)
+          void messageApi.success(`İade faturası kesildi: ${created.invoiceNumber ?? ''}`)
+          onChanged?.()
+          void loadInvoiceDetail(window.api.invoice, initial.id).then((outcome) => {
+            if (outcome.ok) setInvoice(outcome.invoice)
+          })
+          setPayments({ status: 'loading' })
+          setPaymentsKey((n) => n + 1)
+        }}
       />
     </>
   )

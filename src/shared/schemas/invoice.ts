@@ -89,7 +89,11 @@ export const invoiceItemRecordSchema = z.object({
   vatRate: z.number().int(),
   discountAmount: z.number().int(),
   vatAmount: z.number().int(),
-  lineTotal: z.number().int()
+  lineTotal: z.number().int(),
+  /** İade kaleminde kaynak fatura kalemi. */
+  sourceItemId: z.number().int().nullable(),
+  /** Onaylı iadeler toplamı (yalnızca kaynak faturada anlamlı); iade hakkı = quantity - returnedQuantity. */
+  returnedQuantity: z.number().int()
 })
 
 export const invoiceRecordSchema = z.object({
@@ -108,6 +112,12 @@ export const invoiceRecordSchema = z.object({
   remainingAmount: z.number().int().nullable(),
   status: z.enum(INVOICE_STATUSES),
   description: z.string().nullable(),
+  /** İade faturası mı; öyleyse kaynak fatura (iade tutarları pozitiftir, etkisi ters yöndedir). */
+  isReturn: z.boolean(),
+  sourceInvoiceId: z.number().int().nullable(),
+  sourceInvoiceNumber: z.string().nullable(),
+  /** Bu faturaya kesilmiş onaylı iadelerin toplamı (kuruş); iade faturasında 0. */
+  returnedAmount: z.number().int(),
   isActive: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string()
@@ -141,7 +151,30 @@ export const invoiceListResponseSchema = z.object({
   pageSize: z.number().int()
 })
 
+/**
+ * İade faturası girdisi: kaynak fatura ve iade edilecek kalemler (kaynak kalem + miktar). Fiyat, KDV
+ * ve iskonto kaynaktan alınır; toplamlar sunucuda kaynak kalem tutarlarından orantılı türetilir.
+ */
+export const invoiceReturnInputSchema = z.strictObject({
+  sourceInvoiceId: idSchema('Kaynak faturayı seçin'),
+  issueDate: isoDate('İade tarihi'),
+  description: z.string().trim().max(300, 'Açıklama en fazla 300 karakter olmalı').default(''),
+  items: z
+    .array(
+      z.strictObject({
+        sourceItemId: idSchema('Kaynak kalemi seçin'),
+        quantity: z
+          .number({ error: 'İade miktarı sayı olmalı' })
+          .int('İade miktarı tam sayı olmalı')
+          .min(1, 'İade miktarı en az 1 olmalı')
+      })
+    )
+    .min(1, 'En az bir kalem için iade miktarı girin')
+    .max(200)
+})
+
 export const invoiceIdRequestSchema = z.strictObject({ id: z.number().int().positive() })
 
 export type InvoiceListItem = z.output<typeof invoiceRecordSchema>
 export type InvoiceDetail = z.output<typeof invoiceDetailSchema>
+export type InvoiceReturnInput = z.output<typeof invoiceReturnInputSchema>

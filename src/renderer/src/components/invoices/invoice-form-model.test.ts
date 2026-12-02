@@ -398,6 +398,10 @@ describe('taslak düzenleme modeli', () => {
   const detail: InvoiceDetail = {
     id: 5,
     invoiceNumber: null,
+    isReturn: false,
+    sourceInvoiceId: null,
+    sourceInvoiceNumber: null,
+    returnedAmount: 0,
     type: 'PURCHASE',
     accountPartyId: 4,
     accountPartyName: 'Tedarikçi',
@@ -422,6 +426,8 @@ describe('taslak düzenleme modeli', () => {
         quantity: 3,
         unitPrice: 125_050,
         vatRate: 10,
+        sourceItemId: null,
+        returnedQuantity: 0,
         discountAmount: 1_000,
         vatAmount: 0,
         lineTotal: 0

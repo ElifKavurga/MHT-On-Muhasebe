@@ -75,7 +75,9 @@ describe('createWithDetails / findByIdWithItems', () => {
         vatRate: 20,
         discountAmount: 0,
         vatAmount: 40,
-        lineTotal: 240
+        lineTotal: 240,
+        sourceItemId: null,
+        returnedQuantity: 0
       }
     ])
     expect(

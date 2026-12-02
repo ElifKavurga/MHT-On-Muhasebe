@@ -21,6 +21,10 @@ import {
 const invoice = (patch: Partial<InvoiceListItem> = {}): InvoiceListItem => ({
   id: 1,
   invoiceNumber: 'SAT-2026-0001',
+  isReturn: false,
+  sourceInvoiceId: null,
+  sourceInvoiceNumber: null,
+  returnedAmount: 0,
   type: 'SALES',
   accountPartyId: 1,
   accountPartyName: 'Müşteri A',

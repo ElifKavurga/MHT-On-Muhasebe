@@ -8,7 +8,7 @@ import {
   agingBucket,
   agingRequestSchema
 } from '@shared/schemas/aging'
-import { allocateFifo } from '@shared/utils/invoice-remaining'
+import { allocateFifo, applyReturnCredits } from '@shared/utils/invoice-remaining'
 import { daysBetween } from '@shared/utils/period'
 import type { SessionStore } from '../auth/session-store'
 import { AgingRepository, type AgingInvoiceRow } from '../repositories/aging-repository'
@@ -48,10 +48,17 @@ export class AgingService {
     this.session.require()
     const { asOfDate } = agingRequestSchema.parse(request)
     const invoices = this.repo.invoicesAsOf(asOfDate)
-    const direct = this.repo.directPaidAsOf(asOfDate)
     const unlinked = new Map(
       this.repo.unlinkedPaidAsOf(asOfDate).map((u) => [`${String(u.partyId)}:${u.type}`, u.paid])
     )
+    // İadeler önce kaynak faturadan düşer; aşan kısım bağlı olmayan tahsilat gibi dağıtılır (avans).
+    const credited = applyReturnCredits(
+      invoices,
+      this.repo.directPaidAsOf(asOfDate),
+      this.repo.returnsAsOf(asOfDate)
+    )
+    const direct = credited.direct
+    for (const [key, extra] of credited.extra) unlinked.set(key, (unlinked.get(key) ?? 0) + extra)
 
     // Cari + tür grupları; faturaya bağlı ödeme düşülmüş açık tutar, en eski önce.
     const groups = new Map<string, { id: number; grandTotal: number; due: string }[]>()

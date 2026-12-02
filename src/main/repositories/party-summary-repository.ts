@@ -38,10 +38,10 @@ export class PartySummaryRepository {
          ),
          inv AS (
            SELECT account_party_id AS pid,
-             SUM(CASE WHEN type = 'SALES' THEN grand_total ELSE 0 END) AS sales,
-             SUM(CASE WHEN type = 'SALES' THEN 1 ELSE 0 END) AS salesCount,
-             SUM(CASE WHEN type = 'PURCHASE' THEN grand_total ELSE 0 END) AS purchases,
-             SUM(CASE WHEN type = 'PURCHASE' THEN 1 ELSE 0 END) AS purchaseCount
+             SUM(CASE WHEN type = 'SALES' THEN CASE WHEN is_return = 1 THEN -grand_total ELSE grand_total END ELSE 0 END) AS sales,
+             SUM(CASE WHEN type = 'SALES' AND is_return = 0 THEN 1 ELSE 0 END) AS salesCount,
+             SUM(CASE WHEN type = 'PURCHASE' THEN CASE WHEN is_return = 1 THEN -grand_total ELSE grand_total END ELSE 0 END) AS purchases,
+             SUM(CASE WHEN type = 'PURCHASE' AND is_return = 0 THEN 1 ELSE 0 END) AS purchaseCount
            FROM Invoice
            WHERE status = 'ISSUED' AND issue_date BETWEEN @start AND @end
            GROUP BY account_party_id

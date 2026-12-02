@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import { allocateFifo } from '@shared/utils/invoice-remaining'
+import { allocateFifo, applyReturnCredits } from '@shared/utils/invoice-remaining'
 import type { InvoiceDetail, InvoiceListItem } from '@shared/schemas/invoice'
 import type { InvoiceStatus, InvoiceType, StockMovementType } from '@shared/types/invoice'
 
@@ -11,6 +11,8 @@ export interface InvoiceItemWrite {
   discountAmount: number
   vatAmount: number
   lineTotal: number
+  /** İade kaleminde kaynak fatura kalemi. */
+  sourceItemId?: number | null
 }
 
 /** Hesaplanmış fatura; toplamlar servis katmanında kalemlerden türetilmiş olmalıdır. */
@@ -27,6 +29,9 @@ export interface InvoiceWrite {
   status: InvoiceStatus
   description: string | null
   items: InvoiceItemWrite[]
+  /** İade faturası: kaynak fatura (tür kaynağın türüdür). */
+  isReturn?: boolean
+  sourceInvoiceId?: number | null
 }
 
 export interface StockMovementWrite {
@@ -82,6 +87,10 @@ interface InvoiceRow {
   grand_total: number
   status: InvoiceStatus
   description: string | null
+  is_return: number
+  source_invoice_id: number | null
+  source_invoice_number: string | null
+  returned_amount: number
   is_active: number
   created_at: string
   updated_at: string
@@ -98,12 +107,19 @@ interface ItemRow {
   vat_amount: number
   discount_amount: number
   line_total: number
+  source_item_id: number | null
+  returned_quantity: number
 }
 
 const SELECT_INVOICE = `SELECT i.id, i.invoice_number, i.type, i.account_party_id,
     a.name AS account_party_name, i.issue_date, i.due_date, i.subtotal, i.vat_total,
-    i.discount_total, i.grand_total, i.status, i.description, i.is_active, i.created_at, i.updated_at
-  FROM Invoice i JOIN AccountParty a ON a.id = i.account_party_id`
+    i.discount_total, i.grand_total, i.status, i.description, i.is_return, i.source_invoice_id,
+    src.invoice_number AS source_invoice_number,
+    COALESCE((SELECT SUM(r.grand_total) FROM Invoice r
+               WHERE r.source_invoice_id = i.id AND r.is_return = 1 AND r.status = 'ISSUED'), 0) AS returned_amount,
+    i.is_active, i.created_at, i.updated_at
+  FROM Invoice i JOIN AccountParty a ON a.id = i.account_party_id
+  LEFT JOIN Invoice src ON src.id = i.source_invoice_id`
 
 function toRecord(row: InvoiceRow): InvoiceListItem {
   return {
@@ -121,6 +137,10 @@ function toRecord(row: InvoiceRow): InvoiceListItem {
     remainingAmount: null,
     status: row.status,
     description: row.description,
+    isReturn: row.is_return === 1,
+    sourceInvoiceId: row.source_invoice_id,
+    sourceInvoiceNumber: row.source_invoice_number,
+    returnedAmount: row.returned_amount,
     isActive: row.is_active === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -148,9 +168,11 @@ export class InvoiceRepository {
       .prepare(
         `INSERT INTO Invoice
           (invoice_number, type, account_party_id, issue_date, due_date, subtotal, vat_total,
-           discount_total, grand_total, status, description, created_at, updated_at)
+           discount_total, grand_total, status, description, is_return, source_invoice_id,
+           created_at, updated_at)
          VALUES (@invoiceNumber, @type, @accountPartyId, @issueDate, @dueDate, @subtotal,
-           @vatTotal, @discountTotal, @grandTotal, @status, @description, @now, @now)`
+           @vatTotal, @discountTotal, @grandTotal, @status, @description, @isReturn,
+           @sourceInvoiceId, @now, @now)`
       )
       .run({
         invoiceNumber: data.invoiceNumber,
@@ -164,15 +186,21 @@ export class InvoiceRepository {
         grandTotal: data.grandTotal,
         status: data.status,
         description: data.description,
+        isReturn: data.isReturn === true ? 1 : 0,
+        sourceInvoiceId: data.sourceInvoiceId ?? null,
         now
       })
     const id = Number(result.lastInsertRowid)
     const insertItem = this.db.prepare(
       `INSERT INTO InvoiceItem
-        (invoice_id, product_id, quantity, unit_price, vat_rate, discount_amount, vat_amount, line_total)
-       VALUES (@invoiceId, @productId, @quantity, @unitPrice, @vatRate, @discountAmount, @vatAmount, @lineTotal)`
+        (invoice_id, product_id, quantity, unit_price, vat_rate, discount_amount, vat_amount, line_total,
+         source_item_id)
+       VALUES (@invoiceId, @productId, @quantity, @unitPrice, @vatRate, @discountAmount, @vatAmount, @lineTotal,
+         @sourceItemId)`
     )
-    for (const item of data.items) insertItem.run({ ...item, invoiceId: id })
+    for (const item of data.items) {
+      insertItem.run({ ...item, sourceItemId: item.sourceItemId ?? null, invoiceId: id })
+    }
     for (const movement of movements) this.addStockMovement({ ...movement, invoiceId: id })
     return id
   }
@@ -280,9 +308,17 @@ export class InvoiceRepository {
     const paid = new Map(
       this.paidTotals(partyIds).map((p) => [`${String(p.partyId)}:${p.type}`, p.paid])
     )
-    const direct = this.directPaidByInvoice(partyIds)
+    const invoicesInOrder = this.issuedForParties(partyIds)
+    // İadeler önce kaynak faturadan düşer; aşan kısım bağlı olmayan tahsilat gibi dağıtılır.
+    const credited = applyReturnCredits(
+      invoicesInOrder,
+      this.directPaidByInvoice(partyIds),
+      this.returnsBySource(partyIds)
+    )
+    const direct = credited.direct
+    for (const [key, extra] of credited.extra) paid.set(key, (paid.get(key) ?? 0) + extra)
     const groups = new Map<string, { id: number; grandTotal: number }[]>()
-    for (const inv of this.issuedForParties(partyIds)) {
+    for (const inv of invoicesInOrder) {
       const key = `${String(inv.partyId)}:${inv.type}`
       const open = Math.max(inv.grandTotal - (direct.get(inv.id) ?? 0), 0)
       // Diziye eklenir (her faturada kopyalamak çok faturalı caride karesel süre alıyordu).
@@ -312,7 +348,32 @@ export class InvoiceRepository {
     return new Map(rows.map((r) => [r.id, r.paid]))
   }
 
-  /** Carilerin onaylı faturaları, en eski önce. */
+  /** Faturaya bağlı onaylı iade var mı (varsa kaynak fatura iptal edilemez). */
+  hasActiveReturns(invoiceId: number): boolean {
+    return (
+      this.db
+        .prepare(
+          "SELECT 1 FROM Invoice WHERE source_invoice_id = ? AND is_return = 1 AND status = 'ISSUED'"
+        )
+        .get(invoiceId) !== undefined
+    )
+  }
+
+  /** Carilerin onaylı iade faturalarının kaynak fatura başına toplamı. */
+  returnsBySource(partyIds: number[]): Map<number, number> {
+    if (partyIds.length === 0) return new Map()
+    const marks = partyIds.map(() => '?').join(',')
+    const rows = this.db
+      .prepare(
+        `SELECT source_invoice_id AS id, SUM(grand_total) AS total FROM Invoice
+         WHERE is_return = 1 AND status = 'ISSUED' AND account_party_id IN (${marks})
+         GROUP BY source_invoice_id`
+      )
+      .all(...partyIds) as { id: number; total: number }[]
+    return new Map(rows.map((r) => [r.id, r.total]))
+  }
+
+  /** Carilerin onaylı faturaları (iade hariç), en eski önce. */
   issuedForParties(
     partyIds: number[]
   ): { id: number; partyId: number; type: InvoiceType; grandTotal: number }[] {
@@ -321,7 +382,7 @@ export class InvoiceRepository {
     return this.db
       .prepare(
         `SELECT id, account_party_id AS partyId, type, grand_total AS grandTotal
-         FROM Invoice WHERE status = 'ISSUED' AND account_party_id IN (${marks})
+         FROM Invoice WHERE status = 'ISSUED' AND is_return = 0 AND account_party_id IN (${marks})
          ORDER BY issue_date, id`
       )
       .all(...partyIds) as {
@@ -391,7 +452,10 @@ export class InvoiceRepository {
     const items = this.db
       .prepare(
         `SELECT it.id, it.invoice_id, it.product_id, p.name AS product_name, it.quantity,
-           it.unit_price, it.vat_rate, it.discount_amount, it.vat_amount, it.line_total
+           it.unit_price, it.vat_rate, it.discount_amount, it.vat_amount, it.line_total,
+           it.source_item_id,
+           COALESCE((SELECT SUM(r.quantity) FROM InvoiceItem r JOIN Invoice ri ON ri.id = r.invoice_id
+                      WHERE r.source_item_id = it.id AND ri.status = 'ISSUED'), 0) AS returned_quantity
          FROM InvoiceItem it JOIN Product p ON p.id = it.product_id
          WHERE it.invoice_id = ? ORDER BY it.id`
       )
@@ -408,7 +472,9 @@ export class InvoiceRepository {
         vatRate: r.vat_rate,
         vatAmount: r.vat_amount,
         discountAmount: r.discount_amount,
-        lineTotal: r.line_total
+        lineTotal: r.line_total,
+        sourceItemId: r.source_item_id,
+        returnedQuantity: r.returned_quantity
       }))
     }
   }

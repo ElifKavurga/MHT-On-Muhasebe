@@ -12,8 +12,10 @@ export class ReportRepository {
   ): InvoiceSide {
     const row = this.db
       .prepare(
-        `SELECT COALESCE(SUM(subtotal), 0) AS net, COALESCE(SUM(vat_total), 0) AS vat,
-                COALESCE(SUM(grand_total), 0) AS gross, COUNT(*) AS n
+        `SELECT COALESCE(SUM(CASE WHEN is_return = 1 THEN -subtotal ELSE subtotal END), 0) AS net,
+                COALESCE(SUM(CASE WHEN is_return = 1 THEN -vat_total ELSE vat_total END), 0) AS vat,
+                COALESCE(SUM(CASE WHEN is_return = 1 THEN -grand_total ELSE grand_total END), 0) AS gross,
+                COALESCE(SUM(CASE WHEN is_return = 1 THEN 0 ELSE 1 END), 0) AS n
            FROM Invoice
           WHERE type = ? AND status = 'ISSUED' AND issue_date BETWEEN ? AND ?`
       )

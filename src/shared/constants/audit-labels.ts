@@ -44,6 +44,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   [AUDIT_ACTIONS.GOOGLE_DISCONNECT]: 'Google bağlantısı kesildi',
   [AUDIT_ACTIONS.LIST_EXPORT]: 'Liste dışa aktarıldı',
   [AUDIT_ACTIONS.DOCUMENT_PDF_SAVE]: 'Belge PDF olarak kaydedildi',
+  [AUDIT_ACTIONS.INVOICE_RETURN_CREATE]: 'İade faturası kesildi',
   [AUDIT_ACTIONS.IMPORT_COMMIT]: 'Excel dosyasından içe aktarıldı'
 }
 

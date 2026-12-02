@@ -588,4 +588,34 @@ test('vize demo senaryosu', async () => {
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
   })
+
+  await test.step('iade faturası: kısmi iade, hak aşımı ve liste (S7-A3.1)', async () => {
+    await goTo('Faturalar')
+    await page
+      .getByRole('row', { name: /Ahmet Yılmaz/ })
+      .getByRole('button', { name: 'Detay' })
+      .click()
+    await page.getByRole('dialog').getByRole('button', { name: 'İade faturası kes' }).click()
+    const dialog = page.getByRole('dialog').last()
+    await expect(dialog).toContainText('İade faturası: SAT-2026-0001')
+    // Faturada 5 adet var: 6 adet iade edilemez.
+    const qty = dialog.getByLabel('Kablosuz Fare iade miktarı')
+    await qty.fill('6')
+    await qty.blur()
+    await expect(dialog).toContainText('En fazla 5')
+    await qty.fill('2')
+    await qty.blur()
+    await dialog.getByRole('button', { name: 'İade faturasını oluştur' }).click()
+    await expect(page.getByText('İade faturası kesildi: SIA-')).toBeVisible()
+    await page.screenshot({ path: join('test-results', 'invoice-return.png') })
+    // Açık pencere(ler) kapanana dek Esc (animasyon sırasında ilk tuş kaybolabilir).
+    await expect(async () => {
+      if ((await page.getByRole('dialog').count()) > 0) await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1_000 })
+    }).toPass({ timeout: 10_000 })
+    // Listede ayrı tür etiketi; 2 x 650 + %20 KDV = 1.560,00 ₺.
+    const returnRow = page.getByRole('row', { name: /Satış iadesi/ })
+    await expect(returnRow).toContainText('1.560,00 ₺')
+    await expect(returnRow).toContainText('SIA-')
+  })
 })

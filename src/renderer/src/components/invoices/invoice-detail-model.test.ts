@@ -20,6 +20,8 @@ const item = (patch: Partial<Item>): Item => ({
   discountAmount: 0,
   vatAmount: 2_000,
   lineTotal: 12_000,
+  sourceItemId: null,
+  returnedQuantity: 0,
   ...patch
 })
 

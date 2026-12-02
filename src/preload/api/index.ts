@@ -104,6 +104,8 @@ export const api: Api = Object.freeze({
     list: (request: IpcRequest<'invoice:list'>) => invoke('invoice:list', request),
     getById: (request: IpcRequest<'invoice:get-by-id'>) => invoke('invoice:get-by-id', request),
     create: (request: IpcRequest<'invoice:create'>) => invoke('invoice:create', request),
+    createReturn: (request: IpcRequest<'invoice:create-return'>) =>
+      invoke('invoice:create-return', request),
     createDraft: (request: IpcRequest<'invoice:create-draft'>) =>
       invoke('invoice:create-draft', request),
     updateDraft: (request: IpcRequest<'invoice:update-draft'>) =>

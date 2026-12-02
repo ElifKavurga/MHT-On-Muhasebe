@@ -55,6 +55,15 @@ export const TYPE_TAG: Record<InvoiceType, { text: string; color: string }> = {
   PURCHASE: { text: INVOICE_TYPE_LABELS.PURCHASE, color: 'purple' }
 }
 
+/** İade faturası ayrı etiketle gösterilir (Satış iadesi / Alış iadesi). */
+export function typeTagOf(invoice: { type: InvoiceType; isReturn: boolean }): {
+  text: string
+  color: string
+} {
+  const base = TYPE_TAG[invoice.type]
+  return invoice.isReturn ? { text: `${base.text} iadesi`, color: 'cyan' } : base
+}
+
 /** Durum etiketi her zaman renk + metin taşır. */
 export const STATUS_TAG: Record<InvoiceStatus, { text: string; color: string }> = {
   ISSUED: { text: INVOICE_STATUS_LABELS.ISSUED, color: 'success' },

@@ -5,8 +5,10 @@ import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import {
   invoiceDraftUpdateSchema,
   invoiceInputSchema,
+  invoiceReturnInputSchema,
   type InvoiceDraftUpdateInput,
-  type InvoiceInput
+  type InvoiceInput,
+  type InvoiceReturnInput
 } from '@shared/schemas/invoice'
 import { toDateOnly } from '@shared/utils/date'
 import { computeInvoice, vatOf } from '@shared/utils/invoice-calc'
@@ -27,7 +29,11 @@ import { AuditRecorder } from './audit-recorder'
 
 const NOT_FOUND_MESSAGE = 'Fatura bulunamadı. Listeyi yenileyip tekrar deneyin.'
 const NUMBER_PREFIX: Record<InvoiceType, string> = { SALES: 'SAT', PURCHASE: 'ALS' }
+const RETURN_NUMBER_PREFIX: Record<InvoiceType, string> = { SALES: 'SIA', PURCHASE: 'AIA' }
 const NUMBER_DIGITS = 4
+
+/** Kalem toplamının `n` birimlik payı (kuruşa yuvarlı); art arda paylar farkıyla iade toplamı kaynağı aşmaz. */
+const share = (total: number, n: number, of: number): number => Math.round((total * n) / of)
 export { vatOf }
 
 export interface Totals {
@@ -94,6 +100,7 @@ export class InvoiceService {
     input: InvoiceDraftUpdateInput
   ) => IpcResponse<'invoice:update-draft'>
   private readonly cancelTx: (id: number) => IpcResponse<'invoice:cancel'>
+  private readonly returnTx: (input: InvoiceReturnInput) => IpcResponse<'invoice:create-return'>
 
   constructor(
     db: Database.Database,
@@ -211,8 +218,15 @@ export class InvoiceService {
       if (invoice.status === 'CANCELLED') {
         throw AppError.businessRule('Bu fatura zaten iptal edilmiş.')
       }
+      if (!invoice.isReturn && this.repo.hasActiveReturns(id)) {
+        throw AppError.businessRule(
+          'Bu faturaya kesilmiş iade faturası var. Önce iade faturasını iptal edin.'
+        )
+      }
       // Taslak stok ve bakiyeyi etkilemediği için ters kayıt gerekmez.
-      if (invoice.status === 'ISSUED') {
+      if (invoice.status === 'ISSUED' && invoice.isReturn) {
+        this.reverseReturn(invoice)
+      } else if (invoice.status === 'ISSUED') {
         const isSales = invoice.type === 'SALES'
         // İptal günü Türkiye saatine göre (UTC değil): gece 00:00–03:00 iptali önceki güne düşmesin.
         const today = toDateOnly(new Date().toISOString())
@@ -245,9 +259,17 @@ export class InvoiceService {
         })
       }
       this.repo.updateStatus(id, 'CANCELLED')
-      this.record(AUDIT_ACTIONS.INVOICE_CANCEL, id, invoice.invoiceNumber, invoice.type)
+      this.record(
+        AUDIT_ACTIONS.INVOICE_CANCEL,
+        id,
+        invoice.invoiceNumber,
+        invoice.type,
+        invoice.isReturn ? 'iade' : undefined
+      )
       return this.mustFind(id)
     })
+
+    this.returnTx = db.transaction((input: InvoiceReturnInput) => this.createReturnNow(input))
   }
 
   list(request: IpcRequest<'invoice:list'>): IpcResponse<'invoice:list'> {
@@ -295,10 +317,168 @@ export class InvoiceService {
     return this.updateDraftTx(invoiceDraftUpdateSchema.parse(request))
   }
 
+  /**
+   * Onaylı faturaya iade faturası keser: kalem başına iade miktarı kaynağın kalan iade hakkını
+   * aşamaz; fiyat/KDV/iskonto kaynaktan, tutarlar kaynak kalem tutarından orantılı türetilir. Satış
+   * iadesi stoğa girer ve cariyi alacaklandırır; alış iadesi stoktan çıkar ve cariyi borçlandırır.
+   * Hepsi tek transaction'da; kendi numara serisi (SIA-/AIA-) vardır.
+   */
+  createReturn(request: IpcRequest<'invoice:create-return'>): IpcResponse<'invoice:create-return'> {
+    this.session.require()
+    return this.returnTx(invoiceReturnInputSchema.parse(request))
+  }
+
   /** Onaylı faturayı iptal eder; stok ve cari bakiye etkisi geri alınır. Numara yeniden kullanılmaz. */
   cancel(request: IpcRequest<'invoice:cancel'>): IpcResponse<'invoice:cancel'> {
     this.session.require()
     return this.cancelTx(request.id)
+  }
+
+  private createReturnNow(input: InvoiceReturnInput): IpcResponse<'invoice:create-return'> {
+    const source = this.repo.findByIdWithItems(input.sourceInvoiceId)
+    if (!source) throw AppError.notFound(NOT_FOUND_MESSAGE)
+    if (source.isReturn) throw AppError.businessRule('İade faturasına iade kesilemez.')
+    if (source.status !== 'ISSUED') {
+      throw AppError.businessRule('Yalnızca onaylı faturaya iade kesilebilir.')
+    }
+    if (input.issueDate < source.issueDate) {
+      throw AppError.validation('İade tarihi fatura tarihinden önce olamaz.', {
+        issueDate: ['İade tarihi fatura tarihinden önce olamaz']
+      })
+    }
+    const isSales = source.type === 'SALES'
+    const seen = new Set<number>()
+    const lines = input.items.map((item, index) => {
+      const src = source.items.find((i) => i.id === item.sourceItemId)
+      const field = `items.${String(index)}.quantity`
+      if (!src || seen.has(src.id)) {
+        throw AppError.validation('Kalem kaynak faturada yok veya tekrarlanmış.', {
+          [`items.${String(index)}.sourceItemId`]: ['Kaynak kalem geçersiz']
+        })
+      }
+      seen.add(src.id)
+      const left = src.quantity - src.returnedQuantity
+      if (item.quantity > left) {
+        throw AppError.validation(
+          `İade miktarı en fazla ${String(left)} olabilir (faturada ${String(src.quantity)}, daha önce iade ${String(src.returnedQuantity)}).`,
+          { [field]: [`En fazla ${String(left)} adet iade edilebilir`] }
+        )
+      }
+      const before = src.returnedQuantity
+      const after = before + item.quantity
+      const part = (total: number): number =>
+        share(total, after, src.quantity) - share(total, before, src.quantity)
+      return {
+        src,
+        write: {
+          productId: src.productId,
+          quantity: item.quantity,
+          unitPrice: src.unitPrice,
+          vatRate: src.vatRate,
+          discountAmount: part(src.discountAmount),
+          vatAmount: part(src.vatAmount),
+          lineTotal: part(src.lineTotal),
+          sourceItemId: src.id
+        }
+      }
+    })
+    const items = lines.map((l) => l.write)
+    const grandTotal = items.reduce((sum, i) => sum + i.lineTotal, 0)
+    const vatTotal = items.reduce((sum, i) => sum + i.vatAmount, 0)
+
+    // Alış iadesi stoktan çıkar: satıştaki stok kuralı geçerlidir (ayar izin vermedikçe eksiye düşmez).
+    if (!isSales && !isNegativeStockAllowed(this.settings.get(ALLOW_NEGATIVE_STOCK_KEY))) {
+      const products = this.repo.findProducts(items.map((i) => i.productId))
+      this.checkStock(items, products)
+    }
+
+    const prefix = `${RETURN_NUMBER_PREFIX[source.type]}-${input.issueDate.slice(0, 4)}-`
+    const number = `${prefix}${String(this.repo.maxSequence(prefix) + 1).padStart(NUMBER_DIGITS, '0')}`
+    const id = this.repo.createWithDetails(
+      {
+        invoiceNumber: number,
+        type: source.type,
+        accountPartyId: source.accountPartyId,
+        issueDate: input.issueDate,
+        dueDate: null,
+        subtotal: grandTotal - vatTotal,
+        vatTotal,
+        discountTotal: 0,
+        grandTotal,
+        status: 'ISSUED',
+        description: input.description === '' ? null : input.description,
+        items,
+        isReturn: true,
+        sourceInvoiceId: source.id
+      },
+      items.map((item) => ({
+        productId: item.productId,
+        type: isSales ? 'IN' : 'OUT',
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        date: input.issueDate,
+        description: `İade ${number}`
+      }))
+    )
+    for (const item of items) {
+      this.repo.adjustStock(item.productId, isSales ? item.quantity : -item.quantity)
+    }
+    this.repo.adjustPartyBalance(source.accountPartyId, balanceColumn(source.type), -grandTotal)
+    // Satış iadesi cariyi alacaklandırır (borç düşer); alış iadesi borçlandırır.
+    this.movements.create({
+      accountPartyId: source.accountPartyId,
+      invoiceId: id,
+      movementType: isSales ? 'RETURN_SALES' : 'RETURN_PURCHASE',
+      debitAmount: isSales ? 0 : grandTotal,
+      creditAmount: isSales ? grandTotal : 0,
+      date: input.issueDate,
+      description: `İade ${number} (fatura ${source.invoiceNumber ?? ''})`.replace(' ()', '')
+    })
+    this.record(
+      AUDIT_ACTIONS.INVOICE_RETURN_CREATE,
+      id,
+      number,
+      source.type,
+      `kaynak ${source.invoiceNumber ?? 'numarasız'}`
+    )
+    return this.mustFind(id)
+  }
+
+  /** Onaylı iade faturasının iptali: stok ve cari etkisi ters kayıtla geri alınır. */
+  private reverseReturn(invoice: IpcResponse<'invoice:get-by-id'>): void {
+    const isSales = invoice.type === 'SALES'
+    const today = toDateOnly(new Date().toISOString())
+    // Satış iadesi stoğa girmişti: iptalde stoktan çıkar (ayar izin vermedikçe eksiye düşmez).
+    if (isSales && !isNegativeStockAllowed(this.settings.get(ALLOW_NEGATIVE_STOCK_KEY))) {
+      const products = this.repo.findProducts(invoice.items.map((i) => i.productId))
+      this.checkStock(invoice.items, products)
+    }
+    for (const item of invoice.items) {
+      this.repo.adjustStock(item.productId, isSales ? -item.quantity : item.quantity)
+      this.repo.addStockMovement({
+        productId: item.productId,
+        invoiceId: invoice.id,
+        type: isSales ? 'OUT' : 'IN',
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        date: today,
+        description: `İade iptali ${invoice.invoiceNumber ?? ''}`.trim()
+      })
+    }
+    this.repo.adjustPartyBalance(
+      invoice.accountPartyId,
+      balanceColumn(invoice.type),
+      invoice.grandTotal
+    )
+    this.movements.create({
+      accountPartyId: invoice.accountPartyId,
+      invoiceId: invoice.id,
+      movementType: 'CANCEL',
+      debitAmount: isSales ? invoice.grandTotal : 0,
+      creditAmount: isSales ? 0 : invoice.grandTotal,
+      date: today,
+      description: `İade iptali ${invoice.invoiceNumber ?? ''}`.trim()
+    })
   }
 
   /**

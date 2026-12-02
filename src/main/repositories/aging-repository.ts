@@ -33,13 +33,29 @@ export class AgingRepository {
         `SELECT i.id, i.account_party_id AS partyId, i.type, i.grand_total AS grandTotal,
                 COALESCE(i.due_date, i.issue_date) AS dueDate
            FROM Invoice i
-          WHERE i.status IN ('ISSUED', 'CANCELLED') AND i.issue_date <= @asOf
+          WHERE i.status IN ('ISSUED', 'CANCELLED') AND i.is_return = 0 AND i.issue_date <= @asOf
             AND NOT EXISTS (
               SELECT 1 FROM AccountMovement c
                WHERE c.invoice_id = i.id AND c.movement_type = 'CANCEL' AND c.date <= @asOf)
           ORDER BY i.issue_date, i.id`
       )
       .all({ asOf }) as AgingInvoiceRow[]
+  }
+
+  /** Rapor tarihine kadar düzenlenmiş ve o tarihte iptal edilmemiş iadelerin kaynak fatura başına toplamı. */
+  returnsAsOf(asOf: string): Map<number, number> {
+    const rows = this.db
+      .prepare(
+        `SELECT i.source_invoice_id AS id, SUM(i.grand_total) AS total
+           FROM Invoice i
+          WHERE i.is_return = 1 AND i.status IN ('ISSUED', 'CANCELLED') AND i.issue_date <= @asOf
+            AND NOT EXISTS (
+              SELECT 1 FROM AccountMovement c
+               WHERE c.invoice_id = i.id AND c.movement_type = 'CANCEL' AND c.date <= @asOf)
+          GROUP BY i.source_invoice_id`
+      )
+      .all({ asOf }) as { id: number; total: number }[]
+    return new Map(rows.map((r) => [r.id, r.total]))
   }
 
   /** Faturaya doğrudan bağlı ödemeler (fatura başına), rapor tarihine kadar. */

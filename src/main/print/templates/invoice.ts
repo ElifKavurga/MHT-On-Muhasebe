@@ -19,6 +19,10 @@ const DOC_TITLES: Record<InvoiceDetail['type'], string> = {
   SALES: 'Satış faturası',
   PURCHASE: 'Alış faturası'
 }
+const RETURN_TITLES: Record<InvoiceDetail['type'], string> = {
+  SALES: 'Satış iade faturası',
+  PURCHASE: 'Alış iade faturası'
+}
 
 /** Cari bölümünün başlığı: satışta alıcı, alışta satıcı. */
 const PARTY_LABELS: Record<InvoiceDetail['type'], string> = {
@@ -67,10 +71,12 @@ function metaHtml(invoice: InvoiceDetail): string {
   const rows: [string, string][] = [
     ['Fatura no', invoice.invoiceNumber ?? 'Numara onayda verilir'],
     ['Fatura tarihi', formatDate(invoice.issueDate)],
-    ['Vade tarihi', invoice.dueDate ? formatDate(invoice.dueDate) : '—']
+    ...(invoice.isReturn
+      ? [['Kaynak fatura', invoice.sourceInvoiceNumber ?? '—'] as [string, string]]
+      : [['Vade tarihi', invoice.dueDate ? formatDate(invoice.dueDate) : '—'] as [string, string]])
   ]
   return `<div>
-    <div class="label">${DOC_TITLES[invoice.type]}</div>
+    <div class="label">${(invoice.isReturn ? RETURN_TITLES : DOC_TITLES)[invoice.type]}</div>
     <table class="meta">
       ${rows.map(([k, v]) => `<tr><td>${k}</td><td><strong>${escapeHtml(v)}</strong></td></tr>`).join('\n      ')}
     </table>

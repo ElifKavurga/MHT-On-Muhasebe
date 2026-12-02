@@ -14,6 +14,11 @@ export const INVOICE_TYPE_LABELS: Record<InvoiceType, string> = {
   PURCHASE: 'Alış'
 }
 
+/** Ekranda ve çıktıda fatura türü adı: iade faturası "Satış iadesi" / "Alış iadesi" olarak anılır. */
+export function invoiceTypeLabel(type: InvoiceType, isReturn: boolean): string {
+  return isReturn ? `${INVOICE_TYPE_LABELS[type]} iadesi` : INVOICE_TYPE_LABELS[type]
+}
+
 export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   DRAFT: 'Taslak',
   ISSUED: 'Onaylandı',

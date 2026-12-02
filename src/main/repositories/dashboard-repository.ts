@@ -49,7 +49,8 @@ export class DashboardRepository {
    */
   summary(period: DateRange, previous: DateRange): DashboardSummary {
     const invoiceSum = this.db.prepare(
-      `SELECT COALESCE(SUM(grand_total), 0) AS total FROM Invoice WHERE type = ? AND status = 'ISSUED'`
+      `SELECT COALESCE(SUM(CASE WHEN is_return = 1 THEN -grand_total ELSE grand_total END), 0) AS total
+         FROM Invoice WHERE type = ? AND status = 'ISSUED'`
     )
     const sales = invoiceSum.get('SALES') as { total: number }
     const purchases = invoiceSum.get('PURCHASE') as { total: number }
@@ -94,8 +95,9 @@ export class DashboardRepository {
   periodSales({ startDate, endDate }: DateRange): PeriodSales {
     const row = this.db
       .prepare(
-        `SELECT COALESCE(SUM(subtotal), 0) AS net, COALESCE(SUM(grand_total), 0) AS gross,
-                COUNT(*) AS n
+        `SELECT COALESCE(SUM(CASE WHEN is_return = 1 THEN -subtotal ELSE subtotal END), 0) AS net,
+                COALESCE(SUM(CASE WHEN is_return = 1 THEN -grand_total ELSE grand_total END), 0) AS gross,
+                COALESCE(SUM(CASE WHEN is_return = 1 THEN 0 ELSE 1 END), 0) AS n
            FROM Invoice
           WHERE type = 'SALES' AND status = 'ISSUED' AND issue_date BETWEEN ? AND ?`
       )
@@ -110,7 +112,8 @@ export class DashboardRepository {
   monthlyTotals(range: DateRange, months: readonly string[]): MonthlyTotals[] {
     const sales = this.db
       .prepare(
-        `SELECT substr(issue_date, 1, 7) AS month, SUM(subtotal) AS total
+        `SELECT substr(issue_date, 1, 7) AS month,
+                SUM(CASE WHEN is_return = 1 THEN -subtotal ELSE subtotal END) AS total
            FROM Invoice
           WHERE type = 'SALES' AND status = 'ISSUED' AND issue_date BETWEEN ? AND ?
           GROUP BY month`
@@ -142,7 +145,7 @@ export class DashboardRepository {
       .prepare(
         `SELECT id, account_party_id AS partyId, status, grand_total AS grandTotal
            FROM Invoice
-          WHERE type = 'SALES' AND issue_date BETWEEN ? AND ?`
+          WHERE type = 'SALES' AND is_return = 0 AND issue_date BETWEEN ? AND ?`
       )
       .all(range.startDate, range.endDate) as SalesInvoiceRow[]
   }
@@ -158,7 +161,7 @@ export class DashboardRepository {
                 p.name AS partyName, COALESCE(i.due_date, i.issue_date) AS dueDate,
                 i.due_date IS NULL AS dueDateMissing, i.grand_total AS grandTotal
            FROM Invoice i JOIN AccountParty p ON p.id = i.account_party_id
-          WHERE i.status = 'ISSUED' AND COALESCE(i.due_date, i.issue_date) <= ?
+          WHERE i.status = 'ISSUED' AND i.is_return = 0 AND COALESCE(i.due_date, i.issue_date) <= ?
           ORDER BY dueDate, i.id`
       )
       .all(until) as DueInvoiceRow[]
@@ -191,7 +194,7 @@ export class DashboardRepository {
                   i.invoice_number AS reference, i.created_at AS created_at, i.id AS id, 1 AS src,
                   i.id AS invoice_id, i.account_party_id AS party_id, NULL AS cash_account_id
              FROM Invoice i JOIN AccountParty p ON p.id = i.account_party_id
-            WHERE i.status = 'ISSUED'
+            WHERE i.status = 'ISSUED' AND i.is_return = 0
            UNION ALL
            SELECT 'CASH-' || m.id,
                   CASE m.type WHEN 'IN' THEN 'COLLECTION' ELSE 'PAYMENT' END,

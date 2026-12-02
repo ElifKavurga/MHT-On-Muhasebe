@@ -117,7 +117,8 @@ export const unusualExpenseRule: NotificationRule<UnusualExpenseData> = {
       (
         db
           .prepare(
-            `SELECT substr(issue_date, 1, 7) AS month, SUM(subtotal) AS total
+            `SELECT substr(issue_date, 1, 7) AS month,
+                    SUM(CASE WHEN is_return = 1 THEN -subtotal ELSE subtotal END) AS total
                FROM Invoice
               WHERE type = 'PURCHASE' AND status = 'ISSUED' AND issue_date BETWEEN ? AND ?
               GROUP BY month`

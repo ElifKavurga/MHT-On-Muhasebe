@@ -34,7 +34,7 @@ import {
   STATUS_FILTER_OPTIONS,
   STATUS_TAG,
   TYPE_FILTER_OPTIONS,
-  TYPE_TAG,
+  typeTagOf,
   REMAINING_HINT,
   cancelInvoice,
   displayDateToIso,
@@ -157,9 +157,9 @@ export function InvoicesPage(): React.JSX.Element {
     {
       title: 'Tür',
       dataIndex: 'type',
-      width: 80,
-      render: (type: InvoiceListItem['type']) => (
-        <Tag color={TYPE_TAG[type].color}>{TYPE_TAG[type].text}</Tag>
+      width: 110,
+      render: (_: unknown, record: InvoiceListItem) => (
+        <Tag color={typeTagOf(record).color}>{typeTagOf(record).text}</Tag>
       )
     },
     { title: 'Cari', dataIndex: 'accountPartyName', width: TEXT_COLUMN_WIDTH, ellipsis: true },

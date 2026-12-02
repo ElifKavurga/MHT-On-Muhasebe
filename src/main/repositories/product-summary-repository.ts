@@ -33,10 +33,10 @@ export class ProductSummaryRepository {
          ),
          it AS (
            SELECT ii.product_id AS pid,
-             SUM(CASE WHEN i.type = 'SALES' THEN ii.quantity ELSE 0 END) AS salesQty,
-             SUM(CASE WHEN i.type = 'SALES' THEN ii.line_total - ii.vat_amount ELSE 0 END) AS salesNet,
-             SUM(CASE WHEN i.type = 'PURCHASE' THEN ii.quantity ELSE 0 END) AS purchaseQty,
-             SUM(CASE WHEN i.type = 'PURCHASE' THEN ii.line_total - ii.vat_amount ELSE 0 END) AS purchaseNet
+             SUM(CASE WHEN i.type = 'SALES' THEN CASE WHEN i.is_return = 1 THEN -ii.quantity ELSE ii.quantity END ELSE 0 END) AS salesQty,
+             SUM(CASE WHEN i.type = 'SALES' THEN CASE WHEN i.is_return = 1 THEN -(ii.line_total - ii.vat_amount) ELSE ii.line_total - ii.vat_amount END ELSE 0 END) AS salesNet,
+             SUM(CASE WHEN i.type = 'PURCHASE' THEN CASE WHEN i.is_return = 1 THEN -ii.quantity ELSE ii.quantity END ELSE 0 END) AS purchaseQty,
+             SUM(CASE WHEN i.type = 'PURCHASE' THEN CASE WHEN i.is_return = 1 THEN -(ii.line_total - ii.vat_amount) ELSE ii.line_total - ii.vat_amount END ELSE 0 END) AS purchaseNet
            FROM InvoiceItem ii JOIN Invoice i ON i.id = ii.invoice_id
            WHERE i.status = 'ISSUED' AND i.issue_date BETWEEN @start AND @end
            GROUP BY ii.product_id

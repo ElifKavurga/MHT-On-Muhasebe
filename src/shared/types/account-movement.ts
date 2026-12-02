@@ -3,7 +3,9 @@ export const ACCOUNT_MOVEMENT_TYPES = [
   'INVOICE_PURCHASE',
   'COLLECTION',
   'PAYMENT',
-  'CANCEL'
+  'CANCEL',
+  'RETURN_SALES',
+  'RETURN_PURCHASE'
 ] as const
 export type AccountMovementType = (typeof ACCOUNT_MOVEMENT_TYPES)[number]
 
@@ -12,5 +14,7 @@ export const ACCOUNT_MOVEMENT_TYPE_LABELS: Record<AccountMovementType, string> =
   INVOICE_PURCHASE: 'Alış faturası',
   COLLECTION: 'Tahsilat',
   PAYMENT: 'Ödeme',
-  CANCEL: 'Fatura iptali'
+  CANCEL: 'Fatura iptali',
+  RETURN_SALES: 'Satış iadesi',
+  RETURN_PURCHASE: 'Alış iadesi'
 }

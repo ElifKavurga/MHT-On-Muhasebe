@@ -92,6 +92,7 @@ export interface Api {
     readonly list: Call<'invoice:list'>
     readonly getById: Call<'invoice:get-by-id'>
     readonly create: Call<'invoice:create'>
+    readonly createReturn: Call<'invoice:create-return'>
     readonly createDraft: Call<'invoice:create-draft'>
     readonly updateDraft: Call<'invoice:update-draft'>
     readonly cancel: Call<'invoice:cancel'>

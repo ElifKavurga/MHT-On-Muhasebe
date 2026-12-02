@@ -97,6 +97,7 @@ import {
   invoiceDetailSchema,
   invoiceIdRequestSchema,
   invoiceInputSchema,
+  invoiceReturnInputSchema,
   invoiceListRequestSchema,
   invoiceListResponseSchema,
   invoiceDraftUpdateSchema
@@ -311,6 +312,7 @@ export const ipcContract = {
   'invoice:list': { request: invoiceListRequestSchema, response: invoiceListResponseSchema },
   'invoice:get-by-id': { request: invoiceIdRequestSchema, response: invoiceDetailSchema },
   'invoice:create': { request: invoiceInputSchema, response: invoiceDetailSchema },
+  'invoice:create-return': { request: invoiceReturnInputSchema, response: invoiceDetailSchema },
   'invoice:create-draft': { request: invoiceInputSchema, response: invoiceDetailSchema },
   'invoice:update-draft': { request: invoiceDraftUpdateSchema, response: invoiceDetailSchema },
   'invoice:cancel': { request: invoiceIdRequestSchema, response: invoiceDetailSchema },
