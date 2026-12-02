@@ -121,6 +121,8 @@ export interface Api {
   }
   readonly importFile: {
     readonly read: Call<'import:read'>
+    readonly validate: Call<'import:validate'>
+    readonly saveErrorReport: Call<'import:error-report'>
   }
   readonly importTemplate: {
     readonly save: Call<'import-template:save'>

@@ -7,6 +7,8 @@ export interface ParsedWorkbook {
   headers: string[]
   /** Veri satırları (boş satırlar atlanmış); her satır başlık sayısı kadar metin hücresi. */
   rows: string[][]
+  /** Her veri satırının dosyadaki (Excel) satır numarası; boş satırlar atlandığı için rows ile aynı sırada. */
+  rowNumbers: number[]
 }
 
 export const IMPORT_MAX_BYTES = 5 * 1024 * 1024
@@ -70,11 +72,13 @@ export async function parseImportWorkbook(buffer: Buffer): Promise<ParsedWorkboo
   }
 
   const rows: string[][] = []
+  const rowNumbers: number[] = []
   for (let r = 2; r <= sheet.rowCount; r++) {
     const row = sheet.getRow(r)
     const cells = headers.map((_, i) => cellText(row.getCell(i + 1).value))
     if (cells.every((c) => c === '')) continue
     rows.push(cells)
+    rowNumbers.push(r)
     if (rows.length > IMPORT_MAX_ROWS) {
       throw AppError.businessRule(
         `Dosyada en fazla ${String(IMPORT_MAX_ROWS)} satır olabilir. Satırları bölüp ayrı dosyalarla deneyin.`
@@ -86,5 +90,5 @@ export async function parseImportWorkbook(buffer: Buffer): Promise<ParsedWorkboo
       'Başlık satırının altında veri yok. Satırları 2. satırdan başlayarak yazın.'
     )
   }
-  return { sheetName: sheet.name, headers, rows }
+  return { sheetName: sheet.name, headers, rows, rowNumbers }
 }

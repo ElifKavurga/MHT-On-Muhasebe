@@ -53,6 +53,12 @@ import {
 import { exportListRequestSchema, exportListResponseSchema } from '../schemas/export'
 import { importReadRequestSchema, importReadResponseSchema } from '../schemas/import-read'
 import {
+  importErrorReportRequestSchema,
+  importErrorReportResponseSchema,
+  importValidateRequestSchema,
+  importValidateResponseSchema
+} from '../schemas/import-validate'
+import {
   importTemplateSaveRequestSchema,
   importTemplateSaveResponseSchema
 } from '../schemas/import-template'
@@ -250,6 +256,14 @@ export const ipcContract = {
   /** Listeyi (ekrandaki süzgeçle tüm sayfalar) .xlsx/.csv olarak kaydeder; yer main'de seçilir. */
   'export:list': { request: exportListRequestSchema, response: exportListResponseSchema },
   'import:read': { request: importReadRequestSchema, response: importReadResponseSchema },
+  'import:validate': {
+    request: importValidateRequestSchema,
+    response: importValidateResponseSchema
+  },
+  'import:error-report': {
+    request: importErrorReportRequestSchema,
+    response: importErrorReportResponseSchema
+  },
   'import-template:save': {
     request: importTemplateSaveRequestSchema,
     response: importTemplateSaveResponseSchema

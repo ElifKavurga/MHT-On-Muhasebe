@@ -32,3 +32,45 @@ export function mappedPreview(
 ): string[][] {
   return preview.map((row) => mapping.map((i) => (i === null ? '' : (row[i] ?? ''))))
 }
+
+type ValidateApi = {
+  validate: (
+    request: IpcRequest<'import:validate'>
+  ) => Promise<IpcResult<IpcResponse<'import:validate'>>>
+  saveErrorReport: (
+    request: IpcRequest<'import:error-report'>
+  ) => Promise<IpcResult<IpcResponse<'import:error-report'>>>
+}
+
+export type ImportValidation = IpcResponse<'import:validate'>
+export type ValidateResult = { ok: true; data: ImportValidation } | { ok: false; message: string }
+
+export async function validateImport(
+  api: ValidateApi,
+  token: string,
+  mapping: (number | null)[]
+): Promise<ValidateResult> {
+  try {
+    const result = await api.validate({ token, mapping })
+    return result.ok ? { ok: true, data: result.data } : { ok: false, message: result.message }
+  } catch {
+    return { ok: false, message: 'Dosya doğrulanamadı. Tekrar deneyin.' }
+  }
+}
+
+export async function saveImportErrorReport(
+  api: ValidateApi,
+  token: string
+): Promise<{ ok: true; notice: string | null } | { ok: false; message: string }> {
+  try {
+    const result = await api.saveErrorReport({ token })
+    if (!result.ok) return { ok: false, message: result.message }
+    return {
+      ok: true,
+      notice:
+        result.data.status === 'saved' ? `Hata raporu kaydedildi: ${result.data.fileName}` : null
+    }
+  } catch {
+    return { ok: false, message: 'Hata raporu kaydedilemedi. Tekrar deneyin.' }
+  }
+}

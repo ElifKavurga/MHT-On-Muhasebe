@@ -3,7 +3,14 @@ import { Alert, Button, Modal, Select, Table, Typography, message } from 'antd'
 import { useState } from 'react'
 import { IMPORT_TEMPLATES, type ImportTemplateKind } from '@shared/constants/import-templates'
 import { mappingProblems } from '@shared/utils/import-mapping'
-import { type ImportReadData, mappedPreview, readImportFile } from './import-read-model'
+import {
+  type ImportReadData,
+  type ImportValidation,
+  mappedPreview,
+  readImportFile,
+  saveImportErrorReport,
+  validateImport
+} from './import-read-model'
 
 const ENTITY: Record<ImportTemplateKind, string> = { product: 'Ürün', 'account-party': 'Cari' }
 
@@ -15,6 +22,8 @@ export function ImportButton({ kind }: { kind: ImportTemplateKind }): React.JSX.
   const [running, setRunning] = useState(false)
   const [data, setData] = useState<ImportReadData | null>(null)
   const [mapping, setMapping] = useState<(number | null)[]>([])
+  const [validation, setValidation] = useState<ImportValidation | null>(null)
+  const [busy, setBusy] = useState(false)
   const [messageApi, messageHolder] = message.useMessage()
   const columns = IMPORT_TEMPLATES[kind].columns
 
@@ -25,8 +34,27 @@ export function ImportButton({ kind }: { kind: ImportTemplateKind }): React.JSX.
     if (!result.ok) void messageApi.error(result.message)
     else if (result.data) {
       setData(result.data)
+      setValidation(null)
       setMapping(result.data.suggestedMapping)
     }
+  }
+
+  const check = async (): Promise<void> => {
+    if (!data) return
+    setBusy(true)
+    const result = await validateImport(window.api.importFile, data.token, mapping)
+    setBusy(false)
+    if (result.ok) setValidation(result.data)
+    else void messageApi.error(result.message)
+  }
+
+  const downloadReport = async (): Promise<void> => {
+    if (!data) return
+    setBusy(true)
+    const result = await saveImportErrorReport(window.api.importFile, data.token)
+    setBusy(false)
+    if (!result.ok) void messageApi.error(result.message)
+    else if (result.notice) void messageApi.success(result.notice)
   }
 
   const problems = data ? mappingProblems(kind, mapping) : []
@@ -49,13 +77,25 @@ export function ImportButton({ kind }: { kind: ImportTemplateKind }): React.JSX.
         title={`${ENTITY[kind]} içe aktarma: sütun eşleştirme`}
         width={900}
         footer={
-          <Button
-            onClick={() => {
-              setData(null)
-            }}
-          >
-            Kapat
-          </Button>
+          <>
+            <Button
+              type="primary"
+              loading={busy}
+              disabled={problems.length > 0}
+              onClick={() => {
+                void check()
+              }}
+            >
+              Satırları denetle
+            </Button>
+            <Button
+              onClick={() => {
+                setData(null)
+              }}
+            >
+              Kapat
+            </Button>
+          </>
         }
         onCancel={() => {
           setData(null)
@@ -92,6 +132,7 @@ export function ImportButton({ kind }: { kind: ImportTemplateKind }): React.JSX.
                       }))}
                       onChange={(v: number | undefined) => {
                         setMapping((m) => m.map((x, k) => (k === r.i ? (v ?? null) : x)))
+                        setValidation(null)
                       }}
                     />
                   )
@@ -112,8 +153,52 @@ export function ImportButton({ kind }: { kind: ImportTemplateKind }): React.JSX.
                 render: (_: unknown, r: { cells: string[] }) => r.cells[i] || '—'
               }))}
             />
+            {validation && (
+              <>
+                <Alert
+                  type={validation.invalidRows === 0 ? 'success' : 'warning'}
+                  showIcon
+                  title={
+                    validation.invalidRows === 0
+                      ? `${String(validation.validRows)} satırın tamamı geçerli`
+                      : `${String(validation.validRows)} satır geçerli, ${String(validation.invalidRows)} satırda hata var (${String(validation.errorCount)} hata)`
+                  }
+                />
+                {validation.errors.length > 0 && (
+                  <>
+                    <Table
+                      size="small"
+                      pagination={false}
+                      rowKey={(e) => `${String(e.row)}-${e.field}-${e.message}`}
+                      dataSource={validation.errors}
+                      scroll={{ y: 200 }}
+                      columns={[
+                        { title: 'Satır', dataIndex: 'row', width: 70 },
+                        { title: 'Alan', dataIndex: 'field', width: 140 },
+                        { title: 'Ne yapılmalı', dataIndex: 'message' }
+                      ]}
+                    />
+                    <div>
+                      {validation.errorCount > validation.errors.length && (
+                        <Typography.Text type="secondary">
+                          İlk {validation.errors.length} hata gösteriliyor; tamamı raporda.{' '}
+                        </Typography.Text>
+                      )}
+                      <Button
+                        loading={busy}
+                        onClick={() => {
+                          void downloadReport()
+                        }}
+                      >
+                        Hata raporunu indir
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </>
+            )}
             <Typography.Text type="secondary">
-              Doğrulama ve kaydetme sonraki adımda eklenecek; bu pencere hiçbir kayıt eklemez.
+              Kaydetme sonraki adımda eklenecek; bu pencere hiçbir kayıt eklemez.
             </Typography.Text>
           </div>
         )}
