@@ -301,6 +301,8 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 3.3 Testler
   - Not: `returns-income-expense-consistency.test.ts`: alış, satış, kısmi iade (biri iptal), alış iadesi, tahsilat ve gelir/gider (biri iptal) senaryosunda stok, cari ve kasa bakiyesi hareket toplamıyla, dönem raporu ham tablolarla doğrulanır. Bilinçli bozmalar (rapor işareti, fatura dışı fark, iptal ters hareketi, iade stok yönü, iade iptalinde stok, iade cari düşümü) testi kırdı. Önceki testler: `invoice-return.test.ts`, `income-expense-service.test.ts`.
 
+*S7-A3 doğrulaması (02.12.2026):* SRS FR-29 (iade stok ve cariyi doğru etkiler) ve FR-34 (kategori ve belge bilgisiyle fatura dışı gelir/gider) — **karşılanıyor**: E2E uygulamada kısmi iade, hak aşımı hatası, gelir/gider ekleme, iptal ve rapora yansımayı geçti; `returns-income-expense-consistency.test.ts` stok, cari, kasa ve dönem raporunu ham tablolarla karşılaştırır (bilinçli bozmalarla). Tüm `Invoice` sorguları tarandı: iade işareti rapor, panel, özet, yaşlandırma ve uyarı kuralında var. **Eklendi:** iade faturasına tahsilat/ödeme girilemediği ve cari detayında açık faturanın iadeyle azaldığı testi (kod değişmedi). **Açık:** panelde "son işlemler" iadeleri göstermez; fatura listesinde ayrı iade süzgeci yok; iadenin parası ayrı ödeme olarak girilir; gün sonu raporunda gelir/gider "diğer giriş/çıkış" görünür; gerçek DB kopyasında elle deneme ve gerçek yazıcı/Excel çıktısı yapılmadı
+
 ### S7-A4 Çek/senet (Should)
 - [ ] 4.1 `Cheque` migration, servis ve durumlar
 - [x] 4.2 Çek/senet listesi ve formu

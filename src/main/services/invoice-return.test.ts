@@ -6,7 +6,9 @@ import { runMigrations } from '../db/migration-runner'
 import { loadMigrations } from '../db/migrations-loader'
 import type { AppError } from '../errors/app-error'
 import { ReportRepository } from '../repositories/report-repository'
+import { AccountMovementService } from './account-movement-service'
 import { AgingService } from './aging-service'
+import { InvoicePaymentService } from './invoice-payment-service'
 import { InvoiceService } from './invoice-service'
 
 let db: Database.Database
@@ -205,5 +207,32 @@ describe('iade kuralları', () => {
     const none = applyReturnCredits(invoices, new Map(), new Map([[1, 40]]))
     expect(none.direct.get(1)).toBe(40)
     expect(none.extra.size).toBe(0)
+  })
+})
+
+describe('iade ve ödeme/cari detayı (S7-A3 doğrulaması)', () => {
+  it('iade faturasına tahsilat girilemez; cari detayında açık fatura iadeyle azalır, iade listelenmez', () => {
+    db.prepare("INSERT INTO CashAccount (name, type, balance) VALUES ('Kasa', 'CASH', 0)").run()
+    const original = service.create(sale()) // 38.400
+    const ret = giveBack(original.id, 1) // 9.600
+    const payments = new InvoicePaymentService(db, session)
+    const attempt = thrown(() =>
+      payments.payInvoice({
+        invoiceId: ret.id,
+        cashAccountId: 1,
+        amount: 100,
+        date: '2026-03-06',
+        description: ''
+      })
+    )
+    expect(attempt.message).toMatch(/kalan tutarı yok/)
+    expect(db.prepare('SELECT COUNT(*) AS n FROM CashMovement').get()).toEqual({ n: 0 })
+
+    const detail = new AccountMovementService(db, session).getAccountPartyDetailWithSummary({
+      accountPartyId: CUSTOMER
+    })
+    expect(detail.openInvoices).toHaveLength(1)
+    expect(detail.openInvoices[0]).toMatchObject({ id: original.id, remainingAmount: 28_800 })
+    expect(detail.summary.netBalance).toBe(28_800)
   })
 })
