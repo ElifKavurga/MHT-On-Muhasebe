@@ -20,9 +20,17 @@ export function suggestMapping(
   headers: readonly string[]
 ): (number | null)[] {
   const normalized = headers.map(normalizeHeader)
+  // Tam başlıkla eşleşen sütunlar, başka alanın takma adı olarak alınmaz.
+  const taken = new Set(
+    IMPORT_TEMPLATES[kind].columns
+      .map((c) => normalized.indexOf(normalizeHeader(c.header)))
+      .filter((i) => i !== -1)
+  )
   return IMPORT_TEMPLATES[kind].columns.map((column) => {
-    const wanted = normalizeHeader(column.header)
-    const index = normalized.indexOf(wanted)
+    const exact = normalized.indexOf(normalizeHeader(column.header))
+    if (exact !== -1) return exact
+    const alias = (column.aliases ?? []).map(normalizeHeader)
+    const index = normalized.findIndex((h, i) => alias.includes(h) && !taken.has(i))
     return index === -1 ? null : index
   })
 }
