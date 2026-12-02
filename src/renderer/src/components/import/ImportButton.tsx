@@ -1,11 +1,12 @@
 import { UploadOutlined } from '@ant-design/icons'
-import { Alert, Button, Modal, Select, Table, Typography, message } from 'antd'
+import { Alert, Button, Modal, Popconfirm, Select, Table, Typography, message } from 'antd'
 import { useState } from 'react'
 import { IMPORT_TEMPLATES, type ImportTemplateKind } from '@shared/constants/import-templates'
 import { mappingProblems } from '@shared/utils/import-mapping'
 import {
   type ImportReadData,
   type ImportValidation,
+  commitImport,
   mappedPreview,
   readImportFile,
   saveImportErrorReport,
@@ -18,7 +19,14 @@ const ENTITY: Record<ImportTemplateKind, string> = { product: 'Ürün', 'account
  * "İçe aktar" (S7-A2.2): Excel dosyasını seçtirir, sütunları şablon alanlarıyla eşleştirir ve ilk
  * satırları gösterir. Doğrulama ve kayıt sonraki adımlardadır; bu pencere veritabanına yazmaz.
  */
-export function ImportButton({ kind }: { kind: ImportTemplateKind }): React.JSX.Element {
+export function ImportButton({
+  kind,
+  onImported
+}: {
+  kind: ImportTemplateKind
+  /** Kayıttan sonra liste yenilensin. */
+  onImported?: () => void
+}): React.JSX.Element {
   const [running, setRunning] = useState(false)
   const [data, setData] = useState<ImportReadData | null>(null)
   const [mapping, setMapping] = useState<(number | null)[]>([])
@@ -57,6 +65,21 @@ export function ImportButton({ kind }: { kind: ImportTemplateKind }): React.JSX.
     else if (result.notice) void messageApi.success(result.notice)
   }
 
+  const save = async (): Promise<void> => {
+    if (!data) return
+    setBusy(true)
+    const result = await commitImport(window.api.importFile, data.token)
+    setBusy(false)
+    if (!result.ok) {
+      void messageApi.error(result.message)
+      return
+    }
+    void messageApi.success(`${String(result.imported)} kayıt eklendi`)
+    setData(null)
+    setValidation(null)
+    onImported?.()
+  }
+
   const problems = data ? mappingProblems(kind, mapping) : []
   const mappedRows = data ? mappedPreview(data.preview, mapping) : []
 
@@ -79,7 +102,6 @@ export function ImportButton({ kind }: { kind: ImportTemplateKind }): React.JSX.
         footer={
           <>
             <Button
-              type="primary"
               loading={busy}
               disabled={problems.length > 0}
               onClick={() => {
@@ -88,6 +110,25 @@ export function ImportButton({ kind }: { kind: ImportTemplateKind }): React.JSX.
             >
               Satırları denetle
             </Button>
+            {validation && validation.validRows > 0 && (
+              <Popconfirm
+                title={`${String(validation.validRows)} geçerli satır kaydedilsin mi?`}
+                description={
+                  validation.invalidRows > 0
+                    ? `${String(validation.invalidRows)} hatalı satır kaydedilmeyecek.`
+                    : undefined
+                }
+                okText="Kaydet"
+                cancelText="Vazgeç"
+                onConfirm={() => {
+                  void save()
+                }}
+              >
+                <Button type="primary" loading={busy}>
+                  {`Geçerli ${String(validation.validRows)} satırı kaydet`}
+                </Button>
+              </Popconfirm>
+            )}
             <Button
               onClick={() => {
                 setData(null)
@@ -198,7 +239,8 @@ export function ImportButton({ kind }: { kind: ImportTemplateKind }): React.JSX.
               </>
             )}
             <Typography.Text type="secondary">
-              Kaydetme sonraki adımda eklenecek; bu pencere hiçbir kayıt eklemez.
+              Yalnızca yeni kayıt eklenir; var olan kayıtlar güncellenmez. Kodu çakışan satırlar
+              hatalı sayılır.
             </Typography.Text>
           </div>
         )}

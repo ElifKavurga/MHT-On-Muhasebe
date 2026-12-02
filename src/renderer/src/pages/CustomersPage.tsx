@@ -239,7 +239,7 @@ export function CustomersPage(): React.JSX.Element {
         style={{ width: 120 }}
       />
       <div style={{ flex: 1 }} />
-      <ImportButton kind="account-party" />
+      <ImportButton kind="account-party" onImported={reload} />
       <ImportTemplateButton kind="account-party" />
       <ExportButton
         target={{ list: 'account-party', filters: withoutPaging(toListRequest(filters)) }}

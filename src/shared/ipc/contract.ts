@@ -53,6 +53,8 @@ import {
 import { exportListRequestSchema, exportListResponseSchema } from '../schemas/export'
 import { importReadRequestSchema, importReadResponseSchema } from '../schemas/import-read'
 import {
+  importCommitRequestSchema,
+  importCommitResponseSchema,
   importErrorReportRequestSchema,
   importErrorReportResponseSchema,
   importValidateRequestSchema,
@@ -260,6 +262,7 @@ export const ipcContract = {
     request: importValidateRequestSchema,
     response: importValidateResponseSchema
   },
+  'import:commit': { request: importCommitRequestSchema, response: importCommitResponseSchema },
   'import:error-report': {
     request: importErrorReportRequestSchema,
     response: importErrorReportResponseSchema

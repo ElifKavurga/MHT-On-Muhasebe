@@ -74,3 +74,21 @@ export async function saveImportErrorReport(
     return { ok: false, message: 'Hata raporu kaydedilemedi. Tekrar deneyin.' }
   }
 }
+
+export async function commitImport(
+  api: {
+    commit: (
+      request: IpcRequest<'import:commit'>
+    ) => Promise<IpcResult<IpcResponse<'import:commit'>>>
+  },
+  token: string
+): Promise<{ ok: true; imported: number } | { ok: false; message: string }> {
+  try {
+    const result = await api.commit({ token })
+    return result.ok
+      ? { ok: true, imported: result.data.imported }
+      : { ok: false, message: result.message }
+  } catch {
+    return { ok: false, message: 'Satırlar kaydedilemedi. Hiçbir kayıt eklenmedi; tekrar deneyin.' }
+  }
+}

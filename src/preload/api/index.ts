@@ -158,6 +158,7 @@ export const api: Api = Object.freeze({
   importFile: Object.freeze({
     read: (request: IpcRequest<'import:read'>) => invoke('import:read', request),
     validate: (request: IpcRequest<'import:validate'>) => invoke('import:validate', request),
+    commit: (request: IpcRequest<'import:commit'>) => invoke('import:commit', request),
     saveErrorReport: (request: IpcRequest<'import:error-report'>) =>
       invoke('import:error-report', request)
   }),

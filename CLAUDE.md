@@ -85,7 +85,7 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1–5 ve Sprint 6'da S6-A1…S6-A6 (ana sayfa, raporlar, yaşlandırma, cari/ürün özeti, uyarılar ve bildirim merkezi, nakit akışı, gün sonu kasa raporu, menüde denetim kaydı sayfası) bitti ve doğrulandı. Sprint 7: S7-A1.1–1.4 (yazdırma altyapısı `src/main/print/`, A4 fatura, ekstre ve rapor çıktıları, Ctrl+P / Ctrl+Shift+P) bitti. S7-A1 doğrulandı; S7-A2.1–2.3 (içe aktarma şablonu, okuma/eşleştirme, doğrulama ve hata raporu) bitti. Sıradaki: **S7-A2.4** tek transaction'da kaydetme.
+Sprint 1–5 ve Sprint 6'da S6-A1…S6-A6 (ana sayfa, raporlar, yaşlandırma, cari/ürün özeti, uyarılar ve bildirim merkezi, nakit akışı, gün sonu kasa raporu, menüde denetim kaydı sayfası) bitti ve doğrulandı. Sprint 7: S7-A1.1–1.4 (yazdırma altyapısı `src/main/print/`, A4 fatura, ekstre ve rapor çıktıları, Ctrl+P / Ctrl+Shift+P) bitti. S7-A1 doğrulandı; S7-A2.1–2.4 (Excel içe aktarma: şablon, eşleştirme, doğrulama, kayıt) bitti. Sıradaki: **S7-A2 doğrulaması**.
 
 Bilinmesi gerekenler:
 - Ayrıntılı geçmiş: `docs/DURUM_GECMISI.md`; her alt adımın notu alt adım dosyasında.

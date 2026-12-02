@@ -32,3 +32,10 @@ export const importErrorReportResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('saved'), fileName: z.string() }),
   z.object({ status: z.literal('cancelled') })
 ])
+
+export const importCommitRequestSchema = z.strictObject({ token: z.string().min(1).max(64) })
+
+export const importCommitResponseSchema = z.object({
+  kind: z.enum(['product', 'account-party']),
+  imported: z.number().int().positive()
+})

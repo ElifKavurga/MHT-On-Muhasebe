@@ -227,7 +227,7 @@ export function ProductsPage(): React.JSX.Element {
         style={{ width: 120 }}
       />
       <div style={{ flex: 1 }} />
-      <ImportButton kind="product" />
+      <ImportButton kind="product" onImported={reload} />
       <ImportTemplateButton kind="product" />
       <ExportButton target={{ list: 'product', filters: withoutPaging(toListRequest(filters)) }} />
       <Button

@@ -204,6 +204,11 @@ export class ImportValidateService {
     return { status: 'saved', fileName: basename(path) }
   }
 
+  /** Kayıttan sonra doğrulama sonucunu bırakır. */
+  release(token: string): void {
+    if (this.last?.token === token) this.last = null
+  }
+
   /** Son doğrulamanın sonucu (S7-A2.4 kaydetme adımı için). */
   getValidated(token: string): ValidatedImport | null {
     this.session.require()

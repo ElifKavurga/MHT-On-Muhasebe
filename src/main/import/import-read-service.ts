@@ -75,6 +75,11 @@ export class ImportReadService {
     }
   }
 
+  /** Kayıttan sonra dosyayı bırakır: aynı dosya ikinci kez içe aktarılamaz. */
+  release(token: string): void {
+    if (this.current?.token === token) this.current = null
+  }
+
   /** Son okunan dosya; belirteç uyuşmazsa (yeni dosya okunmuş) null. */
   get(token: string): ReadImport | null {
     this.session.require()

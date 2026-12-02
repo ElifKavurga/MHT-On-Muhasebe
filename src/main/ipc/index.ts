@@ -41,6 +41,7 @@ import { type ChooseSavePath, ExportService } from '../export/export-service'
 import { createListExporters } from '../export/list-exporters'
 import { type ChooseImportFile, ImportReadService } from '../import/import-read-service'
 import { ImportValidateService } from '../import/import-validate-service'
+import { ImportCommitService } from '../import/import-commit-service'
 import { ImportTemplateService } from '../import/import-template-service'
 import { type ChoosePdfPath, type PrintRenderer, PrintService } from '../print/print-service'
 import type { GoogleConfig } from '../google/google-config'
@@ -205,6 +206,10 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     chooseSavePath: deps.chooseExportPath,
     log: getLogger('import')
   })
+  const importCommitter = new ImportCommitService(db, session, importReader, importValidator, {
+    products,
+    accountParties
+  })
   const importTemplates = new ImportTemplateService(session, {
     chooseSavePath: deps.chooseExportPath,
     log: getLogger('import-template')
@@ -347,6 +352,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('export:list', (request) => exports.exportList(request))
   handleIpc('import:read', (request) => importReader.read(request))
   handleIpc('import:validate', (request) => importValidator.validate(request))
+  handleIpc('import:commit', (request) => importCommitter.commit(request))
   handleIpc('import:error-report', (request) => importValidator.saveErrorReport(request))
   handleIpc('import-template:save', (request) => importTemplates.save(request))
   handleIpc('print:preview', (request) => printing.preview(request))
