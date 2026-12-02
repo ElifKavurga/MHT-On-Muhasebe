@@ -1,9 +1,12 @@
 import { theme, type ThemeConfig } from 'antd'
+import { BRAND_BLUE, BRAND_NAVY, POPUP_SURFACE } from './design-tokens'
 
-export const BRAND_BLUE = '#1550F0'
-export const BRAND_NAVY = '#111D2E'
+export { BRAND_BLUE, BRAND_NAVY }
 
-/** Açık tema, kompakt yoğunluk; yeşil/turuncu/kırmızı yalnızca durum için antd varsayılanlarında kalır. */
+/**
+ * Açık tema, kompakt yoğunluk. Yeşil/turuncu/kırmızı yalnızca durum için antd varsayılanlarında
+ * kalır. Açılır menü, Select, Popover, pencere ve çekmece yüzeyi `colorBgElevated` ile buz beyazdır.
+ */
 export const themeConfig: ThemeConfig = {
   algorithm: [theme.defaultAlgorithm, theme.compactAlgorithm],
   token: {
@@ -11,18 +14,51 @@ export const themeConfig: ThemeConfig = {
     colorInfo: BRAND_BLUE,
     colorLink: BRAND_BLUE,
     colorTextBase: BRAND_NAVY,
-    borderRadius: 6,
+    colorBgElevated: POPUP_SURFACE,
+    colorBgContainer: '#fafbff',
+    colorBorder: '#d5dbe7',
+    colorBorderSecondary: '#e3e8f2',
+    borderRadius: 8,
+    boxShadowSecondary: '0 6px 20px rgb(17 29 46 / 0.12)',
     fontFamily: "'Segoe UI', system-ui, -apple-system, sans-serif"
   },
   components: {
     Menu: {
-      itemBorderRadius: 999,
+      itemBorderRadius: 10,
       itemHeight: 36,
       itemMarginInline: 0,
       itemSelectedBg: BRAND_BLUE,
       itemSelectedColor: '#fff',
-      itemHoverBg: '#eef2fb',
-      itemActiveBg: '#eef2fb'
+      itemHoverBg: 'rgb(21 80 240 / 0.06)',
+      itemActiveBg: 'rgb(21 80 240 / 0.06)',
+      dropdownWidth: 180
+    },
+    Button: {
+      primaryShadow: 'none',
+      defaultShadow: 'none',
+      dangerShadow: 'none',
+      fontWeight: 500
+    },
+    Table: {
+      headerBg: 'transparent',
+      headerColor: '#5f6b7e',
+      headerSplitColor: 'transparent',
+      borderColor: 'rgb(17 29 46 / 0.08)',
+      rowHoverBg: 'rgb(21 80 240 / 0.06)',
+      rowSelectedBg: 'rgb(21 80 240 / 0.12)',
+      rowSelectedHoverBg: 'rgb(21 80 240 / 0.16)'
+    },
+    Select: {
+      optionSelectedBg: 'rgb(21 80 240 / 0.1)',
+      optionActiveBg: 'rgb(21 80 240 / 0.06)'
+    },
+    Modal: {
+      contentBg: POPUP_SURFACE,
+      headerBg: POPUP_SURFACE,
+      footerBg: POPUP_SURFACE
+    },
+    Drawer: {
+      colorBgElevated: POPUP_SURFACE
     }
   }
 }

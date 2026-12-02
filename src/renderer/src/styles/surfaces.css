@@ -1,11 +1,5 @@
-/* Panel (özet) ve tablo yüzeyleri. Gradyan yalnızca arka plan yumuşatmasında; düğme/grafikte yok. */
-
-:root {
-  --mht-cream: #f6f1e6;
-  --mht-sky: #c6dafb;
-  --mht-border: #dfe4ec;
-  --mht-navy: #111d2e;
-}
+/* Ortak yüzeyler. Renk, saydamlık ve yarıçap değerleri `design-tokens.ts`'ten gelen --mht-* değişkenleridir
+   (uygulama açılırken :root'a yazılır); burada elle renk değeri yazma. */
 
 html,
 #root {
@@ -20,22 +14,23 @@ body {
     system-ui,
     -apple-system,
     sans-serif;
-  background: #fff;
+  background: var(--mht-bg);
   color: var(--mht-navy);
 }
 
-/* Ana sayfa, ayarlar ve tablo ekranları: krem–açık mavi, yumuşak bulanık zemin */
+/* Zemin: açık mavi taban üstünde bulanık logo renkli lekeler. Saf beyaz zemin yok. */
+.mht-backdrop,
 .mht-panel-surface,
 .mht-table-surface {
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
   min-height: 100%;
-  padding: 24px;
-  background: var(--mht-cream);
+  background: var(--mht-bg);
   overflow: hidden;
 }
 
+.mht-backdrop::before,
 .mht-panel-surface::before,
 .mht-table-surface::before {
   content: '';
@@ -43,14 +38,25 @@ body {
   inset: -10%;
   z-index: -1;
   background:
-    radial-gradient(40% 45% at 15% 20%, var(--mht-sky) 0%, transparent 70%),
-    radial-gradient(35% 40% at 85% 75%, var(--mht-sky) 0%, transparent 70%);
-  filter: blur(48px);
+    radial-gradient(circle at 6% 4%, var(--mht-blob-blue) 0, transparent 26%),
+    radial-gradient(circle at 94% 14%, var(--mht-blob-sky) 0, transparent 26%),
+    radial-gradient(circle at 72% 104%, var(--mht-blob-navy) 0, transparent 30%),
+    radial-gradient(circle at 34% 100%, var(--mht-blob-cream) 0, transparent 22%);
+  filter: blur(40px);
 }
 
-/* Tablo ekranlarının sayfa zemini: panel zeminiyle aynı, yalnızca dolgusu daha dar */
+/* Ana sayfa ve ayarlar: tam renkli zemin */
+.mht-panel-surface {
+  padding: 24px;
+}
+
+/* Tablo ekranları: lekeler daha sönük, satırlar zeminden etkilenmez */
 .mht-table-surface {
   padding: 16px 24px;
+}
+
+.mht-table-surface::before {
+  opacity: 0.6;
 }
 
 /* Para sütunları: sağa hizalı, sabit genişlikli rakamlar */
@@ -60,53 +66,100 @@ body {
   white-space: nowrap;
 }
 
-/* Yarı saydam, yuvarlak panel kartı */
-.mht-panel-card.ant-card {
-  background: rgb(255 255 255 / 0.6);
-  border: 1px solid rgb(255 255 255 / 0.75);
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgb(17 29 46 / 0.04);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+/* Buz beyaz panel: saf beyaz değil, hafif mavimsi ve yarı saydam; arkadaki zemin belli belirsiz sezilir. */
+.mht-panel,
+.mht-panel-card.ant-card,
+.mht-table-card.ant-card {
+  background: var(--mht-panel-bg);
+  border: 1px solid var(--mht-panel-border);
+  border-radius: var(--mht-radius-panel);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .mht-panel-card.ant-card .ant-card-head {
-  border-bottom-color: rgb(17 29 46 / 0.06);
-}
-
-/* Tablo ekranları (fatura, cari, stok, kasa, çek/senet): panel kartıyla aynı yarı saydam, yuvarlak
-   görünüm. Okunabilirlik için panel kartından daha opaktır; satırlar yoğun kalır. */
-.mht-table-card.ant-card {
-  background: rgb(255 255 255 / 0.82);
-  border: 1px solid rgb(255 255 255 / 0.75);
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgb(17 29 46 / 0.04);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  border-bottom-color: var(--mht-row-line);
 }
 
 .mht-table-card.ant-card .ant-card-head {
   min-height: 40px;
   padding-inline: 12px;
+  border-bottom-color: var(--mht-row-line);
 }
 
 .mht-table-card.ant-card .ant-card-body {
   padding: 0;
 }
 
-/* Tablo ve araç çubuğu kartın yarı saydam zeminini örter; kendi beyaz zeminleri kaldırılır. */
+/* Tablo ve araç çubuğu panelin zeminini örter; kendi zeminleri kaldırılır. */
 .mht-table-card .ant-table-wrapper .ant-table {
   background: transparent;
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 var(--mht-radius-panel) var(--mht-radius-panel);
 }
 
 .mht-table-card .ant-table-thead > tr > th {
-  background: rgb(244 246 250 / 0.7);
-  font-weight: 600;
+  background: transparent;
+  font-weight: 500;
+  border-bottom: 1px solid var(--mht-row-line);
 }
 
 .mht-table-card .ant-table-tbody > tr > td {
   padding-block: 6px;
+  border-bottom-color: var(--mht-row-line);
+}
+
+/* Etiket (chip): tür, süzgeç ve sayaç etiketleri. Durum rengi (yeşil/turuncu/kırmızı) bunda yok. */
+.mht-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 0 9px;
+  height: 20px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  border: none;
+  border-radius: 999px;
+}
+
+.mht-chip--blue {
+  color: var(--mht-blue);
+  background: var(--mht-chip-blue-bg);
+}
+
+.mht-chip--neutral {
+  color: var(--mht-chip-neutral-text);
+  background: var(--mht-chip-neutral-bg);
+}
+
+.mht-chip--solid {
+  color: #fff;
+  background: var(--mht-blue);
+}
+
+button.mht-chip {
+  cursor: pointer;
+}
+
+button.mht-chip:focus-visible {
+  outline: 2px solid var(--mht-blue);
+  outline-offset: 1px;
+}
+
+/* Baş harf rozeti: renk çifti satır içi stil olarak `InitialsBadge`ten gelir. */
+.mht-initials {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 50%;
 }
 
 /* Liste araç çubuğu: arama, süzgeçler ve birincil işlem tek satırda */

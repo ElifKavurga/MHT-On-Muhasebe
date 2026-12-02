@@ -20,7 +20,7 @@ Google bağlantısı **isteğe bağlıdır**. İstemci kimliği tanımlanmamış
 | Ayar | Değer |
 |---|---|
 | Proje | `MHT On Muhasebe` (proje kimliği `mht-on-muhasebe`) |
-| Proje sahibi | Geliştiricinin Google hesabı; teslimde işletme sahibine devredilecek (S8-A5.4) |
+| Proje sahibi | Geliştiricinin Google hesabı; teslimde işletme sahibine devredilecek (S9-A5.4) |
 | Drive API | Etkin |
 | İzin ekranı | External, uygulama adı "MHT Ön Muhasebe", yayın durumu **In production** (30.11.2026) |
 | Kapsam | Yalnızca `drive.file` (hassas olmayan kapsamlar listesinde) |
@@ -36,7 +36,7 @@ Google bağlantısı **isteğe bağlıdır**. İstemci kimliği tanımlanmamış
 SRS: proje **işletme sahibinin hesabıyla açılır** ya da sahiplik sonradan devredilir. Nedeni: ders bittikten sonra uygulama işletmede kullanılmaya devam edecek; geliştiricinin hesabı kapanırsa veya proje silinirse Drive bağlantısı çalışmaz.
 
 - Tercih edilen: projeyi işletme sahibinin hesabıyla aç, geliştiriciyi "Editor" rolüyle ekle.
-- Alternatif: geliştirici hesabıyla aç, teslimde (S8-A5.4) işletme sahibini "Owner" yap ve geliştiriciyi çıkar.
+- Alternatif: geliştirici hesabıyla aç, teslimde (S9-A5.4) işletme sahibini "Owner" yap ve geliştiriciyi çıkar.
 - Projeye bir faturalandırma hesabı bağlamak gerekmez; Drive API ücretsiz kota içinde kalır.
 
 ## Adımlar
@@ -71,7 +71,7 @@ Konsol: <https://console.cloud.google.com>. Google arayüz adlarını zaman zama
 2. Yalnızca `.../auth/drive.file` seç ("See, edit, create, and delete only the specific Google Drive files you use with this app").
 3. **Update → Save**.
 
-Başka kapsam ekleme. `gmail.send` Sprint 8'de (S8-A2.2) eklenecek.
+Başka kapsam ekleme. `gmail.send` Sprint 9'da (S9-A2.2) eklenecek.
 
 ### 5. Masaüstü OAuth istemcisi
 

@@ -48,7 +48,9 @@ Kapsam dışı (yapma): e-Fatura/GİB, banka API, yasal muhasebe/e-defter, mobil
 
 ## Arayüz ve metin
 
-- Logo renkleri: mavi `#1550F0`, lacivert `#111D2E`. Açık tema. Ana sayfa/özet ekranları: yumuşak bulanık krem–açık mavi arka plan, yarı saydam yuvarlak kartlar, **düz** grafikler (eğimli/3B yok). Tablo ekranları (fatura, cari, stok, kasa): daha opak ve **yoğun**.
+- Logo renkleri: mavi `#1550F0`, lacivert `#111D2E`. Açık tema; saf beyaz zemin yok. Zemin: açık mavi taban üstünde bulanık logo renkli lekeler (`.mht-backdrop`); yan menü yarı saydam beyaz, açılıp kapanır; paneller saf beyaz değil, hafif mavimsi "buz" beyaz (~%78 opak); **açılır menü, Select, Popover, pencere ve çekmece de aynı buz beyaz yüzeyi** kullanır. **Düz** grafikler (eğimli/3B yok). Tablo ekranları (fatura, cari, stok, kasa): lekeler sönük, panel opak, satırlar **yoğun**.
+- Tablolarda **yatay kaydırma yok**: sığmayan sütun birleştirilir/gizlenir, uzun metin "…" ile kısalır. Satıra tıklayınca detay açılır ("Detay" düğmesi yok); düzenle/yazdır/iptal gibi işlemler tüm satırlarda aynı hizada sağdaki sabit "⋯" menüsündedir.
+- Tasarım değerleri (renk, saydamlık, yarıçap) tek yerde: `src/renderer/src/design-tokens.ts`; CSS `var(--mht-*)`, antd teması `theme.ts` oradan okur. Elle renk değeri yazma. Ortak parçalar: `AppChip`, `InitialsBadge`, `AppPanelCard`, `AppTableCard`.
 - Yeşil/turuncu/kırmızı yalnızca durum için; durum her zaman renk + metin (+ ikon) ile.
 - Metinler **Türkçe**, sade, cümle düzeni (Title Case yok), "lütfen/başarıyla/!" gibi süsler yok. Hata mesajı alan seviyesinde ve ne yapılacağını söyler.
 - Her ekranda **yükleniyor / boş / hata** durumu vardır.
@@ -85,13 +87,13 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1–5 ve Sprint 6'da S6-A1…S6-A6 (ana sayfa, raporlar, yaşlandırma, cari/ürün özeti, uyarılar ve bildirim merkezi, nakit akışı, gün sonu kasa raporu, menüde denetim kaydı sayfası) bitti ve doğrulandı. Sprint 7: S7-A1.1–1.4 (yazdırma altyapısı `src/main/print/`, A4 fatura, ekstre ve rapor çıktıları, Ctrl+P / Ctrl+Shift+P) bitti. S7-A1 doğrulandı; S7-A2.1–2.4 (Excel içe aktarma: şablon, eşleştirme, doğrulama, kayıt) bitti ve doğrulandı; S7-A3.1 (iade faturası) ve S7-A3.2 (fatura dışı gelir/gider) ve S7-A3.3 (iade ve gelir/gider testleri) bitti. S7-A3 doğrulandı; S7-A4.1 (çek/senet migration 018 ve servis) bitti, gerçek DB onarıldı (sürüm 18). S7-A4.2 (çek/senet listesi ve formu) ve S7-A4.3 (tahsil/ciro/karşılıksız/iptal işlemleri, yaşlandırma ve projeksiyonda çekler) bitti. S7-A4.4 (çek/senet vade uyarısı `CHEQUE_DUE`) bitti. S7-A4 doğrulandı (gerçek DB kopyasında tutarlı). S7-A5.1 (ağırlıklı ortalama maliyet, migration 019) bitti. S7-A5.2 (satış brüt kârı: dönem raporu ve ürün özeti) bitti. S7-A5.3 (fiyat listesi ve toplu fiyat güncelleme, migration 020) bitti. S7-A5 doğrulandı. S7-A6.1 (hızlı satış sayfası ve barkod girişi; sepet yalnızca ekranda) bitti. S7-A6.2 (nakit/kart/veresiye ödeme, 80 mm fiş ve A4 fatura) bitti. S7-A6.3 (pilot kurulum hazırlığı: yeni kurulum dosyası ve `docs/PILOT_KURULUM.md` kontrol listesi) bitti. S7-A6 doğrulandı. Sıradaki: **Sprint 7 kapanışı**.
+Sprint 1–7 bitti ve doğrulandı (son migration 020). Sıradaki: **Sprint 7 kapanışı**, ardından **Sprint 8 — tasarım güncellemesi** (yalnızca arayüz; S8-A1 tasarım sistemi bitti, sıradaki S8-A2 kabuk; her A adımı tek seferde, 5 commit). Eski Sprint 8 (pilot, hatayı bildir, teslim) Sprint 9 oldu (hocanın onayıyla, 02.12.2026).
 
 Bilinmesi gerekenler:
-- Ayrıntılı geçmiş: `docs/DURUM_GECMISI.md`; her alt adımın notu alt adım dosyasında.
+- Geçmiş ve S1–S7 ayrıntılı notları `docs/arsiv/` altında; gerekmedikçe okuma.
 - Kullanıcıda bekleyen: dükkânda pilot kurulum (`docs/PILOT_KURULUM.md`), S5-A6.3 kurtarma tatbikatı (`docs/KURTARMA_TATBIKATI.md`), .xlsx dosyalarının gerçek Excel'de açılması, Drive temizliği ve Wi-Fi kesinti elle testi.
 - Açık: S2-A1.4, S2-A2.1; migration öncesi otomatik yedek yok; uyarı ayar ekranı yok; ürün/stok hareketleri depo/kategori/birim kartlarına bağlı değil.
-- Gerçek DB'deki eski çek şeması 02.12.2026'da onarıldı (yedek `mht_local_cek-onarim-oncesi_2026-12-02.db`; betik `docs/onarim/`); yaşlandırma ve nakit projeksiyonu çek hareketlerini sayıyor (S7-A4.3); gerçek DB kopyasında 15 carinin bakiyesi yaşlandırmayla uyumlu doğrulandı.
+- Gerçek DB'deki eski çek şeması 02.12.2026'da onarıldı (yedek `mht_local_cek-onarim-oncesi_2026-12-02.db`; betik `docs/onarim/`).
 - Google: OAuth istemcisi In production, yalnızca `drive.file`; `client_secret` `.env`'den pakete gömülür (kural 7 istisnası).
 - Derleme PowerShell'den (`npx electron-vite build`); prettier'ı yalnızca değişen dosyalara uygula (CRLF).
 
