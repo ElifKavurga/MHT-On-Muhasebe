@@ -87,7 +87,7 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1–7 bitti ve doğrulandı (son migration 020). Sıradaki: **Sprint 7 kapanışı**, ardından **Sprint 8 — tasarım güncellemesi** (yalnızca arayüz; S8-A1 tasarım sistemi, S8-A2 kabuk, S8-A3 ortak liste (`AppList`) bitti, S8-A4 sayfalar sürüyor (Cariler, Faturalar, Ürün/stok, Kasa/banka, Gelir/gider, Çek/senet, Yedekleme, Denetim listeleri `AppList`e geçti; kalan: form/detay pencereleri, Hızlı satış, Ana sayfa, Raporlar, Ayarlar/Giriş/Sihirbaz ve görsel kontrol); her A adımı tek seferde, 5 commit). Eski Sprint 8 (pilot, hatayı bildir, teslim) Sprint 9 oldu (hocanın onayıyla, 02.12.2026).
+Sprint 1–7 bitti ve doğrulandı (son migration 020). Sıradaki: **Sprint 7 kapanışı**, ardından **Sprint 8 — tasarım güncellemesi** (yalnızca arayüz; S8-A1 tasarım sistemi, S8-A2 kabuk, S8-A3 ortak liste (`AppList`) bitti, S8-A4 sayfalar bitti (tüm listeler `AppList`e geçti); her A adımı tek seferde, 5 commit). Eski Sprint 8 (pilot, hatayı bildir, teslim) Sprint 9 oldu (hocanın onayıyla, 02.12.2026).
 
 Bilinmesi gerekenler:
 - Geçmiş ve S1–S7 ayrıntılı notları `docs/arsiv/` altında; gerekmedikçe okuma.
