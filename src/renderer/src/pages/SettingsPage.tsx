@@ -94,11 +94,7 @@ export function SettingsPage(): React.JSX.Element {
           ) : tab === 'security' ? (
             <SecurityTab />
           ) : tab === 'print' ? (
-            <PrintSettingsTab
-              onNotice={(notice) => {
-                void messageApi.success(notice)
-              }}
-            />
+            <PrintSettingsTab />
           ) : (
             <StockSettingsTab
               onSaved={(notice) => {

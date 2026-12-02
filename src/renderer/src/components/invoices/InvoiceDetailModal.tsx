@@ -1,10 +1,10 @@
-import { Button, Descriptions, Modal, Space, Table, Tag, Typography, message } from 'antd'
+import { Button, Descriptions, Modal, Table, Tag, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { openPreview, savePdf } from '@renderer/components/print/print-actions'
+import { PrintButton } from '@renderer/components/print/PrintButton'
 import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import { STATUS_TAG, TYPE_TAG, formatIsoDate } from '@renderer/pages/invoices/invoices-list-model'
 import type { InvoiceDetail } from '@shared/schemas/invoice'
@@ -135,24 +135,7 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
   const [paymentsKey, setPaymentsKey] = useState(0)
   const [formOpen, setFormOpen] = useState(false)
   const [messageApi, messageHolder] = message.useMessage()
-  const [printing, setPrinting] = useState<'preview' | 'pdf' | null>(null)
   const isIssued = invoice.status === 'ISSUED'
-
-  // A4 çıktı: önizleme ayrı pencerede (menüden yazdır/PDF) veya doğrudan PDF kaydı.
-  const print = useCallback(
-    async (kind: 'preview' | 'pdf'): Promise<void> => {
-      setPrinting(kind)
-      const request = { document: 'invoice' as const, id: initial.id }
-      const result =
-        kind === 'preview'
-          ? await openPreview(window.api.print, request)
-          : await savePdf(window.api.print, request)
-      setPrinting(null)
-      if (!result.ok) void messageApi.error(result.message)
-      else if (result.notice) void messageApi.success(result.notice)
-    },
-    [initial.id, messageApi]
-  )
 
   useEffect(() => {
     if (!isIssued) return
@@ -190,26 +173,10 @@ function DetailBody({ initial, onChanged }: BodyProps): React.JSX.Element {
   return (
     <>
       {messageHolder}
-      <Space style={{ marginBottom: 12 }}>
-        <Button
-          loading={printing === 'preview'}
-          disabled={printing !== null}
-          onClick={() => {
-            void print('preview')
-          }}
-        >
-          Yazdır
-        </Button>
-        <Button
-          loading={printing === 'pdf'}
-          disabled={printing !== null}
-          onClick={() => {
-            void print('pdf')
-          }}
-        >
-          PDF olarak kaydet
-        </Button>
-      </Space>
+      {/* A4 çıktı: Yazdır menüsü, Ctrl+P ve Ctrl+Shift+P (S7-A1.4). */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+        <PrintButton document={{ document: 'invoice', id: initial.id }} />
+      </div>
       <Descriptions size="small" column={2} bordered style={{ marginBottom: 16 }}>
         <Descriptions.Item label="Fatura türü">
           <Tag color={TYPE_TAG[invoice.type].color}>{TYPE_TAG[invoice.type].text}</Tag>

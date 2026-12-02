@@ -104,19 +104,33 @@ test('deneme sayfası PDF ve önizleme', async () => {
     await expect(page.getByRole('menuitem', { name: 'Cariler' })).toBeVisible()
   })
 
-  await test.step('Ayarlar > Yazdırma: PDF olarak kaydet', async () => {
+  await test.step('yazdırılamaz ekranda Ctrl+P kısa bilgi verir', async () => {
+    await page.keyboard.press('Control+P')
+    await expect(page.getByText('Bu ekran yazdırılamaz.')).toBeVisible()
+  })
+
+  await test.step('Ayarlar > Yazdırma: Yazdır menüsünden PDF olarak kaydet', async () => {
     await page.getByRole('menuitem', { name: 'Ayarlar' }).click()
     await page.getByRole('tab', { name: 'Yazdırma' }).click()
     const target = join(userDataDir, 'deneme-ayarlar.pdf')
     await stubSaveDialog(target)
-    await page.getByRole('button', { name: 'PDF olarak kaydet' }).click()
+    await page.getByRole('button', { name: /Yazdır$/ }).click()
+    await page.getByRole('menuitem', { name: /^PDF olarak kaydet/ }).click()
     await expect(page.getByText('PDF kaydedildi: deneme-ayarlar.pdf')).toBeVisible()
+    expectA4Pdf(target)
+  })
+
+  await test.step('Ctrl+Shift+P doğrudan PDF kaydeder', async () => {
+    const target = join(userDataDir, 'deneme-kisayol.pdf')
+    await stubSaveDialog(target)
+    await page.keyboard.press('Control+Shift+P')
+    await expect(page.getByText('PDF kaydedildi: deneme-kisayol.pdf')).toBeVisible()
     expectA4Pdf(target)
   })
 
   await test.step('önizleme penceresi: betiksiz; Ctrl+S ile PDF, Esc ile kapanır', async () => {
     const opened = app.waitForEvent('window')
-    await page.getByRole('button', { name: 'Önizle ve yazdır' }).click()
+    await page.keyboard.press('Control+P')
     const preview = await opened
     await preview.waitForLoadState('domcontentloaded')
     await expect(preview.locator('h1')).toHaveText('Yazdırma Deneme Ltd.')
@@ -153,9 +167,9 @@ test('deneme sayfası PDF ve önizleme', async () => {
     await closed
   })
 
-  await test.step('denetim kaydında iki PDF kaydı, dosya yolu yok', async () => {
+  await test.step('denetim kaydında üç PDF kaydı, dosya yolu yok', async () => {
     await page.getByRole('menuitem', { name: 'Denetim kaydı' }).click()
-    await expect(page.getByText('Belge PDF olarak kaydedildi')).toHaveCount(2)
+    await expect(page.getByText('Belge PDF olarak kaydedildi')).toHaveCount(3)
     await expect(page.getByText(userDataDir)).toHaveCount(0)
   })
 })

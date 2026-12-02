@@ -11,4 +11,4 @@ export {
 export const TEST_PAGE_REQUEST: PrintDocumentRequest = { document: 'test-page' }
 
 export const PRINT_HELP =
-  'Deneme sayfası firma bilgilerinizle A4 olarak hazırlanır. Önizleme penceresinin Dosya menüsünden yazdırabilir (Ctrl+P) veya PDF olarak kaydedebilirsiniz (Ctrl+S).'
+  'Deneme sayfası firma bilgilerinizle A4 olarak hazırlanır. Önizleme penceresinde Ctrl+P ile yazdırabilir, Ctrl+S ile PDF olarak kaydedebilirsiniz. Bu ekranda Ctrl+P önizlemeyi, Ctrl+Shift+P PDF kaydını açar.'

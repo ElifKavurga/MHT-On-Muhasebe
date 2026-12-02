@@ -245,13 +245,22 @@ test('vize demo senaryosu', async () => {
       .getByRole('row', { name: /Ahmet Yılmaz/ })
       .getByRole('button', { name: 'Detay' })
       .click()
-    await page.getByRole('dialog').getByRole('button', { name: 'PDF olarak kaydet' }).click()
+    // S7-A1.4: Ctrl+Shift+P doğrudan PDF kaydeder (ayrıntı penceresi yazdırılabilir ekrandır).
+    await expect(page.getByRole('dialog')).toContainText('SAT-2026-0001')
+    await page.keyboard.press('Control+Shift+P')
     await expect(page.getByText('PDF kaydedildi: satis-faturasi.pdf')).toBeVisible()
     const pdf = readFileSync(file)
     expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-')
     expect(pdf.toString('latin1')).toMatch(
       /\/MediaBox\s*\[\s*0 0 59[45](\.\d+)? 84[12](\.\d+)?\s*\]/
     )
+    // Ctrl+P: önizleme, listedeki satır düğmesi değil ayrıntı penceresindeki fatura için açılır.
+    const openedByKey = app.waitForEvent('window')
+    await page.keyboard.press('Control+P')
+    const keyPreview = await openedByKey
+    await keyPreview.waitForLoadState('domcontentloaded')
+    await expect(keyPreview.getByText('SAT-2026-0001')).toBeVisible()
+    await closePrintPreview(keyPreview)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toBeHidden()
   })

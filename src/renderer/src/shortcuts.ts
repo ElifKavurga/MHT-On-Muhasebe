@@ -5,7 +5,10 @@ export const SHORTCUTS = {
   save: 'Ctrl+S',
   confirm: 'Ctrl+Enter',
   close: 'Esc',
+  /** Yazdırılabilir ekranda A4 önizlemeyi açar (oradan yazdırılır). */
   print: 'Ctrl+P',
+  /** Yazdırılabilir ekranda belgeyi doğrudan PDF olarak kaydettirir. */
+  printPdf: 'Ctrl+Shift+P',
   help: 'F1',
   /** Ayrıntı penceresinde önceki/sonraki kayıt (denetim kaydı). */
   previousRecord: 'Alt+↑',
@@ -18,4 +21,18 @@ export function recordStep(e: { altKey: boolean; key: string }): -1 | 1 | null {
   if (e.key === 'ArrowUp') return -1
   if (e.key === 'ArrowDown') return 1
   return null
+}
+
+export type PrintShortcut = 'preview' | 'pdf'
+
+/** `print` / `printPdf` tuşları: Ctrl+P önizleme, Ctrl+Shift+P doğrudan PDF; Alt/Meta'lı bileşim değil. */
+export function printShortcut(e: {
+  ctrlKey: boolean
+  shiftKey: boolean
+  altKey: boolean
+  metaKey: boolean
+  key: string
+}): PrintShortcut | null {
+  if (!e.ctrlKey || e.altKey || e.metaKey || e.key.toLowerCase() !== 'p') return null
+  return e.shiftKey ? 'pdf' : 'preview'
 }
