@@ -142,7 +142,13 @@ describe('NotificationService', () => {
 
   it('uygulamanın kuralları: kritik stok, vade, sıra dışı gider, riskli tahsilat; kodlar benzersiz', () => {
     const codes = NOTIFICATION_RULES.map((r) => r.code)
-    expect(codes).toEqual(['CRITICAL_STOCK', 'INVOICE_DUE', 'UNUSUAL_EXPENSE', 'RISKY_COLLECTION'])
+    expect(codes).toEqual([
+      'CRITICAL_STOCK',
+      'INVOICE_DUE',
+      'UNUSUAL_EXPENSE',
+      'RISKY_COLLECTION',
+      'CHEQUE_DUE'
+    ])
     expect(new Set(codes).size).toBe(codes.length)
   })
 })
