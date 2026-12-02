@@ -65,6 +65,15 @@ async function goTo(label: string): Promise<void> {
   await page.getByRole('menuitem', { name: label }).click()
 }
 
+/** Liste satırının sağdaki "⋯" menüsünden işlem seçer (S8-A3). */
+async function rowAction(row: RegExp, action: string): Promise<void> {
+  await page
+    .getByRole('row', { name: row })
+    .getByRole('button', { name: /için işlemler$/ })
+    .click()
+  await page.getByRole('menuitem', { name: action }).click()
+}
+
 /** "Yazdır" menüsünden önizleme açar; açılan betiksiz önizleme penceresini döndürür. */
 async function openPrintPreview(): Promise<Page> {
   const opened = app.waitForEvent('window')
@@ -343,10 +352,7 @@ test('vize demo senaryosu', async () => {
 
   await test.step('tahsilat alma', async () => {
     await goTo('Cariler')
-    await page
-      .getByRole('row', { name: /Ahmet Yılmaz/ })
-      .getByRole('button', { name: 'Tahsilat al' })
-      .click()
+    await rowAction(/Ahmet Yılmaz/, 'Tahsilat al')
     await selectField('Kasa/banka hesabı', 'Merkez TL Kasası')
     await fillField('Tahsil edilen tutar', '1.000,00')
     await page.getByRole('button', { name: /^Kaydet/ }).click()
@@ -354,9 +360,10 @@ test('vize demo senaryosu', async () => {
   })
 
   await test.step('cari detayı ve ekstre', async () => {
+    // Satıra tıklamak detayı açar (S8-A3).
     await page
       .getByRole('row', { name: /Ahmet Yılmaz/ })
-      .getByRole('button', { name: 'Detay' })
+      .getByText('Ahmet Yılmaz - Teknoloji A.Ş.', { exact: true })
       .click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText('Net bakiye')).toBeVisible()
@@ -368,10 +375,7 @@ test('vize demo senaryosu', async () => {
   })
 
   await test.step('cari ekstre çıktısı (S7-A1.3)', async () => {
-    await page
-      .getByRole('row', { name: /Ahmet Yılmaz/ })
-      .getByRole('button', { name: 'Cari hareketleri' })
-      .click()
+    await rowAction(/Ahmet Yılmaz/, 'Cari hareketleri')
     await expect(page.getByRole('dialog')).toContainText('Cari hareketleri: Ahmet Yılmaz')
     const preview = await openPrintPreview()
     await expect(preview.getByText('Cari hesap ekstresi')).toBeVisible()

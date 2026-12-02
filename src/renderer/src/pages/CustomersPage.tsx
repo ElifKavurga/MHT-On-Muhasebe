@@ -1,5 +1,5 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
-import { Button, Input, Popconfirm, Select, Space, Table, Tag, Typography, message } from 'antd'
+import { Button, Input, Select, Space, Tag, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
@@ -16,10 +16,12 @@ import { ImportButton } from '@renderer/components/import/ImportButton'
 import { ImportTemplateButton } from '@renderer/components/import/ImportTemplateButton'
 import { ExportButton } from '@renderer/components/export/ExportButton'
 import { withoutPaging } from '@renderer/components/export/export-model'
-import { EmptyState } from '@renderer/components/common/EmptyState'
+import { AppChip } from '@renderer/components/common/AppChip'
 import { ErrorState } from '@renderer/components/common/ErrorState'
-import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
+import { InitialsBadge } from '@renderer/components/common/InitialsBadge'
+import { AppList } from '@renderer/components/list/AppList'
+import type { RowAction } from '@renderer/components/list/list-model'
+import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
 import { ACCOUNT_PARTY_TYPE_LABELS, type AccountPartyRecord } from '@shared/types/account-party'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -29,7 +31,6 @@ import {
   PAGE_SIZE_OPTIONS,
   STATUS_FILTER_OPTIONS,
   TYPE_FILTER_OPTIONS,
-  TYPE_TAG_COLOR,
   contactText,
   loadCustomers,
   toListRequest,
@@ -97,115 +98,115 @@ export function CustomersPage(): React.JSX.Element {
   )
 
   const columns: ColumnsType<AccountPartyRecord> = [
-    { title: 'Cari kodu', dataIndex: 'code', width: 110, render: (v: string | null) => v ?? '—' },
-    { title: 'Ad', dataIndex: 'name', width: TEXT_COLUMN_WIDTH, ellipsis: true },
+    {
+      title: 'Cari kodu',
+      dataIndex: 'code',
+      width: LIST_COLUMN_WIDTH.code,
+      responsive: ['xl'],
+      render: (v: string | null) => v ?? '—'
+    },
+    {
+      title: 'Ad',
+      dataIndex: 'name',
+      ellipsis: true,
+      render: (name: string) => (
+        <span className="mht-name-cell">
+          <InitialsBadge name={name} />
+          <span title={name}>{name}</span>
+        </span>
+      )
+    },
     {
       title: 'Tür',
       dataIndex: 'type',
-      width: 170,
+      width: LIST_COLUMN_WIDTH.tag,
       render: (type: AccountPartyRecord['type']) => (
-        <Tag color={TYPE_TAG_COLOR[type]}>{ACCOUNT_PARTY_TYPE_LABELS[type]}</Tag>
+        <AppChip tone={type === 'CUSTOMER' ? 'blue' : 'neutral'}>
+          {ACCOUNT_PARTY_TYPE_LABELS[type]}
+        </AppChip>
       )
     },
     {
       title: 'Telefon/e-posta',
       key: 'contact',
-      width: 180,
+      width: 200,
       ellipsis: true,
+      // Ayrıntı penceresinde de var; yalnızca geniş ekranda (≥1600 px) listede gösterilir.
+      responsive: ['xxl'],
       render: (_: unknown, record) => contactText(record)
     },
     {
       title: 'Alacak bakiyesi',
       dataIndex: 'alacakBakiye',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
       render: (v: number) => formatTL(v)
     },
     {
       title: 'Borç bakiyesi',
       dataIndex: 'borcBakiye',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
       render: (v: number) => formatTL(v)
     },
     {
       title: 'Durum',
       dataIndex: 'isActive',
-      width: 90,
+      width: LIST_COLUMN_WIDTH.status,
       render: (active: boolean) => (active ? <Tag color="success">Aktif</Tag> : <Tag>Pasif</Tag>)
-    },
-    {
-      title: 'İşlemler',
-      key: 'actions',
-      width: 440,
-      render: (_: unknown, record) => (
-        <Space size="small">
-          <Button
-            size="small"
-            type="link"
-            onClick={() => {
-              setDetailOf(record)
-            }}
-          >
-            Detay
-          </Button>
-          <Button
-            size="small"
-            type="link"
-            onClick={() => {
-              setFormTarget({ mode: 'edit', record })
-            }}
-          >
-            Düzenle
-          </Button>
-          <Button
-            size="small"
-            type="link"
-            onClick={() => {
-              setStatementOf(record)
-            }}
-          >
-            Cari hareketleri
-          </Button>
-          {record.isActive ? (
-            <>
-              <Button
-                size="small"
-                type="link"
-                onClick={() => {
-                  setCashTarget({ kind: 'COLLECTION', party: record })
-                }}
-              >
-                Tahsilat al
-              </Button>
-              <Button
-                size="small"
-                type="link"
-                onClick={() => {
-                  setCashTarget({ kind: 'PAYMENT', party: record })
-                }}
-              >
-                Ödeme yap
-              </Button>
-            </>
-          ) : null}
-          {record.isActive ? (
-            <Popconfirm
-              title="Cari pasife alınsın mı?"
-              description="Kayıt silinmez; listede pasif olarak görünür."
-              okText="Pasife al"
-              cancelText="Vazgeç"
-              onConfirm={() => {
-                void archive(record)
-              }}
-            >
-              <Button size="small" type="link">
-                Pasife al
-              </Button>
-            </Popconfirm>
-          ) : null}
-        </Space>
-      )
     }
   ]
+
+  // Satıra tıklayınca detay açılır; diğer işlemler sağdaki "⋯" menüsündedir.
+  const rowActions = (record: AccountPartyRecord): RowAction<AccountPartyRecord>[] => {
+    const items: RowAction<AccountPartyRecord>[] = [
+      {
+        key: 'edit',
+        label: 'Düzenle',
+        onSelect: (row) => {
+          setFormTarget({ mode: 'edit', record: row })
+        }
+      },
+      {
+        key: 'statement',
+        label: 'Cari hareketleri',
+        onSelect: (row) => {
+          setStatementOf(row)
+        }
+      }
+    ]
+    if (record.isActive) {
+      items.push(
+        {
+          key: 'collection',
+          label: 'Tahsilat al',
+          onSelect: (row) => {
+            setCashTarget({ kind: 'COLLECTION', party: row })
+          }
+        },
+        {
+          key: 'payment',
+          label: 'Ödeme yap',
+          onSelect: (row) => {
+            setCashTarget({ kind: 'PAYMENT', party: row })
+          }
+        },
+        {
+          key: 'archive',
+          label: 'Pasife al',
+          confirm: {
+            title: 'Cari pasife alınsın mı?',
+            description: 'Kayıt silinmez; listede pasif olarak görünür.',
+            okText: 'Pasife al'
+          },
+          onSelect: (row) => {
+            void archive(row)
+          }
+        }
+      )
+    }
+    return items
+  }
 
   const toolbar = (
     <div className="mht-list-toolbar">
@@ -218,7 +219,7 @@ export function CustomersPage(): React.JSX.Element {
         onChange={(e) => {
           setSearchText(e.target.value)
         }}
-        style={{ width: 280 }}
+        style={{ flex: '1 1 200px', maxWidth: 300, minWidth: 160 }}
       />
       <Select
         aria-label="Cari türü"
@@ -227,7 +228,7 @@ export function CustomersPage(): React.JSX.Element {
         onChange={(type) => {
           setFilters((c) => withFilterChange(c, { type }))
         }}
-        style={{ width: 200 }}
+        style={{ width: 176 }}
       />
       <Select
         aria-label="Durum"
@@ -238,7 +239,7 @@ export function CustomersPage(): React.JSX.Element {
         }}
         style={{ width: 120 }}
       />
-      <div style={{ flex: 1 }} />
+      <div style={{ flex: '1 1 0' }} />
       <ImportButton kind="account-party" onImported={reload} />
       <ImportTemplateButton kind="account-party" />
       <ExportButton
@@ -256,72 +257,39 @@ export function CustomersPage(): React.JSX.Element {
     </div>
   )
 
-  let body: React.JSX.Element
-  switch (state.status) {
-    case 'loading':
-      body = <LoadingState message="Cariler yükleniyor" />
-      break
-    case 'error':
-      body = (
-        <div style={{ padding: 12 }}>
-          <ErrorState
-            message={state.message}
-            hint="Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın."
-            onRetry={reload}
-          />
-        </div>
-      )
-      break
-    case 'empty':
-      body = state.hasFilters ? (
-        <EmptyState
-          title="Aramaya uyan cari bulunamadı"
-          description="Arama metnini veya süzgeçleri değiştirin"
-          action={
-            <Button
-              onClick={() => {
-                setSearchText('')
-                setFilters(INITIAL_FILTERS)
-              }}
-            >
-              Süzgeçleri temizle
-            </Button>
-          }
-        />
-      ) : (
-        <EmptyState
-          title="Henüz cari kaydı bulunmuyor"
-          description="Müşteri ve tedarikçileri cari olarak ekleyince burada listelenir"
-        />
-      )
-      break
-    case 'ready':
-      body = (
-        <Table<AccountPartyRecord>
-          size="small"
-          rowKey="id"
-          scroll={tableScroll(columns)}
-          columns={columns}
-          dataSource={state.items}
-          pagination={{
-            current: filters.page,
-            pageSize: filters.pageSize,
-            total: state.total,
-            showSizeChanger: true,
-            pageSizeOptions: [...PAGE_SIZE_OPTIONS],
-            showTotal: (total) => `Toplam ${String(total)} cari`
-          }}
-          onChange={(pagination) => {
-            setFilters((c) => ({
-              ...c,
-              page: pagination.current ?? 1,
-              pageSize: pagination.pageSize ?? c.pageSize
-            }))
-          }}
-        />
-      )
-      break
-  }
+  const body = (
+    <AppList<AccountPartyRecord>
+      state={state}
+      columns={columns}
+      rowKey="id"
+      onOpen={setDetailOf}
+      actions={rowActions}
+      rowLabel={(record) => record.name}
+      selectedKey={detailOf?.id ?? null}
+      pagination={{
+        page: filters.page,
+        pageSize: filters.pageSize,
+        pageSizeOptions: PAGE_SIZE_OPTIONS,
+        onChange: (page, pageSize) => {
+          setFilters((c) => ({ ...c, page, pageSize }))
+        }
+      }}
+      labels={{
+        loading: 'Cariler yükleniyor',
+        emptyTitle: 'Henüz cari kaydı bulunmuyor',
+        emptyHint: 'Müşteri ve tedarikçileri cari olarak ekleyince burada listelenir',
+        emptyFilteredTitle: 'Aramaya uyan cari bulunamadı',
+        emptyFilteredHint: 'Arama metnini veya süzgeçleri değiştirin',
+        totalNoun: 'cari',
+        errorHint: 'Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın.'
+      }}
+      onRetry={reload}
+      onClearFilters={() => {
+        setSearchText('')
+        setFilters(INITIAL_FILTERS)
+      }}
+    />
+  )
 
   return (
     <TableSurface>

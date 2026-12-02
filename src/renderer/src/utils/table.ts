@@ -5,6 +5,12 @@
  */
 export const MONEY_COLUMN = { align: 'right', className: 'mht-money', width: 160 } as const
 
+/**
+ * AppList için dar sütun genişlikleri (px). Yatay kaydırma olmadığından yalnızca tutar, durum, tarih
+ * ve kod gibi dar sütunlara genişlik verilir; metin sütunları kalan yeri paylaşır.
+ */
+export const LIST_COLUMN_WIDTH = { code: 96, date: 104, status: 88, tag: 140, money: 128 } as const
+
 /** Metin sütunlarının (ad, açıklama) genişliği; sığmayan metin üç noktayla kısalır. */
 export const TEXT_COLUMN_WIDTH = 220
 

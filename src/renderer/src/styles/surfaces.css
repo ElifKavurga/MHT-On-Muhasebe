@@ -109,6 +109,66 @@ body {
   border-bottom-color: var(--mht-row-line);
 }
 
+/* Ortak liste (AppList): panel içinde çizgili satırlar. Satıra tıklayınca detay açılır; hover mavi
+   tonlu, açık detayın satırı solda mavi şeritlidir. İşlem sütunu sabit genişlikte ve ortalıdır. */
+.mht-list .ant-table-tbody > tr.mht-row--clickable {
+  cursor: pointer;
+}
+
+.mht-list .ant-table-tbody > tr.mht-row--clickable:focus-visible {
+  outline: 2px solid var(--mht-blue);
+  outline-offset: -2px;
+}
+
+.mht-list .ant-table-tbody > tr.mht-row--selected > td {
+  background: var(--mht-row-selected);
+}
+
+.mht-list .ant-table-tbody > tr.mht-row--selected > td:first-child {
+  box-shadow: inset 3px 0 0 var(--mht-blue);
+}
+
+.mht-list .ant-table-tbody > tr > td.mht-row-actions,
+.mht-list .ant-table-thead > tr > th.mht-row-actions {
+  padding-inline: 4px;
+}
+
+.mht-list .ant-table-pagination {
+  margin: 8px 12px;
+}
+
+.mht-list-message {
+  padding: 12px;
+}
+
+/* Ad sütunu: baş harf rozeti + kısalan ad */
+.mht-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mht-name-cell > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Yalnızca ekran okuyucuya görünen metin (sütun başlığı gibi) */
+.mht-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Etiket (chip): tür, süzgeç ve sayaç etiketleri. Durum rengi (yeşil/turuncu/kırmızı) bunda yok. */
 .mht-chip {
   display: inline-flex;

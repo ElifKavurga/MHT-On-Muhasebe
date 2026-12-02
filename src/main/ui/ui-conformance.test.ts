@@ -72,7 +72,10 @@ describe('ana sayfalar: durumlar ve sayfalama', () => {
     } catch {
       // Klasörü olmayan sayfa yalnızca kendi dosyasıyla denetlenir.
     }
-    return [read(`pages/${name}Page.tsx`), ...parts].join('\n')
+    // Ortak liste (AppList) durumları ve sayfalamayı kendisi gösterir; ona geçen sayfalarda onun kaynağı da sayılır.
+    const page = read(`pages/${name}Page.tsx`)
+    const shared = page.includes('<AppList') ? [read('components/list/AppList.tsx')] : []
+    return [page, ...parts, ...shared].join('\n')
   }
 
   it.each(pages)('%sPage yükleniyor, boş ve hata durumlarını kullanır', (name) => {
@@ -82,7 +85,7 @@ describe('ana sayfalar: durumlar ve sayfalama', () => {
     expect(src).toMatch(/<ErrorState\b/)
   })
 
-  it.each(['Invoices', 'Customers', 'Products', 'CashAccounts', 'Backups'])(
+  it.each(['Invoices', 'Products', 'CashAccounts', 'Backups'])(
     '%sPage tabloyu sunucu tarafı sayfalamayla gösterir',
     (name) => {
       const src = read(`pages/${name}Page.tsx`)
@@ -91,6 +94,22 @@ describe('ana sayfalar: durumlar ve sayfalama', () => {
       expect(src).toMatch(/total:/)
     }
   )
+})
+
+describe('ortak liste (AppList)', () => {
+  it('Cariler sayfası ortak listeyi sunucu tarafı sayfalamayla kullanır', () => {
+    const page = read('pages/CustomersPage.tsx')
+    expect(page).toMatch(/<AppList\b/)
+    expect(page).toMatch(/pageSize: filters\.pageSize/)
+    expect(page).toMatch(/pageSizeOptions: PAGE_SIZE_OPTIONS/)
+    const list = read('components/list/AppList.tsx')
+    expect(list).toMatch(/total: state\.total/)
+    expect(list).toMatch(/showSizeChanger/)
+  })
+
+  it('ortak liste yatay kaydırma tanımlamaz (scroll yok)', () => {
+    expect(read('components/list/AppList.tsx')).not.toMatch(/scroll=/)
+  })
 })
 
 describe('klavye erişimi (NFR-03)', () => {

@@ -50,7 +50,7 @@ Kapsam dışı (yapma): e-Fatura/GİB, banka API, yasal muhasebe/e-defter, mobil
 
 - Logo renkleri: mavi `#1550F0`, lacivert `#111D2E`. Açık tema; saf beyaz zemin yok. Zemin: açık mavi taban üstünde bulanık logo renkli lekeler (`.mht-backdrop`); yan menü yarı saydam beyaz, açılıp kapanır; paneller saf beyaz değil, hafif mavimsi "buz" beyaz (~%90 opak); **açılır menü, Select, Popover, pencere ve çekmece de aynı buz beyaz yüzeyi** kullanır. **Düz** grafikler (eğimli/3B yok). Tablo ekranları (fatura, cari, stok, kasa): lekeler sönük, panel opak, satırlar **yoğun**.
 - Tablolarda **yatay kaydırma yok**: sığmayan sütun birleştirilir/gizlenir, uzun metin "…" ile kısalır. Satıra tıklayınca detay açılır ("Detay" düğmesi yok); düzenle/yazdır/iptal gibi işlemler tüm satırlarda aynı hizada sağdaki sabit "⋯" menüsündedir.
-- Tasarım değerleri (renk, saydamlık, yarıçap) tek yerde: `src/renderer/src/design-tokens.ts`; CSS `var(--mht-*)`, antd teması `theme.ts` oradan okur. Elle renk değeri yazma. Ortak parçalar: `AppChip`, `InitialsBadge`, `AppPanelCard`, `AppTableCard`.
+- Tasarım değerleri (renk, saydamlık, yarıçap) tek yerde: `src/renderer/src/design-tokens.ts`; CSS `var(--mht-*)`, antd teması `theme.ts` oradan okur. Elle renk değeri yazma. Ortak parçalar: `AppChip`, `InitialsBadge`, `AppPanelCard`, `AppTableCard`. Listeler için **`AppList`** (`components/list/`): satır tıklaması = detay, sağda sabit "⋯" menüsü, yatay kaydırma yok; yeni tabloyu buna göre kur (dar sütunlara sabit genişlik, metin sütunlarına `ellipsis`, önemsiz sütuna `responsive`).
 - Yeşil/turuncu/kırmızı yalnızca durum için; durum her zaman renk + metin (+ ikon) ile.
 - Metinler **Türkçe**, sade, cümle düzeni (Title Case yok), "lütfen/başarıyla/!" gibi süsler yok. Hata mesajı alan seviyesinde ve ne yapılacağını söyler.
 - Her ekranda **yükleniyor / boş / hata** durumu vardır.
@@ -87,7 +87,7 @@ Dev açılmazsa: ortamda `ELECTRON_RUN_AS_NODE` tanımlı olmamalı; Electron ik
 
 ## Güncel durum
 
-Sprint 1–7 bitti ve doğrulandı (son migration 020). Sıradaki: **Sprint 7 kapanışı**, ardından **Sprint 8 — tasarım güncellemesi** (yalnızca arayüz; S8-A1 tasarım sistemi ve S8-A2 kabuk (bulanık zemin, daralan menü, Ctrl+B) bitti, sıradaki S8-A3 ortak liste bileşeni; her A adımı tek seferde, 5 commit). Eski Sprint 8 (pilot, hatayı bildir, teslim) Sprint 9 oldu (hocanın onayıyla, 02.12.2026).
+Sprint 1–7 bitti ve doğrulandı (son migration 020). Sıradaki: **Sprint 7 kapanışı**, ardından **Sprint 8 — tasarım güncellemesi** (yalnızca arayüz; S8-A1 tasarım sistemi, S8-A2 kabuk, S8-A3 ortak liste (`AppList`; Cariler listesi geçti) bitti, sıradaki S8-A4 sayfalar; her A adımı tek seferde, 5 commit). Eski Sprint 8 (pilot, hatayı bildir, teslim) Sprint 9 oldu (hocanın onayıyla, 02.12.2026).
 
 Bilinmesi gerekenler:
 - Geçmiş ve S1–S7 ayrıntılı notları `docs/arsiv/` altında; gerekmedikçe okuma.

@@ -327,12 +327,12 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 - [x] 2.3 Üst çubuk (menü düğmesi, Ctrl+K arama, yedek göstergesi, bildirim, çıkış) yarı saydam; sayfa başlıkları sayfalarda (A4), "Yeni fatura" menünün altında kaldı
 
 ### S8-A3 Ortak liste bileşeni
-- [ ] 3.1 Panel içinde çizgili satır listesi: yatay kaydırma yok, sığmayan sütun birleşir veya gizlenir, uzun metin "…" ile kısalır
-- [ ] 3.2 Satır tıklaması = detay, hover/seçili durumu, klavye (ok, Enter); sağda sabit "⋯" menüsü (düzenle, yazdır, iptal et…) tüm satırlarda aynı hizada
-- [ ] 3.3 Yükleniyor / boş / hata durumları, sayfalama ve toplam satırı
+- [x] 3.1 Panel içinde çizgili satır listesi: yatay kaydırma yok, sığmayan sütun birleşir veya gizlenir, uzun metin "…" ile kısalır
+- [x] 3.2 Satır tıklaması = detay, hover/seçili durumu, klavye (ok, Enter); sağda sabit "⋯" menüsü (düzenle, yazdır, iptal et…) tüm satırlarda aynı hizada
+- [x] 3.3 Yükleniyor / boş / hata durumları, sayfalama ve toplam satırı
 
 ### S8-A4 Sayfalar (her biri liste + form + detay penceresi)
-- [ ] 4.1 Cariler ve cari detay
+- [ ] 4.1 Cariler ve cari detay (liste S8-A3'te pilot olarak ortak listeye geçti; form ve detay pencereleri kaldı)
 - [ ] 4.2 Faturalar, fatura formu ve fatura detayı
 - [ ] 4.3 Ürün/stok ve stok hareketleri
 - [ ] 4.4 Kasa/banka ve çek/senet
