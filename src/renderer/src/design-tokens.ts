@@ -7,6 +7,17 @@
 export const BRAND_BLUE = '#1550F0'
 export const BRAND_NAVY = '#111D2E'
 
+/** Durum renkleri (yalnızca durum için): açık zeminde metin olarak okunur (WCAG AA, 4,5:1). */
+/** Başarılı: zemin ve çerçeve canlı yeşil (çamurlaşmasın), yazı ayrı koyu yeşildir. */
+export const STATUS_SUCCESS = '#12b04a'
+export const STATUS_SUCCESS_TEXT = '#0b6b2c'
+export const STATUS_SUCCESS_BG = '#c8f7d8'
+export const STATUS_SUCCESS_BORDER = '#5fdc8a'
+/** Uyarı: ikon, çerçeve ve zemin için canlı turuncu; yazı rengi ayrıdır (kahverengiye kaçmasın). */
+export const STATUS_WARNING = '#e8890c'
+export const STATUS_WARNING_TEXT = '#9c3f00'
+export const STATUS_ERROR = '#c4161c'
+
 /** Açılır menü, pencere ve çekmece yüzeyi: saf beyaz değil, hafif mavimsi "buz" beyaz. */
 export const POPUP_SURFACE = '#f3f6fe'
 

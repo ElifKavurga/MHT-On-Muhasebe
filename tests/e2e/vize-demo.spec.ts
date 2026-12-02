@@ -848,4 +848,43 @@ test('vize demo senaryosu', async () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByText('Sepet boş')).toBeVisible()
   })
+  await test.step('yatay kaydırma yok: tüm sayfalar 1366 ve 1920 px (S8-A5.1)', async () => {
+    const pages = [
+      'Özet',
+      'Cariler',
+      'Faturalar',
+      'Hızlı satış',
+      'Ürün/stok',
+      'Kasa/banka',
+      'Çek/senet',
+      'Raporlar',
+      'Yedekleme',
+      'Denetim kaydı',
+      'Ayarlar'
+    ]
+    const overflow: string[] = []
+    for (const width of [1366, 1920]) {
+      await app.evaluate(({ BrowserWindow }, w) => {
+        BrowserWindow.getAllWindows()[0]?.setSize(w, 800)
+      }, width)
+      await expect
+        .poll(() =>
+          app.evaluate(
+            ({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.getContentSize()[0] ?? 0
+          )
+        )
+        .toBeGreaterThanOrEqual(width - 20)
+      for (const name of pages) {
+        await goTo(name)
+        await page.waitForTimeout(500)
+        const wide = await page
+          .locator('html, .ant-table-content, .ant-table-body, .mht-list, .ant-layout-content')
+          .evaluateAll((els: { scrollWidth: number; clientWidth: number }[]) =>
+            els.some((el) => el.scrollWidth > el.clientWidth + 1)
+          )
+        if (wide) overflow.push(`${String(width)} ${name}`)
+      }
+    }
+    expect(overflow).toEqual([])
+  })
 })

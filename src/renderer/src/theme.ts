@@ -1,5 +1,16 @@
 import { theme, type ThemeConfig } from 'antd'
-import { BRAND_BLUE, BRAND_NAVY, POPUP_SURFACE } from './design-tokens'
+import {
+  BRAND_BLUE,
+  BRAND_NAVY,
+  POPUP_SURFACE,
+  STATUS_ERROR,
+  STATUS_SUCCESS,
+  STATUS_SUCCESS_BG,
+  STATUS_SUCCESS_BORDER,
+  STATUS_SUCCESS_TEXT,
+  STATUS_WARNING,
+  STATUS_WARNING_TEXT
+} from './design-tokens'
 
 export { BRAND_BLUE, BRAND_NAVY }
 
@@ -13,6 +24,17 @@ export const themeConfig: ThemeConfig = {
     colorPrimary: BRAND_BLUE,
     colorInfo: BRAND_BLUE,
     colorLink: BRAND_BLUE,
+    colorSuccess: STATUS_SUCCESS,
+    colorSuccessBg: STATUS_SUCCESS_BG,
+    colorSuccessBorder: STATUS_SUCCESS_BORDER,
+    colorSuccessText: STATUS_SUCCESS_TEXT,
+    colorSuccessTextHover: STATUS_SUCCESS_TEXT,
+    colorSuccessTextActive: STATUS_SUCCESS_TEXT,
+    colorWarning: STATUS_WARNING,
+    colorWarningText: STATUS_WARNING_TEXT,
+    colorWarningTextHover: STATUS_WARNING_TEXT,
+    colorWarningTextActive: STATUS_WARNING_TEXT,
+    colorError: STATUS_ERROR,
     colorTextBase: BRAND_NAVY,
     colorBgElevated: POPUP_SURFACE,
     colorBgContainer: '#fafbff',

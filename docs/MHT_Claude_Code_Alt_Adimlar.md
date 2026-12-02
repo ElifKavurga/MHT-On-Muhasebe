@@ -341,9 +341,9 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 - [x] 4.7 Yedekleme, denetim kaydı, ayarlar, giriş ve kurulum sihirbazı (yedek ve denetim listeleri ortak listeye geçti; ayarlar, giriş ve sihirbaz tema yüzeyiyle taranıp doğrulandı)
 
 ### S8-A5 Doğrulama
-- [ ] 5.1 Her sayfada 1366 ve 1920 px genişlikte yatay kaydırma yok (elle ve E2E)
-- [ ] 5.2 Kontrast (WCAG AA) ve klavye akışı, `lint`/`typecheck`/`test`/`test:e2e` temiz
-- [ ] 5.3 Yazdırma çıktıları (A4 fatura, ekstre, 80 mm fiş) etkilenmedi; kullanıcı onayı
+- [x] 5.1 Her sayfada 1366 ve 1920 px genişlikte yatay kaydırma yok (E2E: vize-demo son adımı, dolu veriyle; elle bakış sende)
+- [x] 5.2 Kontrast (WCAG AA) ve klavye akışı, `lint`/`typecheck`/`test`/`test:e2e` temiz (kontrast: `design-contrast.test.ts`; durum renkleri koyulaştırıldı)
+- [x] 5.3 Yazdırma çıktıları (A4 fatura, ekstre, 80 mm fiş) etkilenmedi (`src/main/print` değişmedi, print testleri geçiyor); kullanıcı onayı verildi (02.12.2026)
 
 ---
 

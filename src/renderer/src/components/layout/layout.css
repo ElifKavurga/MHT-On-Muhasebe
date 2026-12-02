@@ -191,3 +191,8 @@
   min-height: 0;
   overflow: auto;
 }
+
+/* Uyarı durumunda yazı lacivert kalır, yalnızca ikon turuncudur (okunabilirlik + kahverengi görünmesin). */
+.mht-indicator-icon--warning {
+  color: var(--ant-color-warning);
+}

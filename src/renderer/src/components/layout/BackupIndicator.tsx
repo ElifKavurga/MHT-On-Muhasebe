@@ -29,10 +29,10 @@ const ICONS: Record<IndicatorTone, React.JSX.Element> = {
   error: <CloseCircleOutlined />
 }
 
-const TEXT_TYPE: Record<IndicatorTone, 'success' | 'secondary' | 'warning' | 'danger'> = {
+const TEXT_TYPE: Record<IndicatorTone, 'success' | 'secondary' | 'danger' | undefined> = {
   ok: 'secondary',
   muted: 'secondary',
-  warning: 'warning',
+  warning: undefined,
   error: 'danger'
 }
 
@@ -103,7 +103,10 @@ export function BackupIndicator({ onOpen }: BackupIndicatorProps): React.JSX.Ele
         onClick={onOpen}
       >
         <Typography.Text type={TEXT_TYPE[view.tone]} strong={alerting}>
-          {ICONS[view.tone]} <span className="mht-backup-indicator-text">{text}</span>
+          <span className={view.tone === 'warning' ? 'mht-indicator-icon--warning' : undefined}>
+            {ICONS[view.tone]}
+          </span>{' '}
+          <span className="mht-backup-indicator-text">{text}</span>
         </Typography.Text>
       </Button>
     </Tooltip>
