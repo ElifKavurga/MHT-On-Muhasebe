@@ -52,6 +52,10 @@ import {
 } from '../schemas/backup'
 import { exportListRequestSchema, exportListResponseSchema } from '../schemas/export'
 import {
+  importTemplateSaveRequestSchema,
+  importTemplateSaveResponseSchema
+} from '../schemas/import-template'
+import {
   printDocumentRequestSchema,
   printPreviewResponseSchema,
   printSavePdfResponseSchema
@@ -244,6 +248,10 @@ export const ipcContract = {
   'product:list': { request: productListRequestSchema, response: productListResponseSchema },
   /** Listeyi (ekrandaki süzgeçle tüm sayfalar) .xlsx/.csv olarak kaydeder; yer main'de seçilir. */
   'export:list': { request: exportListRequestSchema, response: exportListResponseSchema },
+  'import-template:save': {
+    request: importTemplateSaveRequestSchema,
+    response: importTemplateSaveResponseSchema
+  },
   /** Belgeyi (HTML main'de üretilir) yazdır önizleme penceresinde açar. */
   'print:preview': { request: printDocumentRequestSchema, response: printPreviewResponseSchema },
   /** Belgeyi A4 PDF olarak üretir; yer main'deki kayıt penceresinde seçilir. */

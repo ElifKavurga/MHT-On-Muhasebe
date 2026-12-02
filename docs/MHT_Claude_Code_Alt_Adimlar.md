@@ -288,7 +288,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 *S7-A1 doğrulaması (02.12.2026):* FR-53 (fatura ve cari ekstre A4) ve Ctrl+P (SRS kısayol tablosu) karşılandı: E2E'de gerçek fatura (3.900,00 ₺, KDV dökümü) ve ekstre (2 hareket, net 2.900,00 ₺ borç) önizlemesi okunaklı, tutarlar ekranla aynı; PDF'ler `%PDF-` ve A4 (595x842) denetimli. Eksik düzeltme gerekmedi. **Test edilmedi:** gerçek yazıcı çıktısı, PDF'in görsel olarak ayrı bir okuyucuda açılması (önizleme HTML'i aynı kaynaktan). FR-54 (fiş ve ürün etiketi) A1 dışı, yapılmadı.
 
 ### S7-A2 Excel içe aktarma
-- [ ] 2.1 Ürün ve cari şablon dosyaları
+- [x] 2.1 Ürün ve cari şablon dosyaları — sütun kuralları tek yerde (`shared/constants/import-templates.ts`; A2.2 eşleştirmesi de buradan okuyacak), `main/import/` (`template-workbook.ts`, `ImportTemplateService`), kanal `import-template:save` (Zod, oturum, kayıt penceresi; denetim kaydı yok, veri içermez). .xlsx: "Şablon" (yalnızca başlıklar, zorunlular mavi), "Örnek" (2 satır, içe aktarılmaz), "Açıklama" (kurallar). Cariler ve Ürün/stok sayfalarında "Şablon indir". Testler: sayfa/başlık içeriği, örnekler gerçek ürün/cari şemalarından geçer, vazgeç/uzantı/oturum/yazma hatası; E2E iki şablon indirme. **Açık:** açılış stoğu ve bakiyesi şablonda yok (hareketlerden oluşur); gerçek Excel'de açılmadı
 - [x] 2.2 Dosya okuma, sütun eşleştirme, önizleme
 - [x] 2.3 Doğrulama ve hatalı satır raporu
 - [x] 2.4 Tek transaction'da kaydetme; testler

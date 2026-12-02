@@ -19,6 +19,7 @@ import { ProductFormModal } from '@renderer/components/products/ProductFormModal
 import type { ProductFormMode } from '@renderer/components/products/product-form-model'
 import { StockMovementsModal } from '@renderer/components/products/StockMovementsModal'
 import { TableSurface } from '@renderer/components/TableSurface'
+import { ImportTemplateButton } from '@renderer/components/import/ImportTemplateButton'
 import { ExportButton } from '@renderer/components/export/ExportButton'
 import { withoutPaging } from '@renderer/components/export/export-model'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -225,6 +226,7 @@ export function ProductsPage(): React.JSX.Element {
         style={{ width: 120 }}
       />
       <div style={{ flex: 1 }} />
+      <ImportTemplateButton kind="product" />
       <ExportButton target={{ list: 'product', filters: withoutPaging(toListRequest(filters)) }} />
       <Button
         onClick={() => {

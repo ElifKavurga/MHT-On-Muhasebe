@@ -6,6 +6,7 @@ import {
   type Locator,
   type Page
 } from '@playwright/test'
+import ExcelJS from 'exceljs'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -263,6 +264,26 @@ test('vize demo senaryosu', async () => {
     await closePrintPreview(keyPreview)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toBeHidden()
+  })
+
+  await test.step('içe aktarma şablonları: cari ve ürün (S7-A2.1)', async () => {
+    for (const [menu, file, firstHeader] of [
+      ['Ürün/stok', 'urun-sablonu.xlsx', 'Stok kodu'],
+      ['Cariler', 'cari-sablonu.xlsx', 'Cari kodu']
+    ] as const) {
+      await goTo(menu)
+      const target = join(userDataDir, file)
+      await app.evaluate(({ dialog }, p) => {
+        dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath: p })
+      }, target)
+      await page.getByRole('button', { name: 'Şablon indir' }).click()
+      await expect(page.getByText(`Şablon kaydedildi: ${file}`)).toBeVisible()
+      const wb = new ExcelJS.Workbook()
+      await wb.xlsx.readFile(target)
+      expect(wb.worksheets.map((w) => w.name)).toEqual(['Şablon', 'Örnek', 'Açıklama'])
+      expect(wb.getWorksheet('Şablon')?.getRow(1).getCell(1).value).toBe(firstHeader)
+    }
+    await page.screenshot({ path: join('test-results', 'import-template-button.png') })
   })
 
   await test.step('stok kontrolü: 20 giriş - 5 çıkış = 15', async () => {

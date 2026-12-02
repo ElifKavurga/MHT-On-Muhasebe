@@ -119,6 +119,9 @@ export interface Api {
   readonly export: {
     readonly list: Call<'export:list'>
   }
+  readonly importTemplate: {
+    readonly save: Call<'import-template:save'>
+  }
   readonly print: {
     readonly preview: Call<'print:preview'>
     readonly savePdf: Call<'print:save-pdf'>

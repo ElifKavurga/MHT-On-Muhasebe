@@ -39,6 +39,7 @@ import { DriveRetentionService } from '../services/drive-retention-service'
 import { SetupRestoreService } from '../services/setup-restore-service'
 import { type ChooseSavePath, ExportService } from '../export/export-service'
 import { createListExporters } from '../export/list-exporters'
+import { ImportTemplateService } from '../import/import-template-service'
 import { type ChoosePdfPath, type PrintRenderer, PrintService } from '../print/print-service'
 import type { GoogleConfig } from '../google/google-config'
 import type { GoogleTokenStore } from '../google/token-store'
@@ -193,6 +194,10 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     chooseSavePath: deps.chooseExportPath,
     log: getLogger('export')
   })
+  const importTemplates = new ImportTemplateService(session, {
+    chooseSavePath: deps.chooseExportPath,
+    log: getLogger('import-template')
+  })
   const printing = new PrintService(db, session, {
     renderer: deps.printRenderer,
     company: { get: () => company.get() },
@@ -329,6 +334,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('backup:get-status', () => backupQueries.getStatus())
   handleIpc('backup:get-indicator', () => backupQueries.getIndicator())
   handleIpc('export:list', (request) => exports.exportList(request))
+  handleIpc('import-template:save', (request) => importTemplates.save(request))
   handleIpc('print:preview', (request) => printing.preview(request))
   handleIpc('print:save-pdf', (request) => printing.savePdf(request))
   handleIpc('backup:create-now', () => manualBackup.createNow())
