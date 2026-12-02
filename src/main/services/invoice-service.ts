@@ -10,6 +10,7 @@ import {
   type InvoiceInput,
   type InvoiceReturnInput
 } from '@shared/schemas/invoice'
+import { lineUnitCost } from '../domain/average-cost'
 import { toDateOnly } from '@shared/utils/date'
 import { computeInvoice, vatOf } from '@shared/utils/invoice-calc'
 import { INVOICE_TYPE_LABELS, type InvoiceType } from '@shared/types/invoice'
@@ -133,6 +134,10 @@ export class InvoiceService {
         type: isSales ? 'OUT' : 'IN',
         quantity: item.quantity,
         unitPrice: item.unitPrice,
+        // Satışta o anki ortalama maliyet, alışta kalemin KDV hariç (indirimli) birim maliyeti.
+        unitCost: isSales
+          ? this.repo.averageCost(item.productId)
+          : lineUnitCost(item.lineTotal, item.vatAmount, item.quantity),
         date: input.issueDate,
         description: `Fatura ${number}`
       }))
@@ -153,8 +158,15 @@ export class InvoiceService {
         },
         movements
       )
-      const sign = isSales ? -1 : 1
-      for (const item of totals.items) this.repo.adjustStock(item.productId, sign * item.quantity)
+      for (const item of totals.items) {
+        if (isSales) this.repo.adjustStock(item.productId, -item.quantity)
+        else
+          this.repo.stockIn(
+            item.productId,
+            item.quantity,
+            lineUnitCost(item.lineTotal, item.vatAmount, item.quantity)
+          )
+      }
       this.repo.adjustPartyBalance(
         input.accountPartyId,
         balanceColumn(input.type),
@@ -231,13 +243,19 @@ export class InvoiceService {
         // İptal günü Türkiye saatine göre (UTC değil): gece 00:00–03:00 iptali önceki güne düşmesin.
         const today = toDateOnly(new Date().toISOString())
         for (const item of invoice.items) {
-          this.repo.adjustStock(item.productId, isSales ? item.quantity : -item.quantity)
+          // Satış iptali stoğu satışın çıktığı maliyetle geri alır; alış iptali ortalamayı değiştirmez.
+          const cost = isSales
+            ? (this.repo.movementCost(id, item.productId, 'OUT') ??
+              this.repo.averageCost(item.productId))
+            : this.repo.averageCost(item.productId)
+          this.stockMove(item.productId, isSales ? 'IN' : 'OUT', item.quantity, cost)
           this.repo.addStockMovement({
             productId: item.productId,
             invoiceId: id,
             type: isSales ? 'IN' : 'OUT',
             quantity: item.quantity,
             unitPrice: item.unitPrice,
+            unitCost: cost,
             date: today,
             description: `Fatura iptali ${invoice.invoiceNumber ?? ''}`.trim()
           })
@@ -392,6 +410,15 @@ export class InvoiceService {
       this.checkStock(items, products)
     }
 
+    // Satış iadesi stoğa satışın çıktığı maliyetle girer; alış iadesi ortalamayı değiştirmeden çıkar.
+    const costed = items.map((item) => ({
+      item,
+      cost: isSales
+        ? (this.repo.movementCost(source.id, item.productId, 'OUT') ??
+          this.repo.averageCost(item.productId))
+        : this.repo.averageCost(item.productId)
+    }))
+
     const prefix = `${RETURN_NUMBER_PREFIX[source.type]}-${input.issueDate.slice(0, 4)}-`
     const number = `${prefix}${String(this.repo.maxSequence(prefix) + 1).padStart(NUMBER_DIGITS, '0')}`
     const id = this.repo.createWithDetails(
@@ -411,17 +438,18 @@ export class InvoiceService {
         isReturn: true,
         sourceInvoiceId: source.id
       },
-      items.map((item) => ({
+      costed.map(({ item, cost }) => ({
         productId: item.productId,
         type: isSales ? 'IN' : 'OUT',
         quantity: item.quantity,
         unitPrice: item.unitPrice,
+        unitCost: cost,
         date: input.issueDate,
         description: `İade ${number}`
       }))
     )
-    for (const item of items) {
-      this.repo.adjustStock(item.productId, isSales ? item.quantity : -item.quantity)
+    for (const { item, cost } of costed) {
+      this.stockMove(item.productId, isSales ? 'IN' : 'OUT', item.quantity, cost)
     }
     this.repo.adjustPartyBalance(source.accountPartyId, balanceColumn(source.type), -grandTotal)
     // Satış iadesi cariyi alacaklandırır (borç düşer); alış iadesi borçlandırır.
@@ -444,6 +472,12 @@ export class InvoiceService {
     return this.mustFind(id)
   }
 
+  /** Stok hareketi: giriş ortalama maliyeti günceller, çıkış yalnızca miktarı düşürür. */
+  private stockMove(productId: number, type: 'IN' | 'OUT', quantity: number, cost: number): void {
+    if (type === 'IN') this.repo.stockIn(productId, quantity, cost)
+    else this.repo.adjustStock(productId, -quantity)
+  }
+
   /** Onaylı iade faturasının iptali: stok ve cari etkisi ters kayıtla geri alınır. */
   private reverseReturn(invoice: IpcResponse<'invoice:get-by-id'>): void {
     const isSales = invoice.type === 'SALES'
@@ -454,13 +488,19 @@ export class InvoiceService {
       this.checkStock(invoice.items, products)
     }
     for (const item of invoice.items) {
-      this.repo.adjustStock(item.productId, isSales ? -item.quantity : item.quantity)
+      // Alış iadesinin iptali stoğu iadenin çıktığı maliyetle geri alır; satış iadesinin iptali ortalamayı değiştirmez.
+      const cost = isSales
+        ? this.repo.averageCost(item.productId)
+        : (this.repo.movementCost(invoice.id, item.productId, 'OUT') ??
+          this.repo.averageCost(item.productId))
+      this.stockMove(item.productId, isSales ? 'OUT' : 'IN', item.quantity, cost)
       this.repo.addStockMovement({
         productId: item.productId,
         invoiceId: invoice.id,
         type: isSales ? 'OUT' : 'IN',
         quantity: item.quantity,
         unitPrice: item.unitPrice,
+        unitCost: cost,
         date: today,
         description: `İade iptali ${invoice.invoiceNumber ?? ''}`.trim()
       })

@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { nextAverageCost } from '../domain/average-cost'
 import { allocateFifo, applyReturnCredits } from '@shared/utils/invoice-remaining'
 import type { InvoiceDetail, InvoiceListItem } from '@shared/schemas/invoice'
 import type { InvoiceStatus, InvoiceType, StockMovementType } from '@shared/types/invoice'
@@ -41,6 +42,8 @@ export interface StockMovementWrite {
   type: StockMovementType
   quantity: number
   unitPrice: number
+  /** Hareketin maliyet anlık değeri (KDV hariç kuruş); bilinmiyorsa null. */
+  unitCost?: number | null
   date: string
   description: string | null
 }
@@ -246,10 +249,49 @@ export class InvoiceRepository {
     this.db
       .prepare(
         `INSERT INTO StockMovement
-          (product_id, invoice_id, type, quantity, unit_price, date, description, created_at)
-         VALUES (@productId, @invoiceId, @type, @quantity, @unitPrice, @date, @description, @now)`
+          (product_id, invoice_id, type, quantity, unit_price, unit_cost, date, description, created_at)
+         VALUES (@productId, @invoiceId, @type, @quantity, @unitPrice, @unitCost, @date, @description, @now)`
       )
-      .run({ ...m, now: new Date().toISOString() })
+      .run({ ...m, unitCost: m.unitCost ?? null, now: new Date().toISOString() })
+  }
+
+  /** Ürünün güncel ağırlıklı ortalama maliyeti (KDV hariç kuruş). */
+  averageCost(productId: number): number {
+    const row = this.db.prepare('SELECT average_cost FROM Product WHERE id = ?').get(productId) as
+      { average_cost: number } | undefined
+    return row?.average_cost ?? 0
+  }
+
+  /**
+   * Faturanın bir ürün için yazdığı hareketin kayıtlı maliyeti (iade ve iptalde stok, çıktığı maliyetle
+   * geri girsin diye). Kayıt yoksa null.
+   */
+  movementCost(invoiceId: number, productId: number, type: 'IN' | 'OUT'): number | null {
+    const row = this.db
+      .prepare(
+        `SELECT unit_cost FROM StockMovement
+          WHERE invoice_id = ? AND product_id = ? AND type = ? AND unit_cost IS NOT NULL
+          ORDER BY id LIMIT 1`
+      )
+      .get(invoiceId, productId, type) as { unit_cost: number } | undefined
+    return row?.unit_cost ?? null
+  }
+
+  /**
+   * Stok girişi: miktarı artırır ve ortalama maliyeti günceller (eski stok sıfır/eksiyse giriş maliyeti
+   * ortalama olur). Transaction içinde çağrılmalıdır.
+   */
+  stockIn(productId: number, quantity: number, unitCost: number): void {
+    const row = this.db
+      .prepare('SELECT stock_quantity, average_cost FROM Product WHERE id = ?')
+      .get(productId) as { stock_quantity: number; average_cost: number } | undefined
+    if (!row) return
+    const cost = nextAverageCost(row.stock_quantity, row.average_cost, quantity, unitCost)
+    this.db
+      .prepare(
+        'UPDATE Product SET stock_quantity = stock_quantity + ?, average_cost = ?, updated_at = ? WHERE id = ?'
+      )
+      .run(quantity, cost, new Date().toISOString(), productId)
   }
 
   /** Ürün stok miktarını `delta` kadar değiştirir (negatif düşürür). */
