@@ -7,6 +7,7 @@ import { ChequesPage } from './ChequesPage'
 import { CustomersPage } from './CustomersPage'
 import { DashboardPage } from './DashboardPage'
 import { InvoicesPage } from './InvoicesPage'
+import { QuickSalePage } from './QuickSalePage'
 import { ProductsPage } from './ProductsPage'
 import { ReportsPage } from './ReportsPage'
 import { SettingsPage } from './SettingsPage'
@@ -21,6 +22,7 @@ export const PAGES: Record<NavKey, ComponentType<PageProps>> = {
   ozet: DashboardPage,
   cariler: CustomersPage,
   faturalar: InvoicesPage,
+  'hizli-satis': QuickSalePage,
   'urun-stok': ProductsPage,
   'kasa-banka': CashAccountsPage,
   'cek-senet': ChequesPage,

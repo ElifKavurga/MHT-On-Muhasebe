@@ -66,6 +66,8 @@ export const api: Api = Object.freeze({
   product: Object.freeze({
     list: (request: IpcRequest<'product:list'>) => invoke('product:list', request),
     getById: (request: IpcRequest<'product:get-by-id'>) => invoke('product:get-by-id', request),
+    findForSale: (request: IpcRequest<'product:find-for-sale'>) =>
+      invoke('product:find-for-sale', request),
     create: (request: IpcRequest<'product:create'>) => invoke('product:create', request),
     update: (request: IpcRequest<'product:update'>) => invoke('product:update', request),
     archive: (request: IpcRequest<'product:archive'>) => invoke('product:archive', request)

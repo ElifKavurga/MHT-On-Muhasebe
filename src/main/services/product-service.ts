@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
-import type { ProductInput } from '@shared/schemas/product'
+import { productLookupRequestSchema, type ProductInput } from '@shared/schemas/product'
 import type { SessionStore } from '../auth/session-store'
 import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
 import { AppError } from '../errors/app-error'
@@ -87,6 +87,21 @@ export class ProductService {
     this.session.require()
     const { id, ...input } = request
     return this.updateTx(id, input as ProductInput)
+  }
+
+  /**
+   * Hızlı satış araması: önce barkod, sonra stok kodu (büyük/küçük harf fark etmez) tam eşleşmesi.
+   * Bulunamazsa `null`; pasif ürün satılamaz (kart pasife alınmıştır).
+   */
+  findForSale(request: IpcRequest<'product:find-for-sale'>): IpcResponse<'product:find-for-sale'> {
+    this.session.require()
+    const { code } = productLookupRequestSchema.parse(request)
+    const found = this.repo.findByBarcode(code) ?? this.repo.findByCode(code.toUpperCase())
+    if (!found) return null
+    if (!found.isActive) {
+      throw AppError.businessRule('Bu ürün pasif. Ürünü aktif yapın veya başka ürün seçin.')
+    }
+    return found
   }
 
   /** Silme yerine pasife alır; tekrar çağrılırsa aynı sonucu verir. */

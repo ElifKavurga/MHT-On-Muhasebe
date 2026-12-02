@@ -79,6 +79,7 @@ import {
 } from '../schemas/account-party'
 import {
   productIdRequestSchema,
+  productLookupRequestSchema,
   productInputSchema,
   productListRequestSchema,
   productListResponseSchema,
@@ -302,6 +303,10 @@ export const ipcContract = {
   /** Belgeyi A4 PDF olarak üretir; yer main'deki kayıt penceresinde seçilir. */
   'print:save-pdf': { request: printDocumentRequestSchema, response: printSavePdfResponseSchema },
   'product:get-by-id': { request: productIdRequestSchema, response: productRecordSchema },
+  'product:find-for-sale': {
+    request: productLookupRequestSchema,
+    response: productRecordSchema.nullable()
+  },
   'product:create': { request: productInputSchema, response: productRecordSchema },
   'product:update': { request: productUpdateRequestSchema, response: productRecordSchema },
   'product:archive': { request: productIdRequestSchema, response: productRecordSchema },

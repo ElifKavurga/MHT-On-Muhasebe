@@ -802,4 +802,34 @@ test('vize demo senaryosu', async () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('row', { name: /Kablosuz Fare/ })).toContainText('715,00')
   })
+  await test.step('hızlı satış: barkod/stok kodu okutma ve sepet (S7-A6.1)', async () => {
+    await goTo('Hızlı satış')
+    await expect(page.getByText('Sepet boş')).toBeVisible()
+    const barcode = page.getByLabel('Barkod', { exact: true })
+    await expect(barcode).toBeFocused()
+    // USB okuyucu gibi: yaz, Enter.
+    await barcode.fill('STK-0001')
+    await barcode.press('Enter')
+    const row = page.getByRole('row', { name: /Kablosuz Fare/ })
+    await expect(row).toContainText('715,00 ₺') // önceki adımda %10 artan kart fiyatı
+    await expect(barcode).toBeFocused()
+    await expect(barcode).toHaveValue('')
+    // Aynı ürün tekrar okutulunca adet artar.
+    await barcode.fill('stk-0001')
+    await barcode.press('Enter')
+    await expect(page.getByLabel('Kablosuz Fare adedi')).toHaveValue('2')
+    await expect(page.getByLabel('Genel toplam tutarı')).toHaveText('1.716,00 ₺') // 2 × 715 + %20 KDV
+    // Bilinmeyen barkod alan altında hata verir, sepet değişmez.
+    await barcode.fill('0000000000000')
+    await barcode.press('Enter')
+    await expect(page.getByText(/barkodlu veya stok kodlu ürün bulunamadı/)).toBeVisible()
+    await expect(page.getByLabel('Kablosuz Fare adedi')).toHaveValue('2')
+    // Adet elle değişir; stoktan (17) fazlası uyarı verir.
+    await page.getByLabel('Kablosuz Fare adedi').fill('30')
+    await expect(page.getByText('Stokta 17 var')).toBeVisible()
+    await page.screenshot({ path: join('test-results', 'quick-sale.png') })
+    await page.getByRole('button', { name: 'Sepeti temizle' }).click()
+    await page.getByRole('button', { name: 'Temizle', exact: true }).click()
+    await expect(page.getByText('Sepet boş')).toBeVisible()
+  })
 })

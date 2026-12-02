@@ -56,6 +56,7 @@ export interface Api {
   readonly product: {
     readonly list: Call<'product:list'>
     readonly getById: Call<'product:get-by-id'>
+    readonly findForSale: Call<'product:find-for-sale'>
     readonly create: Call<'product:create'>
     readonly update: Call<'product:update'>
     readonly archive: Call<'product:archive'>

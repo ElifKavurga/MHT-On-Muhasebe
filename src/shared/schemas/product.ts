@@ -89,6 +89,15 @@ export const productListResponseSchema = z.object({
   pageSize: z.number().int()
 })
 
+/** Hızlı satışta okutulan barkod veya yazılan stok kodu (tam eşleşme). */
+export const productLookupRequestSchema = z.strictObject({
+  code: z
+    .string({ error: 'Barkod veya stok kodunu girin' })
+    .trim()
+    .min(1, 'Barkod veya stok kodunu girin')
+    .max(60, 'Barkod veya stok kodu en fazla 60 karakter olmalı')
+})
+
 export const productIdRequestSchema = z.strictObject({ id: z.number().int().positive() })
 
 /** Güncelleme: kimlik ve ürün alanları; stok miktarı kabul edilmez. */
