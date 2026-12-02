@@ -92,6 +92,16 @@ test('ortak liste: satır tıklaması, ⋯ menüsü, kaydırma yok', async () =>
     await expect(page.getByRole('row', { name: new RegExp(NAME) })).toBeVisible()
   })
 
+  const closeAllDialogs = async (): Promise<void> => {
+    for (let i = 0; i < 6; i++) {
+      if ((await page.getByRole('dialog').count()) === 0) return
+      // Odak pencere dışındaysa Esc ulaşmaz; kapatma düğmesi her durumda çalışır.
+      await page.locator('.ant-modal-close').last().click()
+      await page.waitForTimeout(300)
+    }
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+
   const row = (): Locator => page.getByRole('row', { name: new RegExp(NAME) })
 
   await test.step('listede "Detay" düğmesi yok, yatay kaydırma yok', async () => {
@@ -111,28 +121,45 @@ test('ortak liste: satır tıklaması, ⋯ menüsü, kaydırma yok', async () =>
     await row().focus()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('dialog')).toContainText('Net bakiye')
-    await page.keyboard.press('Escape')
+    await closeAllDialogs()
   })
 
-  await test.step('⋯ menüsü satırı açmaz; menüden işlem seçilir', async () => {
-    await row()
-      .getByRole('button', { name: /için işlemler$/ })
-      .click()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    await page.getByRole('menuitem', { name: 'Düzenle' }).click()
-    await expect(page.getByRole('dialog')).toContainText('Cari düzenle')
+  await test.step('listede "⋯" menüsü yok; işlemler detaydaki düğmelerdedir', async () => {
+    await expect(row().getByRole('button', { name: /için işlemler$/ })).toHaveCount(0)
+    await row().getByText(NAME, { exact: true }).click()
+    const detail = page.getByRole('dialog')
+    for (const name of ['Tahsilat al', 'Ödeme yap', 'Tüm hareketler', 'Düzenle', 'Pasife al']) {
+      await expect(detail.getByRole('button', { name })).toBeVisible()
+    }
+    await expect(detail.getByRole('tab', { name: /Açık faturalar/ })).toHaveCount(0)
+    await expect(detail.getByText('Son hareketler')).toBeVisible()
+    // Müşteri carisinde satış ve iade faturası vardır; alış faturası tedarikçiye aittir.
+    await expect(detail.getByRole('button', { name: 'Satış faturası' })).toBeVisible()
+    await expect(detail.getByRole('button', { name: 'İade faturası' })).toBeVisible()
+    await expect(detail.getByRole('button', { name: 'Alış faturası' })).toHaveCount(0)
+    await detail.getByRole('button', { name: 'İade faturası' }).click()
+    await expect(page.getByRole('dialog').last()).toContainText('İade edilebilecek fatura yok')
+    await page.locator('.ant-modal-close').last().click()
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await detail.getByRole('button', { name: 'Satış faturası' }).click()
+    const invoiceForm = page.getByRole('dialog').last()
+    await expect(invoiceForm).toContainText('Yeni fatura')
+    await expect(invoiceForm).toContainText(NAME)
+    await page.locator('.ant-modal-close').last().click()
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await detail.getByRole('button', { name: 'Düzenle' }).click()
+    await expect(page.getByRole('dialog').last()).toContainText('Cari düzenle')
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await expect(page.getByRole('dialog')).toContainText('Net bakiye')
   })
 
   await test.step('pasife alma onay ister; vazgeçince kayıt aktif kalır', async () => {
-    await row()
-      .getByRole('button', { name: /için işlemler$/ })
-      .click()
-    await page.getByRole('menuitem', { name: 'Pasife al' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Pasife al' }).click()
     const confirm = page.getByRole('dialog').filter({ hasText: 'Cari pasife alınsın mı?' })
     await expect(confirm).toBeVisible()
     await confirm.getByRole('button', { name: 'Vazgeç' }).click()
+    await closeAllDialogs()
     await expect(row()).toBeVisible()
   })
 

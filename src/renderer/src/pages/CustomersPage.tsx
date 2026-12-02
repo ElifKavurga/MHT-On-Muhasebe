@@ -10,6 +10,12 @@ import {
   type CollectionPaymentTarget
 } from '@renderer/components/customers/CollectionPaymentModal'
 import { CustomerDetailModal } from '@renderer/components/customers/CustomerDetailModal'
+import { PartyReturnPicker } from '@renderer/components/customers/PartyReturnPicker'
+import { InvoiceFormModal } from '@renderer/components/invoices/InvoiceFormModal'
+import type { InvoiceFormTarget } from '@renderer/components/invoices/invoice-form-model'
+import { InvoiceReturnModal } from '@renderer/components/invoices/InvoiceReturnModal'
+import { loadInvoiceDetail } from '@renderer/components/invoices/invoice-detail-model'
+import type { InvoiceDetail } from '@shared/schemas/invoice'
 import { CustomerStatementModal } from '@renderer/components/customers/CustomerStatementModal'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { ImportButton } from '@renderer/components/import/ImportButton'
@@ -20,7 +26,6 @@ import { AppChip } from '@renderer/components/common/AppChip'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { InitialsBadge } from '@renderer/components/common/InitialsBadge'
 import { AppList } from '@renderer/components/list/AppList'
-import type { RowAction } from '@renderer/components/list/list-model'
 import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
 import { ACCOUNT_PARTY_TYPE_LABELS, type AccountPartyRecord } from '@shared/types/account-party'
 import { formatTL } from '@shared/utils/currency'
@@ -50,6 +55,10 @@ export function CustomersPage(): React.JSX.Element {
   const [detailOf, setDetailOf] = useState<AccountPartyRecord | null>(null)
   const [statementOf, setStatementOf] = useState<AccountPartyRecord | null>(null)
   const [cashTarget, setCashTarget] = useState<CollectionPaymentTarget | null>(null)
+  const [detailRefresh, setDetailRefresh] = useState(0)
+  const [invoiceTarget, setInvoiceTarget] = useState<InvoiceFormTarget | null>(null)
+  const [returnPickerOf, setReturnPickerOf] = useState<AccountPartyRecord | null>(null)
+  const [returnSource, setReturnSource] = useState<InvoiceDetail | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
 
   // Arama kutusu yazıldıkça her tuşta değil, kısa bir beklemeden sonra süzgece işlenir.
@@ -157,57 +166,6 @@ export function CustomersPage(): React.JSX.Element {
     }
   ]
 
-  // Satıra tıklayınca detay açılır; diğer işlemler sağdaki "⋯" menüsündedir.
-  const rowActions = (record: AccountPartyRecord): RowAction<AccountPartyRecord>[] => {
-    const items: RowAction<AccountPartyRecord>[] = [
-      {
-        key: 'edit',
-        label: 'Düzenle',
-        onSelect: (row) => {
-          setFormTarget({ mode: 'edit', record: row })
-        }
-      },
-      {
-        key: 'statement',
-        label: 'Cari hareketleri',
-        onSelect: (row) => {
-          setStatementOf(row)
-        }
-      }
-    ]
-    if (record.isActive) {
-      items.push(
-        {
-          key: 'collection',
-          label: 'Tahsilat al',
-          onSelect: (row) => {
-            setCashTarget({ kind: 'COLLECTION', party: row })
-          }
-        },
-        {
-          key: 'payment',
-          label: 'Ödeme yap',
-          onSelect: (row) => {
-            setCashTarget({ kind: 'PAYMENT', party: row })
-          }
-        },
-        {
-          key: 'archive',
-          label: 'Pasife al',
-          confirm: {
-            title: 'Cari pasife alınsın mı?',
-            description: 'Kayıt silinmez; listede pasif olarak görünür.',
-            okText: 'Pasife al'
-          },
-          onSelect: (row) => {
-            void archive(row)
-          }
-        }
-      )
-    }
-    return items
-  }
-
   const toolbar = (
     <div className="mht-list-toolbar">
       <Input
@@ -263,7 +221,6 @@ export function CustomersPage(): React.JSX.Element {
       columns={columns}
       rowKey="id"
       onOpen={setDetailOf}
-      actions={rowActions}
       rowLabel={(record) => record.name}
       selectedKey={detailOf?.id ?? null}
       pagination={{
@@ -296,8 +253,74 @@ export function CustomersPage(): React.JSX.Element {
       {messageHolder}
       <CustomerDetailModal
         party={detailOf}
+        refreshKey={detailRefresh}
         onClose={() => {
           setDetailOf(null)
+        }}
+        onEdit={(party) => {
+          setFormTarget({ mode: 'edit', record: party })
+        }}
+        onCollect={(party) => {
+          setCashTarget({ kind: 'COLLECTION', party })
+        }}
+        onPay={(party) => {
+          setCashTarget({ kind: 'PAYMENT', party })
+        }}
+        onStatement={setStatementOf}
+        onSalesInvoice={(party) => {
+          setInvoiceTarget({ mode: 'create', type: 'SALES', accountPartyId: party.id })
+        }}
+        onPurchaseInvoice={(party) => {
+          setInvoiceTarget({ mode: 'create', type: 'PURCHASE', accountPartyId: party.id })
+        }}
+        onReturnInvoice={setReturnPickerOf}
+        onArchive={(party) => {
+          setDetailOf(null)
+          void archive(party)
+        }}
+      />
+      <InvoiceFormModal
+        target={invoiceTarget}
+        onClose={() => {
+          setInvoiceTarget(null)
+        }}
+        onSaved={(_invoice, notice) => {
+          setInvoiceTarget(null)
+          void messageApi.success(notice)
+          setDetailRefresh((n) => n + 1)
+          reload()
+        }}
+      />
+      <PartyReturnPicker
+        party={returnPickerOf}
+        onClose={() => {
+          setReturnPickerOf(null)
+        }}
+        onPick={(invoiceId) => {
+          void loadInvoiceDetail(window.api.invoice, invoiceId).then((outcome) => {
+            if (outcome.ok) {
+              setReturnPickerOf(null)
+              setReturnSource(outcome.invoice)
+            } else {
+              void messageApi.error(outcome.message)
+            }
+          })
+        }}
+      />
+      <InvoiceReturnModal
+        source={returnSource}
+        onClose={() => {
+          setReturnSource(null)
+        }}
+        onCreated={(created) => {
+          setReturnSource(null)
+          void messageApi.success(
+            created.invoiceNumber
+              ? `${created.invoiceNumber} numaralı iade faturası kesildi`
+              : 'İade faturası kesildi'
+          )
+          setDetailRefresh((n) => n + 1)
+          reload()
         }}
       />
       <CustomerStatementModal
@@ -314,6 +337,7 @@ export function CustomersPage(): React.JSX.Element {
         onSaved={(notice) => {
           setCashTarget(null)
           void messageApi.success(notice)
+          setDetailRefresh((n) => n + 1)
           reload()
         }}
       />
@@ -322,9 +346,11 @@ export function CustomersPage(): React.JSX.Element {
         onClose={() => {
           setFormTarget(null)
         }}
-        onSaved={(_record, notice) => {
+        onSaved={(record, notice) => {
           setFormTarget(null)
           void messageApi.success(notice)
+          setDetailOf((current) => (current ? record : current))
+          setDetailRefresh((n) => n + 1)
           reload()
         }}
       />

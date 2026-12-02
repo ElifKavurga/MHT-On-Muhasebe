@@ -63,7 +63,10 @@ export const SAVE_FAILED_MESSAGE = 'Fatura kaydedilemedi. Tekrar deneyin.'
 export const LOOKUP_FAILED_MESSAGE = 'Cari ve ürün listeleri yüklenemedi. Tekrar deneyin.'
 
 /** Pencerenin açılış hedefi: yeni fatura veya mevcut bir taslağı düzenleme. */
-export type InvoiceFormTarget = { mode: 'create' } | { mode: 'edit'; invoice: InvoiceDetail }
+/** Yeni fatura; cariden açılınca tür ve cari önceden seçili gelebilir. */
+export type InvoiceFormTarget =
+  | { mode: 'create'; type?: InvoiceType; accountPartyId?: number }
+  | { mode: 'edit'; invoice: InvoiceDetail }
 
 export function formTitle(target: InvoiceFormTarget = { mode: 'create' }): string {
   return target.mode === 'edit' ? 'Taslak faturayı düzenle' : 'Yeni fatura'
@@ -97,7 +100,13 @@ export function toFormValues(invoice: InvoiceDetail): InvoiceFormValues {
 
 /** Hedefe göre formun başlangıç değerleri. */
 export function valuesFor(target: InvoiceFormTarget): InvoiceFormValues {
-  return target.mode === 'edit' ? toFormValues(target.invoice) : initialValues()
+  if (target.mode === 'edit') return toFormValues(target.invoice)
+  const values = initialValues()
+  return {
+    ...values,
+    type: target.type ?? values.type,
+    accountPartyId: target.accountPartyId ?? values.accountPartyId
+  }
 }
 
 export function successMessage(invoiceNumber: string | null): string {

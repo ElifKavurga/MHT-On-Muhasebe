@@ -347,20 +347,26 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 
 ---
 
-## Sprint 9 — Pilot, hata bildirme ve teslim kalitesi
+## Sprint 9 — Güvenlik, hata bildirme, dağıtım koruması, belgeler ve pilot
 
 *Not (02.12.2026):* Bu sprint eskiden Sprint 8'di; tasarım güncellemesi araya girdiği için S9 oldu. Daha önce işaretli görünen maddeler (2.2–2.4, 3.1, 3.3, 3.4, 4.2, 4.4) kodla doğrulanmadığı için işaret kaldırıldı; yapılırken var olan iş doğrulanacak.
 
-### S9-A1 Pilot
-- [ ] 1.1 Gerçek veriye geçiş ve içe aktarma
-- [ ] 1.2 Gözlem formu ve görev listesi
-- [ ] 1.3 Geri bildirim raporu ve düzeltme listesi
-- [ ] 1.4 Düzeltmelerin uygulanması
+*Çalışma sırası (02.12.2026, vakit yeterli):* Pilot kullanıcıya proje bitmiş gibi verilir: önce her şey tamamlanır, kullanım kılavuzu da dahil, pilot en sona kalır. Geliştirici e-posta adresi: **mht.on.muhasebe@gmail.com** (hata bildirimi ve lisans isteği için; adres kodda gömülü olabilir, gizli anahtar değildir, kural 7). Alt adımlar bu sırayla yapılır: S9-A1 Dağıtım koruması (lisans), S9-A2 Hatayı bildir, S9-A3 Güvenlik, S9-A4 Test, S9-A5 Belgeler, S9-A6 Final paketleme (sürüm 1.0 adayı), S9-A7 Pilot (7.3 geri bildirim ve 7.4 düzeltmeler için süre ayrılır; düzeltmeler 1.0.x olarak çıkar).
 
-### S9-A2 Hatayı bildir
+### S9-A1 Dağıtım koruması (lisans)
+- [ ] 1.1 Dağıtım koruması: hocanın onayıyla eklendi (SRS dışı, 02.12.2026). Amaç: kurulum dosyası izinsizce başka bilgisayara atılırsa uygulama açılmasın. Tasarım kararı bu adımın başında alınır: çevrimdışı çalışan lisans (bilgisayara bağlı etkinleştirme, internet gerekmez; Drive/Google bağımlı olmaz, kural 7), lisans SÜRESİZ (karar verildi, 02.12.2026); kaç bilgisayar (varsayılan: bir lisans = bir bilgisayar, onaylanacak); lisans kayıt defteri geliştiricinin yerel dosyasında tutulur, sunucu yok
+- [ ] 1.2 Lisans modeli ve doğrulama: bilgisayar kimliği (makineye özgü, kişisel veri içermez) + geliştiricinin özel anahtarıyla imzalanmış lisans dosyası; uygulamada yalnızca açık anahtar gömülü, özel anahtar depoya ve pakete girmez
+- [ ] 1.3 Anahtar üretme ve yedekleme: gizli anahtar parolayla korunmuş üretilir (`tools/lisans/anahtar/`, `.gitignore`da), ana pakete girmez; anahtar ve `lisans-kayit.json` en az iki ayrı yere (şifreli USB, parola yöneticisi/kişisel Drive; depoya ve uygulamanın Drive klasörüne değil) yedeklenir; yedekten geri yükleme bir kez denenir. Kaybolursa eski lisanslar geçersiz kalır, yeni exe ve yeni lisanslar gerekir (belgeye yazılır)
+- [ ] 1.4 Etkinleştirme ekranı: kurulumdan sonra bilgisayar kimliğini gösterir, lisans dosyası/anahtarı yüklenir; geçersiz, başka bilgisayara ait ya da bozuk lisansta açık hata mesajı; veri ve yedekler lisanssız da okunabilir kalır (veri rehin alınmaz)
+- [ ] 1.5 "Lisans iste" düğmesi (etkinleştirme ekranında): bilgisayar kimliğini ve firma unvanını içeren e-posta taslağı mht.on.muhasebe@gmail.com adresine hazırlanır (varsayılan: kullanıcının e-posta programını açan mailto bağlantısı; gmail.send gerekmez, kişisel veri gönderilmez, kullanıcı gönderir). Satın alma/ödeme uygulama dışındadır; lisans dosyası e-postayla geri gönderilir
+- [ ] 1.6 Lisans üretici araç (geliştirici tarafı, `tools/lisans/`, ana pakete girmez): betik ve küçük pencere (bilgisayar kimliği + müşteri adı kutusu, "Lisans üret" düğmesi); gizli anahtarı yalnızca yerel dosyadan okur, her üretimi `lisans-kayit.json`a yazar; testler (geçerli, başka makine, bozulmuş imza)
+- [ ] 1.7 Kod imzalama: sertifika alınırsa electron-builder ile .exe imzalanır (SmartScreen uyarısı ve değiştirilmiş kopya için); sertifika yoksa SmartScreen "yine de çalıştır" adımı kullanım kılavuzuna yazılır
+- [ ] 1.8 Gömülü Google client_secret riski ve lisans modelinin sınırları teknik belgeye yazılır (kopya tamamen engellenemez; amaç sıradan paylaşımı zorlaştırmak)
+
+### S9-A2 Hatayı bildir (e-posta: mht.on.muhasebe@gmail.com)
 - [ ] 2.1 "Hatayı bildir" penceresi (açıklama, gönderilecek içeriğin önizlemesi, onay)
 - [ ] 2.2 gmail.send yetkisini Google girişine ekleme
-- [ ] 2.3 E-posta gönderimi (geliştirici adresi gömülü, gizli anahtar yok)
+- [ ] 2.3 E-posta gönderimi: alıcı mht.on.muhasebe@gmail.com (gömülü, gizli anahtar yok); internet/Google yokken rapor dosyaya kaydedilir (2.4), uygulama bu olmadan tam çalışır
 - [ ] 2.4 Raporu dosyaya kaydetme (yedek yol) ve testler
 
 ### S9-A3 Güvenlik ve bütünlük gözden geçirme
@@ -385,5 +391,11 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 - [ ] 6.1 Sürüm 1.0 etiketi, son kurulum dosyası
 - [ ] 6.2 Örnek veri ve demo paketi
 - [ ] 6.3 Final hikâyesinin temiz bilgisayarda provası
+
+### S9-A7 Pilot (en son)
+- [ ] 7.1 Gerçek veriye geçiş ve içe aktarma
+- [ ] 7.2 Gözlem formu ve görev listesi
+- [ ] 7.3 Geri bildirim raporu ve düzeltme listesi
+- [ ] 7.4 Düzeltmelerin uygulanması
 
 **— FİNAL HAFTASI: yeni özellik yok; sunum ve canlı demo —**

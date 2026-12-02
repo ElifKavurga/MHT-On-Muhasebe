@@ -61,6 +61,16 @@ async function selectByAria(trigger: Locator, option: string): Promise<void> {
   await chooseOption(option)
 }
 
+/** Açık pencereleri Esc ile tek tek kapatır (üst üste açılanlar ve kapanış animasyonu dahil). */
+async function closeAllDialogs(): Promise<void> {
+  for (let i = 0; i < 6; i++) {
+    if ((await page.getByRole('dialog').count()) === 0) return
+    await page.locator('.ant-modal-close').last().click()
+    await page.waitForTimeout(300)
+  }
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+
 async function goTo(label: string): Promise<void> {
   await page.getByRole('menuitem', { name: label }).click()
 }
@@ -349,7 +359,12 @@ test('vize demo senaryosu', async () => {
 
   await test.step('tahsilat alma', async () => {
     await goTo('Cariler')
-    await rowAction(/Ahmet Yılmaz/, 'Tahsilat al')
+    // İşlemler cari detayındaki düğmelerdedir (listede "⋯" menüsü yok).
+    await page
+      .getByRole('row', { name: /Ahmet Yılmaz/ })
+      .getByText('Ahmet Yılmaz - Teknoloji A.Ş.', { exact: true })
+      .click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Tahsilat al' }).click()
     await selectField('Kasa/banka hesabı', 'Merkez TL Kasası')
     await fillField('Tahsil edilen tutar', '1.000,00')
     await page.getByRole('button', { name: /^Kaydet/ }).click()
@@ -357,23 +372,26 @@ test('vize demo senaryosu', async () => {
   })
 
   await test.step('cari detayı ve ekstre', async () => {
-    // Satıra tıklamak detayı açar (S8-A3).
+    // Tahsilattan sonra detay açık kalır ve yenilenir.
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText('Net bakiye')).toBeVisible()
+    // Satış 5 x 650 + %20 KDV = 3.900,00; tahsilat 1.000,00; kalan 2.900,00 borç.
+    await expect(dialog.getByText('2.900,00 ₺ borç').first()).toBeVisible()
+    // Hareketler ayrı sekme olmadan doğrudan görünür; fatura numarası tıklanınca fatura detayı açılır.
+    await expect(dialog.getByText('Son hareketler')).toBeVisible()
+    await expect(dialog.getByText('Tahsilat').first()).toBeVisible()
+    await dialog.getByRole('button', { name: /SAT-2026-0001 faturasını aç/ }).click()
+    await expect(page.getByRole('dialog').last()).toContainText('SAT-2026-0001')
+    await closeAllDialogs()
+  })
+
+  await test.step('cari ekstre çıktısı (S7-A1.3)', async () => {
     await page
       .getByRole('row', { name: /Ahmet Yılmaz/ })
       .getByText('Ahmet Yılmaz - Teknoloji A.Ş.', { exact: true })
       .click()
-    const dialog = page.getByRole('dialog')
-    await expect(dialog.getByText('Net bakiye')).toBeVisible()
-    // Satış 5 x 650 + %20 KDV = 3.900,00; tahsilat 1.000,00; kalan 2.900,00 borç.
-    await expect(dialog.getByText('2.900,00 ₺ borç')).toBeVisible()
-    await dialog.getByRole('tab', { name: 'Son hareketler' }).click()
-    await expect(dialog.getByText('Tahsilat').first()).toBeVisible()
-    await page.keyboard.press('Escape')
-  })
-
-  await test.step('cari ekstre çıktısı (S7-A1.3)', async () => {
-    await rowAction(/Ahmet Yılmaz/, 'Cari hareketleri')
-    await expect(page.getByRole('dialog')).toContainText('Cari hareketleri: Ahmet Yılmaz')
+    await page.getByRole('dialog').getByRole('button', { name: 'Tüm hareketler' }).click()
+    await expect(page.getByRole('dialog').last()).toContainText('Cari hareketleri: Ahmet Yılmaz')
     const preview = await openPrintPreview()
     await expect(preview.getByText('Cari hesap ekstresi')).toBeVisible()
     // Satış 3.900,00 borç, tahsilat 1.000,00 alacak; net 2.900,00 borç.
@@ -383,8 +401,7 @@ test('vize demo senaryosu', async () => {
     await preview.screenshot({ path: join('test-results', 'statement-preview.png') })
     await closePrintPreview(preview)
     await savePrintPdf('cari-ekstre.pdf')
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await closeAllDialogs()
   })
 
   await test.step('rapor: bu yıl gelir, gider, nakit', async () => {

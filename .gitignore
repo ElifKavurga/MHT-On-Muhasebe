@@ -52,3 +52,10 @@ graphify-out/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Lisans gizli anahtarı ve üretilen lisanslar (S9-A1): asla depoya girmez
+tools/lisans/anahtar/
+*.lisans-anahtar
+*.private.pem
+lisans-kayit.json
+*.lisans
