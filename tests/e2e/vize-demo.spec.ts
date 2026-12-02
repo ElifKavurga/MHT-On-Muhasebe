@@ -668,4 +668,62 @@ test('vize demo senaryosu', async () => {
     await expect(page.getByRole('row', { name: /Gelir \(fatura dışı\)/ })).toContainText('250,00 ₺')
     await expect(page.getByRole('row', { name: /Gider \(fatura dışı\)/ })).toContainText('0,00 ₺')
   })
+
+  await test.step('çek/senet: boş durum, kayıt, doğrulama ve süzgeç (S7-A4.2)', async () => {
+    await goTo('Çek/senet')
+    await expect(page.getByText('Henüz çek veya senet yok')).toBeVisible()
+    await page.getByRole('button', { name: 'Çek/senet ekle' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Çek/senet ekle' })
+    // Boş form kaydedilemez; hatalar alan düzeyinde.
+    await dialog.getByRole('button', { name: /^Kaydet/ }).click()
+    await expect(dialog).toContainText('Cari seçin')
+    await expect(dialog).toContainText('Tutarı girin')
+    await expect(dialog).toContainText('Vade tarihini girin')
+    await formItem('Cari').locator('.ant-select').click()
+    await page
+      .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')
+      .filter({ hasText: 'Ahmet Yılmaz' })
+      .first()
+      .click()
+    await fillField('Numara', 'C-1001')
+    await fillField('Banka', 'Ziraat Bankası')
+    await fillField('Tutar', '2.500,00')
+    await fillField('Vade tarihi', '01.01.2020') // geçmiş vade: "Vadesi geçti"
+    await fillField('Düzenleme tarihi', '15.12.2019')
+    await dialog.getByRole('button', { name: /^Kaydet/ }).click()
+    await expect(page.getByText('Çek/senet kaydedildi')).toBeVisible()
+    const row = page.getByRole('row', { name: /C-1001/ })
+    await expect(row).toContainText('Alınan çek')
+    await expect(row).toContainText('2.500,00 ₺')
+    await expect(row).toContainText('Portföyde')
+    await expect(row).toContainText('Vadesi geçti')
+    await page.screenshot({ path: join('test-results', 'cheques.png') })
+
+    // Aynı numara tekrar girilemez.
+    await page.getByRole('button', { name: 'Çek/senet ekle' }).click()
+    await formItem('Cari').locator('.ant-select').click()
+    await page
+      .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')
+      .filter({ hasText: 'Ahmet Yılmaz' })
+      .first()
+      .click()
+    await fillField('Numara', 'C-1001')
+    await fillField('Banka', 'Ziraat Bankası')
+    await fillField('Tutar', '100,00')
+    await fillField('Vade tarihi', '01.02.2030')
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^Kaydet/ })
+      .click()
+    await expect(page.getByRole('dialog')).toContainText('zaten kayıtlı')
+    await expect(async () => {
+      if ((await page.getByRole('dialog').count()) > 0) await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1_000 })
+    }).toPass({ timeout: 10_000 })
+
+    // Süzgeç: verilen kayıt yok.
+    await page.getByLabel('Yön').click()
+    await page.getByTitle('Verilen', { exact: true }).click()
+    await expect(page.getByText('Süzgece uyan kayıt yok')).toBeVisible()
+  })
 })

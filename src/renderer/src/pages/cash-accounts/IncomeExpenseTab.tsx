@@ -241,6 +241,7 @@ function IncomeExpenseForm({ onClose, onSaved }: FormProps): React.JSX.Element {
   const [accounts, setAccounts] = useState<AccountOptionsState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
   const [formError, setFormError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
 
   const resolver: Resolver<IncomeExpenseValues> = (values) => {
     const result = convertValues(values)
@@ -259,7 +260,7 @@ function IncomeExpenseForm({ onClose, onSaved }: FormProps): React.JSX.Element {
     handleSubmit,
     setError,
     setValue,
-    formState: { errors, isSubmitting }
+    formState: { errors }
   } = useForm<IncomeExpenseValues>({ resolver, defaultValues: initialValues() })
   const type = useWatch({ control, name: 'type' })
 
@@ -277,6 +278,7 @@ function IncomeExpenseForm({ onClose, onSaved }: FormProps): React.JSX.Element {
     setFormError(null)
     const converted = convertValues(values)
     if (!converted.ok) return
+    setSaving(true)
     try {
       const result = await window.api.incomeExpense.create(converted.input)
       if (result.ok) {
@@ -289,6 +291,8 @@ function IncomeExpenseForm({ onClose, onSaved }: FormProps): React.JSX.Element {
       setFormError(result.message)
     } catch {
       setFormError('Kayıt eklenemedi. Tekrar deneyin.')
+    } finally {
+      setSaving(false)
     }
   })
 
@@ -471,7 +475,7 @@ function IncomeExpenseForm({ onClose, onSaved }: FormProps): React.JSX.Element {
       />
       <Space style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={onClose}>Vazgeç ({SHORTCUTS.close})</Button>
-        <Button type="primary" htmlType="submit" loading={isSubmitting}>
+        <Button type="primary" htmlType="submit" loading={saving}>
           Kaydet ({SHORTCUTS.save})
         </Button>
       </Space>
