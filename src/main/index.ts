@@ -17,10 +17,25 @@ import { registerIpcHandlers } from '@main/ipc'
 import { getLogger, initLogging } from '@main/logging'
 import { ensureSingleInstance } from '@main/single-instance'
 import { ElectronPrintRenderer } from '@main/print/electron-print-renderer'
+import { createDemoDatabase, DEMO_DIR_NAME } from '@main/license/demo-database'
+import { LicenseActions } from '@main/license/license-actions'
+import { registerLicenseHandlers } from '@main/license/license-handlers'
+import { LicenseService } from '@main/license/license-service'
+import { LICENSE_PUBLIC_KEY_PEM } from '@main/license/license-public-key'
+import { getMachineId } from '@main/license/machine-id'
+import { fileBackend, registryBackend, TrialStore } from '@main/license/trial'
+import { UserRepository } from '@main/repositories/user-repository'
 
 let mainWindow: BrowserWindow | null = null
 let backupScheduler: BackupScheduler | null = null
 let backupService: BackupService | null = null
+let demoDb: Database.Database | null = null
+
+/** Demo kipinde açmak için komut satırı bayrağı; yalnızca ayrı örnek veritabanını açar. */
+const DEMO_ARG = '--mht-demo'
+/** Paketli sürümde lisans her zaman denetlenir; geliştirmede yalnızca MHT_FORCE_LICENSE=1 ile (E2E). */
+const LICENSE_ENFORCED = app.isPackaged || process.env['MHT_FORCE_LICENSE'] === '1'
+const DEMO_REQUESTED = LICENSE_ENFORCED && process.argv.includes(DEMO_ARG)
 
 /** Yedeğin kopyalanacağı klasörü kullanıcıya seçtirir; vazgeçerse null. */
 async function chooseBackupFolder(): Promise<string | null> {
@@ -114,6 +129,67 @@ function relaunchSoon(): void {
   }, 300)
 }
 
+/** Lisans etkinleştirme / demo geçişi: uygulamayı (demo bayrağıyla ya da bayraksız) yeniden başlatır. */
+function restartApp(options: { demo: boolean }): void {
+  setTimeout(() => {
+    const args = process.argv.slice(1).filter((arg) => arg !== DEMO_ARG)
+    if (options.demo) args.push(DEMO_ARG)
+    app.relaunch({ args })
+    app.exit(0)
+  }, 300)
+}
+
+/** Lisans dosyasını seçtirir; vazgeçerse null. */
+async function chooseLicenseFile(): Promise<string | null> {
+  const options: Electron.OpenDialogOptions = {
+    title: 'Lisans dosyasını seçin',
+    buttonLabel: 'Lisansı seç',
+    properties: ['openFile'],
+    filters: [{ name: 'MHT lisansı (.lisans)', extensions: ['lisans', 'json', 'txt'] }]
+  }
+  const result = mainWindow
+    ? await dialog.showOpenDialog(mainWindow, options)
+    : await dialog.showOpenDialog(options)
+  return result.canceled ? null : (result.filePaths[0] ?? null)
+}
+
+/** Yedek servisini zamanlayıcısız kurar (kilitli ekrandan yedek kopyalama için). */
+function createBackupService(db: Database.Database): BackupService | null {
+  try {
+    return new BackupService(db, {
+      backupDir: join(app.getPath('userData'), BACKUP_DIR_NAME),
+      appVersion: app.getVersion(),
+      log: getLogger('backup')
+    })
+  } catch (err) {
+    getLogger('backup').error('Yedek servisi kurulamadı', { error: err })
+    return null
+  }
+}
+
+/** Lisans servisini kurar; test geçersiz kılmaları yalnızca paketsiz sürümde geçerlidir. */
+function createLicenseService(hasData: () => boolean, demo: boolean): LicenseService {
+  const userData = app.getPath('userData')
+  const testBuild = !app.isPackaged
+  const testKey = testBuild ? process.env['MHT_TEST_LICENSE_PUBLIC_KEY'] : undefined
+  const skipRegistry =
+    process.platform !== 'win32' || (testBuild && process.env['MHT_LICENSE_NO_REGISTRY'] === '1')
+  const trial = new TrialStore([
+    fileBackend(join(userData, 'lisans-durumu.json')),
+    ...(skipRegistry ? [] : [registryBackend()])
+  ])
+  return new LicenseService({
+    enforced: LICENSE_ENFORCED,
+    demo,
+    appVersion: app.getVersion(),
+    publicKeyPem: testKey ? testKey : LICENSE_PUBLIC_KEY_PEM,
+    getMachineId,
+    licenseFile: join(userData, 'lisans.lisans'),
+    trial,
+    hasData
+  })
+}
+
 /** Saatlik yerel yedeği başlatır; yedek kurulamazsa uygulama çalışmaya devam eder. */
 function startBackupScheduler(db: Database.Database): void {
   const log = getLogger('backup')
@@ -166,15 +242,77 @@ function createWindow(): void {
   }
 }
 
+/**
+ * Demo kipi: gerçek veritabanı hiç açılmaz; her açılışta sıfırlanan ayrı bir örnek veritabanı
+ * kullanılır. Yedek zamanlayıcısı, geri yükleme ve Google kapalıdır; oturum kendiliğinden açılır.
+ */
+async function startDemoMode(googleConfig: ReturnType<typeof getGoogleConfig>): Promise<void> {
+  const log = getLogger('license')
+  try {
+    const demo = await createDemoDatabase(app.getPath('userData'))
+    demoDb = demo.db
+    log.info('Demo kipi açıldı (ayrı örnek veritabanı)')
+    registerLicenseHandlers(
+      new LicenseActions({
+        license: createLicenseService(() => false, true),
+        backups: null,
+        chooseLicenseFile,
+        chooseFolder: chooseBackupFolder,
+        restart: restartApp
+      })
+    )
+    registerIpcHandlers(demo.db, {
+      downloadDir: join(app.getPath('userData'), DEMO_DIR_NAME, 'indirilenler'),
+      backupScheduler: null,
+      backupService: null,
+      chooseBackupFolder,
+      chooseRestoreFile,
+      chooseExportPath,
+      chooseImportFile,
+      choosePdfPath,
+      printRenderer: new ElectronPrintRenderer({
+        parent: () => mainWindow,
+        log: getLogger('print')
+      }),
+      database: null,
+      // Demoda Google bağlantısı kapalıdır; gerçek hesapla ilişki kurulmaz.
+      google: { enabled: false, reason: googleConfig.enabled ? 'missing' : googleConfig.reason },
+      openExternal: openGoogleSignIn,
+      isOnline: () => net.isOnline(),
+      googleTokens: new GoogleTokenStore(
+        join(app.getPath('userData'), DEMO_DIR_NAME, TOKEN_FILE_NAME),
+        {
+          isAvailable: () => safeStorage.isAsyncEncryptionAvailable(),
+          encrypt: (plain) => safeStorage.encryptStringAsync(plain),
+          decrypt: (encrypted) => safeStorage.decryptStringAsync(encrypted)
+        }
+      ),
+      autoSession: { userId: demo.userId, username: demo.username }
+    })
+    createWindow()
+  } catch (err) {
+    log.error('Demo kipi açılamadı', { error: err })
+    dialog.showErrorBox(
+      APP_INFO.name,
+      'Demo açılamadı. Uygulamayı kapatıp yeniden açın; sorun sürerse günlük dosyasına bakın.'
+    )
+    app.quit()
+  }
+}
+
 // Kilit alınamazsa bu örnek kapanır; veritabanı ve pencere yalnızca ilk örnekte açılır.
 if (ensureSingleInstance(app, () => mainWindow)) {
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     initLogging()
     getLogger('app').info('Uygulama başlatıldı')
     const googleConfig = getGoogleConfig()
     getLogger('google').info(describeGoogleConfig(googleConfig))
     checkSqlite()
     console.log('SQLite hazır: SELECT 1 başarılı')
+    if (DEMO_REQUESTED) {
+      await startDemoMode(googleConfig)
+      return
+    }
     let db: ReturnType<typeof openDb>
     try {
       db = openDb()
@@ -192,7 +330,33 @@ if (ensureSingleInstance(app, () => mainWindow)) {
     } catch (err) {
       getLogger('backup').error('Geri yükleme sonrası işlemler tamamlanamadı', { error: err })
     }
+    const license = createLicenseService(() => new UserRepository(db).hasUser(), false)
+    const locked = (await license.getStatus()).state === 'LOCKED'
+    if (locked) {
+      // Deneme bitti, lisans yok: yalnızca lisans kanalları açılır; veriye dokunulmaz.
+      getLogger('license').info('Lisans yok, deneme bitti: etkinleştirme ekranı')
+      registerLicenseHandlers(
+        new LicenseActions({
+          license,
+          backups: createBackupService(db),
+          chooseLicenseFile,
+          chooseFolder: chooseBackupFolder,
+          restart: restartApp
+        })
+      )
+      createWindow()
+      return
+    }
     startBackupScheduler(db)
+    registerLicenseHandlers(
+      new LicenseActions({
+        license,
+        backups: backupService,
+        chooseLicenseFile,
+        chooseFolder: chooseBackupFolder,
+        restart: restartApp
+      })
+    )
     // Kurulumda Drive'dan indirilip geri yüklenmeyen (yarım kalan) dosyalar.
     const downloadDir = join(app.getPath('userData'), DOWNLOAD_DIR_NAME)
     try {
@@ -239,6 +403,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
 
   app.on('will-quit', () => {
     backupScheduler?.stop()
+    demoDb?.close()
     closeDb()
   })
 }

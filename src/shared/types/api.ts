@@ -135,6 +135,14 @@ export interface Api {
     readonly preview: Call<'print:preview'>
     readonly savePdf: Call<'print:save-pdf'>
   }
+  readonly license: {
+    readonly getStatus: Call<'license:get-status'>
+    readonly installText: Call<'license:install-text'>
+    readonly installFile: Call<'license:install-file'>
+    readonly startDemo: Call<'license:start-demo'>
+    readonly exitDemo: Call<'license:exit-demo'>
+    readonly saveBackup: Call<'license:save-backup'>
+  }
   readonly google: {
     readonly getStatus: Call<'google:get-status'>
     readonly connect: Call<'google:connect'>

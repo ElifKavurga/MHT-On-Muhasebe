@@ -9,6 +9,7 @@ import { Button, Tooltip, Typography } from 'antd'
 import { NotificationCenter } from '@renderer/components/notifications/NotificationCenter'
 import { SHORTCUTS } from '@renderer/shortcuts'
 import { BackupIndicator } from './BackupIndicator'
+import { LicenseIndicator } from './LicenseIndicator'
 
 interface HeaderProps {
   userName: string
@@ -47,6 +48,7 @@ export function Header({
         </button>
       </div>
       <div className="mht-header-actions">
+        <LicenseIndicator />
         <BackupIndicator onOpen={onOpenBackups} />
         <NotificationCenter />
         <div className="mht-user">

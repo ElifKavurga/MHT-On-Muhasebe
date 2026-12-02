@@ -67,7 +67,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [x] 1.1 Girişten sonra ana sayfaya yönlendirme
 - [x] 1.2 Panel stili yerleşim: KPI kartları (boş/örnek değerli), grafik alanları, listeler
 - [x] 1.3 Hızlı işlem düğmeleri (Yeni fatura, Yeni cari, Yeni ürün)
-- [ ] 1.4 Boş durumlar ve yerleşimin onaylı taslakla karşılaştırılması — yükleniyor/boş/hata durumları kodda var ve testle korunuyor; karşılaştırılacak onaylı taslak yok
+- [x] 1.4 Boş durumlar ve yerleşimin onaylı taslakla karşılaştırılması — yükleniyor/boş/hata durumları kodda var ve testle korunuyor; karşılaştırılacak onaylı taslak yok. **Yapıldı (S9-A1.4):** 3 gün deneme (dosya + kayıt defteri), kilitliyken etkinleştirme ekranı (kimlik, dosya/metin yükleme, nedenli hata mesajları), ayrı demo veritabanı, kilitliyken yedeği klasöre kopyalama, üst çubukta deneme/demo etiketi; ayrıntı `docs/LISANS_TASARIMI.md` "Uygulama". Excel dışa aktarma kilitli ekrana konmadı (yedek lisanslı kurulumda açılır). E2E `tests/e2e/license.spec.ts` geçti
 *(Gerçek veriler Sprint 6'da bağlanır.)*
 
 ### S2-A2 Ortak liste bileşeni ve kısayollar

@@ -29,6 +29,13 @@ import {
 } from '../schemas/account'
 import { auditLogListRequestSchema, auditLogListResponseSchema } from '../schemas/audit-log'
 import {
+  licenseInstallResponseSchema,
+  licenseInstallTextRequestSchema,
+  licenseRestartResponseSchema,
+  licenseSaveBackupResponseSchema,
+  licenseStatusSchema
+} from '../schemas/license'
+import {
   googleCancelConnectResponseSchema,
   googleConnectResponseSchema,
   googleDisconnectResponseSchema,
@@ -489,6 +496,21 @@ export const ipcContract = {
   },
   /** Seçilen yedeği geri yükler; önce mevcut veri yedeklenir, uygulama yeniden başlar. */
   'backup:restore': { request: backupRestoreRequestSchema, response: backupRestoreResponseSchema },
+  /** Lisans durumu (deneme, etkinleştirme); oturum açılmadan da okunur (S9-A1.4). */
+  'license:get-status': { request: z.undefined(), response: licenseStatusSchema },
+  /** Yapıştırılan lisans metnini doğrular ve kaydeder. */
+  'license:install-text': {
+    request: licenseInstallTextRequestSchema,
+    response: licenseInstallResponseSchema
+  },
+  /** Lisans dosyasını seçtirir (pencere main süreçte), doğrular ve kaydeder. */
+  'license:install-file': { request: z.undefined(), response: licenseInstallResponseSchema },
+  /** Kilitli ekrandan ayrı örnek veritabanıyla demoyu açar (uygulama yeniden başlar). */
+  'license:start-demo': { request: z.undefined(), response: licenseRestartResponseSchema },
+  /** Demodan çıkar; uygulama yeniden başlar. */
+  'license:exit-demo': { request: z.undefined(), response: licenseRestartResponseSchema },
+  /** Kilitliyken gerçek verinin yedeğini seçilen klasöre/USB'ye kopyalar (veri rehin alınmaz). */
+  'license:save-backup': { request: z.undefined(), response: licenseSaveBackupResponseSchema },
   /** Google hesabını bağlar: sistem tarayıcısında giriş (loopback + PKCE). */
   'google:connect': { request: z.undefined(), response: googleConnectResponseSchema },
   /** Google bağlantısının durumu (bağlı, kapalı, yeniden bağlanmak gerekiyor…). */

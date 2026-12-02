@@ -200,6 +200,15 @@ export const api: Api = Object.freeze({
     preview: (request: IpcRequest<'print:preview'>) => invoke('print:preview', request),
     savePdf: (request: IpcRequest<'print:save-pdf'>) => invoke('print:save-pdf', request)
   }),
+  license: Object.freeze({
+    getStatus: () => invoke('license:get-status'),
+    installText: (request: IpcRequest<'license:install-text'>) =>
+      invoke('license:install-text', request),
+    installFile: () => invoke('license:install-file'),
+    startDemo: () => invoke('license:start-demo'),
+    exitDemo: () => invoke('license:exit-demo'),
+    saveBackup: () => invoke('license:save-backup')
+  }),
   google: Object.freeze({
     getStatus: () => invoke('google:get-status'),
     connect: () => invoke('google:connect'),

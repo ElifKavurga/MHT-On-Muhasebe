@@ -90,6 +90,8 @@ export interface IpcDependencies {
   isOnline?: () => boolean
   /** Google yenileme belirtecinin şifreli deposu. */
   googleTokens: GoogleTokenStore
+  /** Demo modunda: parolasız, ana süreçte kendiliğinden açılan oturum (S9-A1.4). */
+  autoSession?: { userId: number; username: string }
 }
 
 /** IPC -> servis -> repository zincirini kurar; servisler bağlantıyı parametre olarak alır. */
@@ -97,6 +99,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   const settings = new SettingService(db)
   const setup = new SetupService(db)
   const session = new SessionStore()
+  if (deps.autoSession) session.start(deps.autoSession.userId, deps.autoSession.username)
   const auth = new AuthService(db, session, undefined, { logger: getLogger('auth') })
 
   const accountParties = new AccountPartyService(db, session)

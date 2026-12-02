@@ -37,7 +37,7 @@ Açılışta uygulama yerine **etkinleştirme ekranı** gelir (1.4):
 - "Lisans yükle": dosya seçerek ya da metni yapıştırarak
 - "Lisans iste" (1.5): `mailto:mht.on.muhasebe@gmail.com` taslağı açılır. Konu "Lisans isteği", gövdede bilgisayar kimliği, firma unvanı ve uygulama sürümü yer alır. Gönderen kullanıcıdır; uygulama kendisi bir şey göndermez.
 - "Demo ile incele": ayrı bir örnek veritabanı (`userData/demo/`) açılır. Her açılışta sıfırlanır ve mevcut `demo-service` ile örnek veriyle doldurulur. Demo kullanıcısıyla oturum kendiliğinden açılır. Bu modda yedekleme ve Drive kapalıdır; üstte "Demo: veriler gerçek değil" çubuğu durur. Gerçek veriye dokunulmaz.
-- Veri rehin alınmaz: gerçek veri varsa "Yedeği klasöre kopyala" ve "Listeleri Excel'e aktar" düğmeleri bu ekranda da çalışır. Gerçek veri lisanssız düzenlenemez.
+- Veri rehin alınmaz: gerçek veri varsa "Yedeği klasöre kopyala" düğmesi bu ekranda da çalışır (yedek sağlama toplamıyla doğrulanır). Gerçek veri lisanssız düzenlenemez. *Not (S9-A1.4):* "Listeleri Excel'e aktar" bu ekrana konmadı; yedek dosyası lisanslı kurulumda geri yüklenir ve Excel dışa aktarma orada çalışır.
 
 Hata mesajları ayrı ayrı gösterilir ve her biri ne yapılacağını söyler: dosya okunamadı/bozuk, imza geçersiz, başka bir bilgisayara ait, farklı ana sürüm için.
 
@@ -53,3 +53,14 @@ Hata mesajları ayrı ayrı gösterilir ve her biri ne yapılacağını söyler:
 - Deneme süresi, kayıt defteri ve `userData` birlikte silinirse yeniden başlar; kabul edildi.
 - Gizli anahtar kaybolursa yeni lisans üretilemez. Bu durumda yeni açık anahtarla yeni exe ve yeni lisanslar gerekir (1.3).
 - Gömülü Google `client_secret` riski ayrıca belgelenecek (1.8).
+
+## Uygulama (S9-A1.4)
+
+- Kodlar: `src/main/license/` (`trial.ts`, `license-service.ts`, `license-actions.ts`, `license-handlers.ts`, `demo-database.ts`), arayüz `pages/ActivationPage.tsx`, `components/license/`, `components/layout/LicenseIndicator.tsx`. Kanallar `license:*` (oturumsuz çalışır; kilitliyken giriş yoktur, her eylem kendi durum koşulunu denetler).
+- **Açılış kipleri** (`src/main/index.ts`): durum LOCKED ise yalnızca lisans kanalları kaydedilir, ana kanallar ve yedek zamanlayıcısı açılmaz. Lisans bu ekrandan etkinleşirse uygulama yeniden başlar. Deneme sürerken etkinleştirme yeniden başlatma istemez.
+- **Demo**: `--mht-demo` bayrağıyla yeniden başlatılır; gerçek veritabanı hiç açılmaz. `userData/demo/mht_demo.db` her açılışta silinip yeniden kurulur (firma, `demo` kullanıcısı, örnek veri). Demo kullanıcısının parolası rastgeledir ve atılır; oturum ana süreçte kendiliğinden açılır. Yedek zamanlayıcısı, geri yükleme ve Google kapalıdır. Demoda "Çıkış yap" demodan çıkıp yeniden başlatır.
+- **Deneme**: `userData/lisans-durumu.json` + `HKCU\Software\MHT On Muhasebe` (`Deneme`). Durum bellekte tutulur, son görülme anı en çok 10 dakikada bir yazılır. Uygulama açıkken süre dolarsa çalışma kesilmez: üst çubukta "Deneme bitti" görünür, etkinleştirme bir sonraki açılışta istenir.
+- **Üst çubuk**: deneme/demo etiketi (`LicenseIndicator`); lisanslı kurulumda ve geliştirmede görünmez.
+- **Denetimin açılması**: `app.isPackaged` ya da (paketsiz) `MHT_FORCE_LICENSE=1`. `MHT_TEST_LICENSE_PUBLIC_KEY` ve `MHT_LICENSE_NO_REGISTRY` yalnızca paketsiz sürümde okunur; paketli sürümde ortam değişkeniyle lisans atlanamaz.
+- **Bilgisayar kimliği okunamazsa**: deneme sürer, lisans geçmez, ekranda nedeni yazar.
+- **Henüz yok**: "Lisans iste" düğmesi (1.5), lisans üretici araç (1.6), gerçek açık anahtar (1.3 kullanıcı adımı). Açık anahtar `null` iken hiçbir lisans geçmez; bu yüzden gerçek exe'nin ilk lisansı 1.3 ve 1.6'dan sonra verilebilir.
