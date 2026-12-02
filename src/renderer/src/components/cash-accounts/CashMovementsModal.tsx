@@ -1,4 +1,5 @@
-import { Descriptions, Modal, Table } from 'antd'
+import { Descriptions, Table } from 'antd'
+import { ExpandableModal } from '@renderer/components/common/ExpandableModal'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -70,7 +71,7 @@ export function CashMovementsModal({
   onClose
 }: CashMovementsModalProps): React.JSX.Element {
   return (
-    <Modal
+    <ExpandableModal
       open={account !== null}
       title={account ? `Kasa/banka hareketleri: ${account.name}` : ''}
       footer={null}
@@ -86,7 +87,7 @@ export function CashMovementsModal({
           <MovementList accountId={account.id} />
         </>
       ) : null}
-    </Modal>
+    </ExpandableModal>
   )
 }
 

@@ -285,6 +285,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('account-party:create', (request) => accountParties.create(request))
   handleIpc('account-party:update', (request) => accountParties.update(request))
   handleIpc('account-party:archive', (request) => accountParties.archive(request))
+  handleIpc('account-party:activate', (request) => accountParties.activate(request))
   handleIpc('product:list', (request) => products.list(request))
   handleIpc('product:get-by-id', (request) => products.getById(request))
   handleIpc('product:find-for-sale', (request) => products.findForSale(request))

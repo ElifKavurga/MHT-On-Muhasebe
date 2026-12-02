@@ -60,6 +60,8 @@ export const api: Api = Object.freeze({
       invoke('account-party:update', request),
     archive: (request: IpcRequest<'account-party:archive'>) =>
       invoke('account-party:archive', request),
+    activate: (request: IpcRequest<'account-party:activate'>) =>
+      invoke('account-party:activate', request),
     getDetail: (request: IpcRequest<'account-party:get-detail'>) =>
       invoke('account-party:get-detail', request)
   }),

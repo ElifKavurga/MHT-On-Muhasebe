@@ -1,5 +1,6 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
-import { Alert, Button, Form, Input, Modal, Select, Space, Table, Typography } from 'antd'
+import { Alert, Button, Form, Input, Select, Space, Table, Typography } from 'antd'
+import { ExpandableModal } from '@renderer/components/common/ExpandableModal'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useState } from 'react'
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
@@ -24,6 +25,7 @@ import {
   emptyItem,
   errorsAfterRemoving,
   formTitle,
+  isPartyLocked,
   liveTotals,
   mergeParties,
   partyTypesFor,
@@ -54,7 +56,7 @@ export function InvoiceFormModal({
   onSaved
 }: InvoiceFormModalProps): React.JSX.Element {
   return (
-    <Modal
+    <ExpandableModal
       open={target !== null}
       title={target ? formTitle(target) : ''}
       footer={null}
@@ -71,7 +73,7 @@ export function InvoiceFormModal({
           onSaved={onSaved}
         />
       ) : null}
-    </Modal>
+    </ExpandableModal>
   )
 }
 
@@ -90,6 +92,7 @@ function InvoiceForm({
   onSaved: InvoiceFormModalProps['onSaved']
 }): React.JSX.Element {
   const editing = target.mode === 'edit'
+  const locked = isPartyLocked(target)
   const [formError, setFormError] = useState<string | null>(null)
   const [errors, setErrors] = useState<FormErrors>({})
   const [products, setProducts] = useState<ProductRecord[] | null>(null)
@@ -482,6 +485,7 @@ function InvoiceForm({
               <Select
                 {...f}
                 id={`invoice-${f.name}`}
+                disabled={locked}
                 options={TYPE_OPTIONS}
                 onChange={(next: InvoiceFormValues['type']) => {
                   f.onChange(next)
@@ -507,16 +511,21 @@ function InvoiceForm({
                 showSearch={{ optionFilterProp: 'label' }}
                 aria-label="Cari"
                 placeholder={type === 'SALES' ? 'Müşteri seçin' : 'Tedarikçi seçin'}
-                loading={parties === null && !lookupFailed}
+                loading={!locked && parties === null && !lookupFailed}
+                disabled={locked}
                 value={f.value}
-                options={(parties ?? []).map((p) => ({ value: p.id, label: p.name }))}
+                options={
+                  locked && target.mode === 'create' && target.accountPartyId !== undefined
+                    ? [{ value: target.accountPartyId, label: target.accountPartyName ?? '' }]
+                    : (parties ?? []).map((p) => ({ value: p.id, label: p.name }))
+                }
                 onChange={(id: number) => {
                   f.onChange(id)
                   clearError('accountPartyId')
                 }}
               />
               {priceList ? (
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 14 }}>
                   Fiyat listesi: {priceList.name}. Yeni eklenen ürünün birim fiyatı listeden gelir;
                   değiştirebilirsiniz.
                 </Typography.Text>

@@ -282,6 +282,10 @@ export const ipcContract = {
     request: accountPartyIdRequestSchema,
     response: accountPartyRecordSchema
   },
+  'account-party:activate': {
+    request: accountPartyIdRequestSchema,
+    response: accountPartyRecordSchema
+  },
   'product:list': { request: productListRequestSchema, response: productListResponseSchema },
   /** Listeyi (ekrandaki süzgeçle tüm sayfalar) .xlsx/.csv olarak kaydeder; yer main'de seçilir. */
   'export:list': { request: exportListRequestSchema, response: exportListResponseSchema },

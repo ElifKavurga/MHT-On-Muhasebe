@@ -1,4 +1,5 @@
-import { Alert, Button, Input, InputNumber, Modal, Table, Typography } from 'antd'
+import { Alert, Button, Input, InputNumber, Table, Typography } from 'antd'
+import { ExpandableModal } from '@renderer/components/common/ExpandableModal'
 import { useState } from 'react'
 import type { InvoiceDetail } from '@shared/schemas/invoice'
 import { formatTL } from '@shared/utils/currency'
@@ -20,7 +21,7 @@ interface Props {
  */
 export function InvoiceReturnModal({ source, onClose, onCreated }: Props): React.JSX.Element {
   return (
-    <Modal
+    <ExpandableModal
       open={source !== null}
       title={source ? `İade faturası: ${source.invoiceNumber ?? ''}` : ''}
       footer={null}
@@ -29,7 +30,7 @@ export function InvoiceReturnModal({ source, onClose, onCreated }: Props): React
       width={800}
     >
       {source ? <Body source={source} onClose={onClose} onCreated={onCreated} /> : null}
-    </Modal>
+    </ExpandableModal>
   )
 }
 

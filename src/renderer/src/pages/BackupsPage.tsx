@@ -84,7 +84,7 @@ function StatusCell({ record }: { record: BackupLogRecord }): React.JSX.Element 
         {ROW_STATUS_TEXT.failed}
       </Tag>
       <div>
-        <Typography.Text type="danger" style={{ fontSize: 12 }}>
+        <Typography.Text type="danger" style={{ fontSize: 14 }}>
           {failureLabel(record.errorCode)}
         </Typography.Text>
       </div>

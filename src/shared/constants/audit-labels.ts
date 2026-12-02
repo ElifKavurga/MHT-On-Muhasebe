@@ -13,6 +13,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   [AUDIT_ACTIONS.ACCOUNT_PARTY_CREATE]: 'Cari oluşturuldu',
   [AUDIT_ACTIONS.ACCOUNT_PARTY_UPDATE]: 'Cari güncellendi',
   [AUDIT_ACTIONS.ACCOUNT_PARTY_ARCHIVE]: 'Cari pasife alındı',
+  [AUDIT_ACTIONS.ACCOUNT_PARTY_ACTIVATE]: 'Cari yeniden aktif edildi',
   [AUDIT_ACTIONS.PRODUCT_CREATE]: 'Ürün eklendi',
   [AUDIT_ACTIONS.PRODUCT_UPDATE]: 'Ürün güncellendi',
   [AUDIT_ACTIONS.PRODUCT_ARCHIVE]: 'Ürün pasife alındı',

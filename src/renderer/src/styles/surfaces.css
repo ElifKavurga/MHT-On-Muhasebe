@@ -178,7 +178,7 @@ body {
   padding: 0 9px;
   height: 20px;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1;
   white-space: nowrap;
   border: none;
@@ -217,7 +217,7 @@ button.mht-chip:focus-visible {
   justify-content: center;
   width: 26px;
   height: 26px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   border-radius: 50%;
 }
@@ -275,4 +275,39 @@ button.mht-chip:focus-visible {
 .mht-invoice-summary dd {
   margin: 0;
   white-space: nowrap;
+}
+
+/* Pencere başlığı: başlık solda, tam ekran düğmesi kapatma simgesinin yanında. */
+.mht-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 32px;
+}
+
+.mht-modal-title-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Tam ekran pencere (ExpandableModal). */
+.ant-modal.mht-modal-full {
+  top: 0;
+  width: 100vw;
+  max-width: 100vw;
+  margin: 0;
+  padding-bottom: 0;
+}
+
+.ant-modal.mht-modal-full .ant-modal-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  border-radius: 0;
+}
+
+.ant-modal.mht-modal-full .ant-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }

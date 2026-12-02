@@ -1,4 +1,5 @@
 import { Alert, Button, Descriptions, Divider, Modal, Space, Table, Tag } from 'antd'
+import { ExpandableModal } from '@renderer/components/common/ExpandableModal'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -39,6 +40,10 @@ export interface CustomerDetailActions {
   onPurchaseInvoice?: (party: AccountPartyRecord) => void
   /** Carinin faturalarından birine iade faturası. */
   onReturnInvoice?: (party: AccountPartyRecord) => void
+  /** Cariye çek/senet kaydı (alınan veya verilen). */
+  onCheque?: (party: AccountPartyRecord) => void
+  /** Pasif cariyi yeniden aktif eder. */
+  onActivate?: (party: AccountPartyRecord) => void
 }
 
 interface CustomerDetailModalProps extends CustomerDetailActions {
@@ -116,7 +121,7 @@ export function CustomerDetailModal({
   ...actions
 }: CustomerDetailModalProps): React.JSX.Element {
   return (
-    <Modal
+    <ExpandableModal
       open={party !== null}
       title={party ? `Cari detayı: ${party.name}` : ''}
       footer={null}
@@ -127,7 +132,7 @@ export function CustomerDetailModal({
       {party ? (
         <DetailBody key={party.id} partyId={party.id} refreshKey={refreshKey} {...actions} />
       ) : null}
-    </Modal>
+    </ExpandableModal>
   )
 }
 
@@ -141,7 +146,9 @@ function DetailBody({
   onArchive,
   onSalesInvoice,
   onPurchaseInvoice,
-  onReturnInvoice
+  onReturnInvoice,
+  onCheque,
+  onActivate
 }: { partyId: number; refreshKey: number } & CustomerDetailActions): React.JSX.Element {
   const [loaded, setLoaded] = useState<{ key: string; state: DetailState } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -222,7 +229,7 @@ function DetailBody({
             Ödeme yap
           </Button>
         ) : null}
-        {party.isActive && (onSalesInvoice ?? onPurchaseInvoice ?? onReturnInvoice) ? (
+        {party.isActive && (onSalesInvoice ?? onPurchaseInvoice ?? onReturnInvoice ?? onCheque) ? (
           <Divider orientation="vertical" style={{ margin: 0, height: 24 }} />
         ) : null}
         {party.isActive && onSalesInvoice && party.type !== 'SUPPLIER' ? (
@@ -252,7 +259,16 @@ function DetailBody({
             İade faturası
           </Button>
         ) : null}
-        {onStatement || onEdit || onArchive ? (
+        {party.isActive && onCheque ? (
+          <Button
+            onClick={() => {
+              onCheque(party)
+            }}
+          >
+            Çek/senet
+          </Button>
+        ) : null}
+        {onStatement || onEdit || onArchive || onActivate ? (
           <Divider orientation="vertical" style={{ margin: 0, height: 24 }} />
         ) : null}
         {onStatement ? (
@@ -276,6 +292,16 @@ function DetailBody({
         {party.isActive && onArchive ? (
           <Button danger onClick={confirmArchive}>
             Pasife al
+          </Button>
+        ) : null}
+        {!party.isActive && onActivate ? (
+          <Button
+            type="primary"
+            onClick={() => {
+              onActivate(party)
+            }}
+          >
+            Yeniden aktif et
           </Button>
         ) : null}
       </Space>
@@ -309,7 +335,7 @@ function DetailBody({
         </Descriptions.Item>
       </Descriptions>
 
-      <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Son hareketler</h3>
+      <h3 style={{ margin: '0 0 8px', fontSize: 16 }}>Son hareketler</h3>
       {invoiceError ? (
         <Alert type="error" showIcon title={invoiceError} style={{ marginBottom: 8 }} />
       ) : null}

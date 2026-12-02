@@ -73,6 +73,15 @@ describe('Cari', () => {
     expect(actions().filter((a) => a === AUDIT_ACTIONS.ACCOUNT_PARTY_ARCHIVE)).toHaveLength(1)
   })
 
+  it('yeniden aktif etme tek kayıt yazar; zaten aktif kartta yazmaz', () => {
+    const s = make()
+    const created = s.create(input())
+    s.archive({ id: created.id })
+    s.activate({ id: created.id })
+    s.activate({ id: created.id })
+    expect(actions().filter((a) => a === AUDIT_ACTIONS.ACCOUNT_PARTY_ACTIVATE)).toHaveLength(1)
+  })
+
   it('başarısız işlemler (çakışan kod, bulunamayan kayıt) kayıt yazmaz', () => {
     const s = make()
     s.create(input({ code: 'A1' }))

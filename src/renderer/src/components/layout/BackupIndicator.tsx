@@ -40,7 +40,7 @@ function PartLine({ part }: { part: IndicatorPart }): React.JSX.Element {
   return (
     <div>
       <div>{part.label}</div>
-      {part.reason ? <div style={{ opacity: 0.85, fontSize: 12 }}>{part.reason}</div> : null}
+      {part.reason ? <div style={{ opacity: 0.85, fontSize: 14 }}>{part.reason}</div> : null}
     </div>
   )
 }
@@ -92,7 +92,7 @@ export function BackupIndicator({ onOpen }: BackupIndicatorProps): React.JSX.Ele
         <div style={{ display: 'grid', gap: 6 }}>
           <PartLine part={view.local} />
           {view.drive ? <PartLine part={view.drive} /> : null}
-          <div style={{ opacity: 0.7, fontSize: 12 }}>Yedekleme sayfası için tıklayın</div>
+          <div style={{ opacity: 0.7, fontSize: 14 }}>Yedekleme sayfası için tıklayın</div>
         </div>
       }
     >

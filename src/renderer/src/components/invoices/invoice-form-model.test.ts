@@ -8,6 +8,7 @@ import {
   emptyItem,
   errorsAfterRemoving,
   formTitle,
+  isPartyLocked,
   initialValues,
   liveTotals,
   parseDiscount,
@@ -468,6 +469,12 @@ describe('taslak düzenleme modeli', () => {
     expect(valuesFor({ mode: 'create' }).accountPartyId).toBeNull()
     expect(formTitle({ mode: 'edit', invoice: detail })).toBe('Taslak faturayı düzenle')
     expect(formTitle()).toBe('Yeni fatura')
+    expect(
+      formTitle({ mode: 'create', type: 'PURCHASE', accountPartyId: 3, accountPartyName: 'Acme' })
+    ).toBe('Yeni alış faturası: Acme')
+    expect(isPartyLocked({ mode: 'create', type: 'SALES', accountPartyId: 3 })).toBe(true)
+    expect(isPartyLocked({ mode: 'create' })).toBe(false)
+    expect(isPartyLocked({ mode: 'edit', invoice: detail })).toBe(false)
     expect(draftSuccessMessage('create')).toBe('Taslak fatura kaydedildi')
     expect(draftSuccessMessage('edit')).toBe('Taslak fatura güncellendi')
   })

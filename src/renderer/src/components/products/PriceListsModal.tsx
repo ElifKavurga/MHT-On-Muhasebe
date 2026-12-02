@@ -1,4 +1,5 @@
-import { Alert, Button, Checkbox, Form, Input, Modal, Select, Space, Table, Tag } from 'antd'
+import { Alert, Button, Checkbox, Form, Input, Select, Space, Table, Tag } from 'antd'
+import { ExpandableModal } from '@renderer/components/common/ExpandableModal'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -169,7 +170,7 @@ export function PriceListsModal({ open, onClose }: Props): React.JSX.Element {
   }
 
   return (
-    <Modal
+    <ExpandableModal
       open={open}
       title="Fiyat listeleri"
       footer={null}
@@ -179,7 +180,7 @@ export function PriceListsModal({ open, onClose }: Props): React.JSX.Element {
       onCancel={close}
     >
       {body}
-    </Modal>
+    </ExpandableModal>
   )
 }
 

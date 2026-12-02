@@ -295,7 +295,7 @@ export function QuickSalePage(): React.JSX.Element {
               >
                 <Button disabled={cart.length === 0}>Sepeti temizle</Button>
               </Popconfirm>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              <Typography.Text type="secondary" style={{ fontSize: 14 }}>
                 Barkod alanında {SHORTCUTS.close} yazılanı siler.
               </Typography.Text>
             </div>

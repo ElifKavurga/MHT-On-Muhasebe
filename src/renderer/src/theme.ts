@@ -42,6 +42,7 @@ export const themeConfig: ThemeConfig = {
     colorBorderSecondary: '#e3e8f2',
     borderRadius: 8,
     boxShadowSecondary: '0 6px 20px rgb(17 29 46 / 0.12)',
+    fontSize: 16,
     fontFamily: "'Segoe UI', system-ui, -apple-system, sans-serif"
   },
   components: {

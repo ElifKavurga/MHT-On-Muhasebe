@@ -148,6 +148,21 @@ describe('archive', () => {
   })
 })
 
+describe('activate', () => {
+  it('pasif cariyi yeniden aktif eder; kod ve kayıt aynı kalır, tekrar çağrı aynı sonucu verir', () => {
+    const { id, code } = service.create(input())
+    service.archive({ id })
+    expect(service.activate({ id })).toMatchObject({ id, code, isActive: true })
+    expect(service.activate({ id }).isActive).toBe(true)
+    expect(service.list({}).total).toBe(1)
+    expect(count()).toEqual({ n: 1 })
+  })
+
+  it('olmayan kayıtta NOT_FOUND verir', () => {
+    expect(thrown(() => service.activate({ id: 99 })).code).toBe(AppErrorCode.NOT_FOUND)
+  })
+})
+
 describe('list', () => {
   it('varsayılanları uygular ve sayfalama bilgisini döner', () => {
     service.create(input())

@@ -1,4 +1,5 @@
-import { Button, Descriptions, Modal, Table, Tag, Typography, message } from 'antd'
+import { Button, Descriptions, Table, Tag, Typography, message } from 'antd'
+import { ExpandableModal } from '@renderer/components/common/ExpandableModal'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -113,7 +114,7 @@ export function InvoiceDetailModal({
   onChanged
 }: InvoiceDetailModalProps): React.JSX.Element {
   return (
-    <Modal
+    <ExpandableModal
       open={invoice !== null}
       title={invoice ? detailTitle(invoice) : ''}
       footer={null}
@@ -122,7 +123,7 @@ export function InvoiceDetailModal({
       width={1000}
     >
       {invoice ? <DetailBody key={invoice.id} initial={invoice} onChanged={onChanged} /> : null}
-    </Modal>
+    </ExpandableModal>
   )
 }
 

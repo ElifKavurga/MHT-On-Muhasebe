@@ -25,6 +25,7 @@ export class AccountPartyService {
   ) => IpcResponse<'account-party:update'>
 
   private readonly archiveTx: (id: number) => IpcResponse<'account-party:archive'>
+  private readonly activateTx: (id: number) => IpcResponse<'account-party:activate'>
 
   constructor(
     db: Database.Database,
@@ -56,6 +57,14 @@ export class AccountPartyService {
       const after = this.mustFind(id)
       // Zaten pasif olan kart tekrar pasife alınırsa ikinci kayıt yazılmaz.
       if (before?.isActive) this.record(AUDIT_ACTIONS.ACCOUNT_PARTY_ARCHIVE, after)
+      return after
+    })
+    this.activateTx = db.transaction((id: number) => {
+      const before = this.repo.findById(id)
+      if (!this.repo.reactivate(id)) throw this.notFound()
+      const after = this.mustFind(id)
+      // Zaten aktif olan kart tekrar aktif edilirse ikinci kayıt yazılmaz.
+      if (before && !before.isActive) this.record(AUDIT_ACTIONS.ACCOUNT_PARTY_ACTIVATE, after)
       return after
     })
   }
@@ -97,6 +106,12 @@ export class AccountPartyService {
   archive(request: IpcRequest<'account-party:archive'>): IpcResponse<'account-party:archive'> {
     this.session.require()
     return this.archiveTx(request.id)
+  }
+
+  /** Pasif cariyi yeniden aktif eder; zaten aktifse aynı sonucu verir. */
+  activate(request: IpcRequest<'account-party:activate'>): IpcResponse<'account-party:activate'> {
+    this.session.require()
+    return this.activateTx(request.id)
   }
 
   /** Denetim kaydı: cari adı ve kodu ayrıntıya yazılır (aynı transaction içinde). */

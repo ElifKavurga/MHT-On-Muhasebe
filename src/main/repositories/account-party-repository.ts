@@ -83,6 +83,7 @@ export class AccountPartyRepository {
   private readonly findByCodeStmt: Database.Statement<[string], Row>
   private readonly maxCodeStmt: Database.Statement<[], { n: number | null }>
   private readonly archiveStmt: Database.Statement<[string, number]>
+  private readonly activateStmt: Database.Statement<[string, number]>
 
   constructor(private readonly db: Database.Database) {
     this.insertStmt = db.prepare(
@@ -107,6 +108,9 @@ export class AccountPartyRepository {
     )
     this.archiveStmt = db.prepare(
       'UPDATE AccountParty SET is_active = 0, updated_at = ? WHERE id = ?'
+    )
+    this.activateStmt = db.prepare(
+      'UPDATE AccountParty SET is_active = 1, updated_at = ? WHERE id = ?'
     )
   }
 
@@ -176,6 +180,11 @@ export class AccountPartyRepository {
   /** Pasife alır (`is_active = 0`); kayıt silinmez. Kayıt yoksa `false`. */
   softDelete(id: number): boolean {
     return this.archiveStmt.run(new Date().toISOString(), id).changes > 0
+  }
+
+  /** Pasif kartı yeniden aktif eder (`is_active = 1`). Kayıt yoksa `false`. */
+  reactivate(id: number): boolean {
+    return this.activateStmt.run(new Date().toISOString(), id).changes > 0
   }
 
   private mustFind(id: number): AccountPartyRecord {

@@ -165,7 +165,7 @@ function CatalogTab({ config }: { config: CatalogConfig }): React.JSX.Element {
                 }}
                 autoFocus={field.name === 'name'}
               />
-              <div style={{ fontSize: 12, color: errors[field.name] ? '#cf1322' : '#8c8c8c' }}>
+              <div style={{ fontSize: 14, color: errors[field.name] ? '#cf1322' : '#8c8c8c' }}>
                 {errors[field.name] ?? field.hint ?? ' '}
               </div>
             </div>

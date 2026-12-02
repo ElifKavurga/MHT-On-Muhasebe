@@ -1,4 +1,5 @@
-import { Descriptions, Modal, Table, Tag } from 'antd'
+import { Descriptions, Table, Tag } from 'antd'
+import { ExpandableModal } from '@renderer/components/common/ExpandableModal'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useState } from 'react'
 import { PrintButton } from '@renderer/components/print/PrintButton'
@@ -68,7 +69,7 @@ export function CustomerStatementModal({
   onClose
 }: CustomerStatementModalProps): React.JSX.Element {
   return (
-    <Modal
+    <ExpandableModal
       open={party !== null}
       title={party ? `Cari hareketleri: ${party.name}` : ''}
       footer={null}
@@ -92,7 +93,7 @@ export function CustomerStatementModal({
           <StatementList partyId={party.id} />
         </>
       ) : null}
-    </Modal>
+    </ExpandableModal>
   )
 }
 

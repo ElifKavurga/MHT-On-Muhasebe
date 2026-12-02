@@ -1,4 +1,5 @@
-import { Alert, Modal, Table } from 'antd'
+import { Alert, Table } from 'antd'
+import { ExpandableModal } from '@renderer/components/common/ExpandableModal'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -62,7 +63,7 @@ export function PartyReturnPicker({
   onPick
 }: PartyReturnPickerProps): React.JSX.Element {
   return (
-    <Modal
+    <ExpandableModal
       open={party !== null}
       title={party ? `İade faturası: ${party.name}` : ''}
       footer={null}
@@ -71,7 +72,7 @@ export function PartyReturnPicker({
       width={720}
     >
       {party ? <Body partyId={party.id} onPick={onPick} /> : null}
-    </Modal>
+    </ExpandableModal>
   )
 }
 

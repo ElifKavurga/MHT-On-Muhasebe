@@ -1,4 +1,5 @@
-import { Modal, Table, Tag } from 'antd'
+import { Table, Tag } from 'antd'
+import { ExpandableModal } from '@renderer/components/common/ExpandableModal'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useState } from 'react'
 import { EmptyState } from '@renderer/components/common/EmptyState'
@@ -68,7 +69,7 @@ export function StockMovementsModal({
   onClose
 }: StockMovementsModalProps): React.JSX.Element {
   return (
-    <Modal
+    <ExpandableModal
       open={product !== null}
       title={product ? `Stok hareketleri: ${product.name}` : ''}
       footer={null}
@@ -77,7 +78,7 @@ export function StockMovementsModal({
       width={820}
     >
       {product ? <MovementList productId={product.id} /> : null}
-    </Modal>
+    </ExpandableModal>
   )
 }
 

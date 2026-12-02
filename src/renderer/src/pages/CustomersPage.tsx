@@ -12,6 +12,7 @@ import {
 import { CustomerDetailModal } from '@renderer/components/customers/CustomerDetailModal'
 import { PartyReturnPicker } from '@renderer/components/customers/PartyReturnPicker'
 import { InvoiceFormModal } from '@renderer/components/invoices/InvoiceFormModal'
+import { ChequeFormModal } from './cheques/ChequeFormModal'
 import type { InvoiceFormTarget } from '@renderer/components/invoices/invoice-form-model'
 import { InvoiceReturnModal } from '@renderer/components/invoices/InvoiceReturnModal'
 import { loadInvoiceDetail } from '@renderer/components/invoices/invoice-detail-model'
@@ -57,6 +58,7 @@ export function CustomersPage(): React.JSX.Element {
   const [cashTarget, setCashTarget] = useState<CollectionPaymentTarget | null>(null)
   const [detailRefresh, setDetailRefresh] = useState(0)
   const [invoiceTarget, setInvoiceTarget] = useState<InvoiceFormTarget | null>(null)
+  const [chequeOf, setChequeOf] = useState<AccountPartyRecord | null>(null)
   const [returnPickerOf, setReturnPickerOf] = useState<AccountPartyRecord | null>(null)
   const [returnSource, setReturnSource] = useState<InvoiceDetail | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
@@ -104,6 +106,24 @@ export function CustomersPage(): React.JSX.Element {
       }
     },
     [reload]
+  )
+
+  const activate = useCallback(
+    async (record: AccountPartyRecord): Promise<void> => {
+      setActionError(null)
+      try {
+        const result = await window.api.accountParty.activate({ id: record.id })
+        if (result.ok) {
+          setDetailOf(result.data)
+          setDetailRefresh((n) => n + 1)
+          void messageApi.success(`${record.name} yeniden aktif edildi`)
+          reload()
+        } else setActionError(result.message)
+      } catch {
+        setActionError('Cari aktif edilemedi. Tekrar deneyin.')
+      }
+    },
+    [reload, messageApi]
   )
 
   const columns: ColumnsType<AccountPartyRecord> = [
@@ -268,15 +288,48 @@ export function CustomersPage(): React.JSX.Element {
         }}
         onStatement={setStatementOf}
         onSalesInvoice={(party) => {
-          setInvoiceTarget({ mode: 'create', type: 'SALES', accountPartyId: party.id })
+          setInvoiceTarget({
+            mode: 'create',
+            type: 'SALES',
+            accountPartyId: party.id,
+            accountPartyName: party.name
+          })
         }}
         onPurchaseInvoice={(party) => {
-          setInvoiceTarget({ mode: 'create', type: 'PURCHASE', accountPartyId: party.id })
+          setInvoiceTarget({
+            mode: 'create',
+            type: 'PURCHASE',
+            accountPartyId: party.id,
+            accountPartyName: party.name
+          })
         }}
         onReturnInvoice={setReturnPickerOf}
+        onCheque={setChequeOf}
+        onActivate={(party) => {
+          void activate(party)
+        }}
         onArchive={(party) => {
           setDetailOf(null)
           void archive(party)
+        }}
+      />
+      <ChequeFormModal
+        open={chequeOf !== null}
+        defaults={
+          chequeOf
+            ? {
+                accountPartyId: chequeOf.id,
+                direction: chequeOf.type === 'SUPPLIER' ? 'ISSUED' : 'RECEIVED'
+              }
+            : {}
+        }
+        onClose={() => {
+          setChequeOf(null)
+        }}
+        onSaved={() => {
+          setChequeOf(null)
+          void messageApi.success('Çek/senet kaydedildi')
+          setDetailRefresh((n) => n + 1)
         }}
       />
       <InvoiceFormModal

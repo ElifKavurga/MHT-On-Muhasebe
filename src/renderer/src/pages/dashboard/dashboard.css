@@ -54,7 +54,7 @@
   column-gap: 6px;
   min-width: 0;
   margin: 4px 0;
-  font-size: clamp(16px, 1.6vw, 22px);
+  font-size: clamp(18px, 1.8vw, 26px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
@@ -71,7 +71,7 @@
 }
 
 .mht-kpi-hint {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 /* Eksen etiketleri solda; çubuk alanı kalan genişliği alır. */
@@ -85,7 +85,7 @@
   flex-direction: column;
   justify-content: space-between;
   height: 162px;
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -133,7 +133,7 @@
 /* Ay etiketi üç harftir; sütundan biraz genişse kesilmez, ortalanmış hâliyle taşar. */
 .mht-chart-label {
   margin: 4px -4px 0;
-  font-size: 11px;
+  font-size: 13px;
   text-align: center;
   white-space: nowrap;
   color: #5b6677;
@@ -144,7 +144,7 @@
   flex-wrap: wrap;
   gap: 16px;
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .mht-chart-swatch {
@@ -206,7 +206,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
-  font-size: 12px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   color: #5b6677;
 }
@@ -257,7 +257,7 @@
 }
 
 .mht-status-chart-text {
-  font-size: 12px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: #5b6677;
@@ -328,7 +328,7 @@
   position: relative;
   width: 72px;
   height: 160px;
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;

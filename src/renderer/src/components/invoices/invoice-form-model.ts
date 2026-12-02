@@ -1,7 +1,7 @@
 import { type InvoiceDetail, invoiceInputSchema, type InvoiceInput } from '@shared/schemas/invoice'
 import type { AccountPartyRecord, AccountPartyType } from '@shared/types/account-party'
 import type { FieldErrors } from '@shared/types/ipc'
-import type { InvoiceType } from '@shared/types/invoice'
+import { INVOICE_TYPE_LABELS, type InvoiceType } from '@shared/types/invoice'
 import { DEFAULT_VAT_RATE, type ProductRecord } from '@shared/types/product'
 import { dateToDateOnly, formatDate } from '@shared/utils/date'
 import { formatTL, tryParseTLToCents } from '@shared/utils/currency'
@@ -62,14 +62,24 @@ export const NUMBER_HINT = 'Boş bırakırsanız otomatik verilir (örn. SAT-202
 export const SAVE_FAILED_MESSAGE = 'Fatura kaydedilemedi. Tekrar deneyin.'
 export const LOOKUP_FAILED_MESSAGE = 'Cari ve ürün listeleri yüklenemedi. Tekrar deneyin.'
 
-/** Pencerenin açılış hedefi: yeni fatura veya mevcut bir taslağı düzenleme. */
-/** Yeni fatura; cariden açılınca tür ve cari önceden seçili gelebilir. */
+/**
+ * Pencerenin açılış hedefi: yeni fatura veya mevcut bir taslağı düzenleme. Cariden açılan yeni
+ * fatura (`accountPartyId` verilmiş) türü ve cariyi kilitler: başka cari veya tür seçilemez.
+ */
 export type InvoiceFormTarget =
-  | { mode: 'create'; type?: InvoiceType; accountPartyId?: number }
+  | { mode: 'create'; type?: InvoiceType; accountPartyId?: number; accountPartyName?: string }
   | { mode: 'edit'; invoice: InvoiceDetail }
 
+/** Cariden açılan yeni faturada tür ve cari değiştirilemez. */
+export function isPartyLocked(target: InvoiceFormTarget): boolean {
+  return target.mode === 'create' && target.accountPartyId !== undefined
+}
+
 export function formTitle(target: InvoiceFormTarget = { mode: 'create' }): string {
-  return target.mode === 'edit' ? 'Taslak faturayı düzenle' : 'Yeni fatura'
+  if (target.mode === 'edit') return 'Taslak faturayı düzenle'
+  if (target.accountPartyName && target.type)
+    return `Yeni ${INVOICE_TYPE_LABELS[target.type].toLocaleLowerCase('tr')} faturası: ${target.accountPartyName}`
+  return 'Yeni fatura'
 }
 
 export const DRAFT_SAVE_FAILED_MESSAGE = 'Taslak kaydedilemedi. Tekrar deneyin.'
