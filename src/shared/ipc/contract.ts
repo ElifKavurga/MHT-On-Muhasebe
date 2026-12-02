@@ -129,6 +129,13 @@ import {
 import { agingReportSchema, agingRequestSchema } from '../schemas/aging'
 import { cashDayReportSchema, cashDayRequestSchema } from '../schemas/cash-day'
 import { cashProjectionSchema } from '../schemas/cashflow'
+import {
+  incomeExpenseCancelRequestSchema,
+  incomeExpenseInputSchema,
+  incomeExpenseListRequestSchema,
+  incomeExpenseListResponseSchema,
+  incomeExpenseRecordSchema
+} from '../schemas/income-expense'
 import { partySummaryReportSchema, partySummaryRequestSchema } from '../schemas/party-summary'
 import { productSummaryReportSchema, productSummaryRequestSchema } from '../schemas/product-summary'
 import {
@@ -339,6 +346,18 @@ export const ipcContract = {
   'cash-movement:list': {
     request: cashMovementListRequestSchema,
     response: cashMovementListResponseSchema
+  },
+  'income-expense:list': {
+    request: incomeExpenseListRequestSchema,
+    response: incomeExpenseListResponseSchema
+  },
+  'income-expense:create': {
+    request: incomeExpenseInputSchema,
+    response: incomeExpenseRecordSchema
+  },
+  'income-expense:cancel': {
+    request: incomeExpenseCancelRequestSchema,
+    response: incomeExpenseRecordSchema
   },
   'account-party:get-detail': {
     request: accountPartyDetailRequestSchema,

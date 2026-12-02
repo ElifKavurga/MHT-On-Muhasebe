@@ -33,7 +33,7 @@ const SIDE_COLUMNS: readonly PrintColumn<SideRow>[] = [
   { header: 'KDV hariç', numeric: true, cell: (r) => formatTL(r.net) },
   { header: 'KDV', numeric: true, cell: (r) => formatTL(r.vat) },
   { header: 'KDV dahil', numeric: true, cell: (r) => formatTL(r.gross) },
-  { header: 'Fatura adedi', numeric: true, cell: (r) => String(r.count) }
+  { header: 'Adet', numeric: true, cell: (r) => String(r.count) }
 ]
 
 type AccountRow = Pick<
@@ -54,7 +54,7 @@ const ACCOUNT_COLUMNS: readonly PrintColumn<AccountRow>[] = [
 
 /**
  * Dönem raporu (S7-A1.3): ekrandaki tarih aralığıyla aynı veri. Gelir/gider (onaylı faturalar),
- * satış−alış farkı, KDV durumu ve kasa/banka hesaplarının dönem hareketi. Durumlar metinle yazılır.
+ * gelir−gider farkı, KDV durumu ve kasa/banka hesaplarının dönem hareketi. Durumlar metinle yazılır.
  */
 export function renderPeriodReport(
   company: CompanyInfo,
@@ -64,7 +64,21 @@ export function renderPeriodReport(
   const period = `${formatDate(report.startDate)} – ${formatDate(report.endDate)}`
   const sides: SideRow[] = [
     { label: 'Satış (gelir)', ...report.income, count: report.income.invoiceCount },
-    { label: 'Alış (gider)', ...report.expense, count: report.expense.invoiceCount }
+    { label: 'Alış (gider)', ...report.expense, count: report.expense.invoiceCount },
+    {
+      label: 'Fatura dışı gelir',
+      net: report.other.income,
+      vat: 0,
+      gross: report.other.income,
+      count: report.other.incomeCount
+    },
+    {
+      label: 'Fatura dışı gider',
+      net: report.other.expense,
+      vat: 0,
+      gross: report.other.expense,
+      count: report.other.expenseCount
+    }
   ]
   const accounts: AccountRow[] = report.cash.accounts.map((a) => ({
     ...a,

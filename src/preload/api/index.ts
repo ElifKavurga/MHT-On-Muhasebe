@@ -127,6 +127,13 @@ export const api: Api = Object.freeze({
       invoke('cash-movement:transfer', request),
     list: (request: IpcRequest<'cash-movement:list'>) => invoke('cash-movement:list', request)
   }),
+  incomeExpense: Object.freeze({
+    list: (request: IpcRequest<'income-expense:list'>) => invoke('income-expense:list', request),
+    create: (request: IpcRequest<'income-expense:create'>) =>
+      invoke('income-expense:create', request),
+    cancel: (request: IpcRequest<'income-expense:cancel'>) =>
+      invoke('income-expense:cancel', request)
+  }),
   accountMovement: Object.freeze({
     list: (request: IpcRequest<'account-movement:list'>) => invoke('account-movement:list', request)
   }),

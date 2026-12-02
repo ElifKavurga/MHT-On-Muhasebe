@@ -8,7 +8,8 @@ const report = (over: Partial<PeriodReport> = {}): PeriodReport => ({
   endDate: '2026-11-30',
   income: { net: 10_000, vat: 2_000, gross: 12_000, invoiceCount: 2 },
   expense: { ...side, net: 4_000, vat: 800, gross: 4_800, invoiceCount: 1 },
-  profit: 6_000,
+  other: { income: 500, expense: 100, incomeCount: 1, expenseCount: 2 },
+  profit: 6_400,
   vat: { collected: 2_000, paid: 800, net: 1_200 },
   cash: {
     opening: 1_000,
@@ -49,11 +50,18 @@ describe('periodReportLines', () => {
       'Dönem',
       ...Array<string>(3).fill('Gelir'),
       ...Array<string>(3).fill('Gider'),
+      ...Array<string>(2).fill('Fatura dışı'),
       'Fark',
       ...Array<string>(3).fill('KDV'),
       ...Array<string>(5).fill('Nakit (toplam)'),
       ...Array<string>(7).fill('Kasa: Kasa A (pasif)')
     ])
+    expect(lines).toContainEqual({
+      section: 'Fatura dışı',
+      item: 'Gider',
+      amount: 100,
+      count: 2
+    })
     expect(lines).toContainEqual({
       section: 'Gelir',
       item: 'Satış (KDV hariç)',
@@ -75,9 +83,9 @@ describe('periodReportLines', () => {
   })
 
   it('fark ve KDV yönü yazıyla', () => {
-    expect(profitText(1)).toBe('Satış−alış farkı (kâr yönünde)')
-    expect(profitText(-1)).toBe('Satış−alış farkı (zarar yönünde)')
-    expect(profitText(0)).toBe('Satış−alış farkı (başa baş)')
+    expect(profitText(1)).toBe('Gelir−gider farkı (kâr yönünde)')
+    expect(profitText(-1)).toBe('Gelir−gider farkı (zarar yönünde)')
+    expect(profitText(0)).toBe('Gelir−gider farkı (başa baş)')
     expect(vatText(-5)).toBe('Devreden KDV')
     expect(vatText(0)).toBe('KDV farkı yok')
   })

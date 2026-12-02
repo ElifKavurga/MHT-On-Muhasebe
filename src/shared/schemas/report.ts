@@ -34,6 +34,14 @@ export const invoiceSideSchema = z.object({
   invoiceCount: nonNegative
 })
 
+/** Fatura dışı gelir/gider (FR-34): dönemin geçerli kayıtları, kuruş. İptal edilenler sayılmaz. */
+export const otherSideSchema = z.object({
+  income: nonNegative,
+  expense: nonNegative,
+  incomeCount: nonNegative,
+  expenseCount: nonNegative
+})
+
 /** Bir kasa/banka/POS hesabının dönem hareketi. */
 export const cashAccountPeriodSchema = z.object({
   accountId: z.number().int(),
@@ -56,15 +64,17 @@ export const cashAccountPeriodSchema = z.object({
 
 /**
  * Dönem raporu (FR-43): gelir, gider, fark, KDV ve nakit. Tüm tutarlar tam sayı kuruştur.
- * Kâr, bu sürümde satış ve alış faturalarının KDV hariç farkıdır; satılan malın maliyeti (ağırlıklı
- * ortalama, FR-18) ve fatura dışı gelir/gider (FR-34) Sprint 7'dedir.
+ * Fark = satış−alış (KDV hariç) + fatura dışı gelir − fatura dışı gider (FR-34). Satılan malın
+ * maliyeti (ağırlıklı ortalama, FR-18) hesaba katılmaz.
  */
 export const periodReportSchema = z.object({
   startDate: z.string(),
   endDate: z.string(),
   income: invoiceSideSchema,
   expense: invoiceSideSchema,
-  /** income.net - expense.net */
+  /** Fatura dışı gelir ve gider (FR-34). */
+  other: otherSideSchema,
+  /** income.net - expense.net + other.income - other.expense */
   profit: cents,
   vat: z.object({
     /** Satış faturalarında hesaplanan KDV. */

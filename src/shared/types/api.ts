@@ -165,6 +165,11 @@ export interface Api {
     readonly create: Call<'invoice-payment:create'>
     readonly listByInvoice: Call<'invoice-payment:list-by-invoice'>
   }
+  readonly incomeExpense: {
+    readonly list: Call<'income-expense:list'>
+    readonly create: Call<'income-expense:create'>
+    readonly cancel: Call<'income-expense:cancel'>
+  }
   readonly cashMovement: {
     readonly createCollection: Call<'cash-movement:create-collection'>
     readonly createPayment: Call<'cash-movement:create-payment'>

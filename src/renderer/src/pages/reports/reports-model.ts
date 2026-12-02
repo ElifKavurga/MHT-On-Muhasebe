@@ -139,7 +139,7 @@ export function vatLabel(cents: number): string {
 
 /** Gelir/gider tablosu satırı. */
 export interface InvoiceSideRow {
-  key: 'income' | 'expense'
+  key: 'income' | 'expense' | 'other-income' | 'other-expense'
   label: string
   net: number
   vat: number
@@ -150,7 +150,23 @@ export interface InvoiceSideRow {
 export function invoiceSideRows(r: PeriodReport): InvoiceSideRow[] {
   return [
     { key: 'income', label: 'Gelir (satış faturaları)', ...r.income },
-    { key: 'expense', label: 'Gider (alış faturaları)', ...r.expense }
+    { key: 'expense', label: 'Gider (alış faturaları)', ...r.expense },
+    {
+      key: 'other-income',
+      label: 'Gelir (fatura dışı)',
+      net: r.other.income,
+      vat: 0,
+      gross: r.other.income,
+      invoiceCount: r.other.incomeCount
+    },
+    {
+      key: 'other-expense',
+      label: 'Gider (fatura dışı)',
+      net: r.other.expense,
+      vat: 0,
+      gross: r.other.expense,
+      invoiceCount: r.other.expenseCount
+    }
   ]
 }
 

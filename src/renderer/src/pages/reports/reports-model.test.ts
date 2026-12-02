@@ -29,6 +29,7 @@ const report = (over: Partial<PeriodReport> = {}): PeriodReport => ({
   ...RANGE,
   income: side,
   expense: side,
+  other: { income: 0, expense: 0, incomeCount: 0, expenseCount: 0 },
   profit: 0,
   vat: { collected: 0, paid: 0, net: 0 },
   cash: { opening: 0, openingEntries: 0, inflow: 0, outflow: 0, closing: 0, accounts: [] },
@@ -220,7 +221,9 @@ describe('tablolar', () => {
   it('gelir ve gider satırları', () => {
     expect(invoiceSideRows(data).map((r) => [r.label, r.net, r.gross, r.invoiceCount])).toEqual([
       ['Gelir (satış faturaları)', 10_000, 12_000, 2],
-      ['Gider (alış faturaları)', 4_000, 4_800, 1]
+      ['Gider (alış faturaları)', 4_000, 4_800, 1],
+      ['Gelir (fatura dışı)', 0, 0, 0],
+      ['Gider (fatura dışı)', 0, 0, 0]
     ])
   })
 

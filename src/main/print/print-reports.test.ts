@@ -190,7 +190,7 @@ describe('dönem raporu', () => {
       '2'
     ])
     expect(sides[1]?.[1]).toBe('120,00 ₺')
-    expect(html).toContain('Satış−alış farkı (kâr yönünde)</th><td class="num">130,00 ₺')
+    expect(html).toContain('Gelir−gider farkı (kâr yönünde)</th><td class="num">130,00 ₺')
     expect(html).toContain('Ödenecek KDV</th><td class="num">16,00 ₺')
     const cash = tableRows(html, 'Kasa ve banka')
     // Hesaplar ekrandaki sırayla (servis sırası).

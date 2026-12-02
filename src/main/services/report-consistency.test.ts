@@ -308,7 +308,7 @@ describe('dışa aktarılan rapor ekrandakiyle aynıdır', () => {
       filters: range
     })
     // 16 özet satırı + hesap başına 7 satır.
-    expect(result).toMatchObject({ status: 'saved', rowCount: 16 + 7 * r.cash.accounts.length })
+    expect(result).toMatchObject({ status: 'saved', rowCount: 18 + 7 * r.cash.accounts.length })
     const csv = readFileSync(file).subarray(3).toString('utf8')
     const tl = (c: number): string => {
       const abs = Math.abs(c)

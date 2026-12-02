@@ -72,7 +72,7 @@ describe('sıra dışı gider (gerçek veri)', () => {
     expect(byRule('UNUSUAL_EXPENSE')).toEqual([])
     const big = invoice('PURCHASE', '2026-12-05', 8_000) // 22.000: %220 kritik
     expect(byRule('UNUSUAL_EXPENSE')).toMatchObject([{ severity: 'CRITICAL', entityType: null }])
-    expect(byRule('UNUSUAL_EXPENSE')[0]?.reason).toContain('KDV hariç 220,00 ₺')
+    expect(byRule('UNUSUAL_EXPENSE')[0]?.reason).toContain('giderleri 220,00 ₺')
     invoices.cancel({ id: big })
     expect(byRule('UNUSUAL_EXPENSE')).toEqual([])
   })

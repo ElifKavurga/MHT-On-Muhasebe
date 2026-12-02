@@ -38,11 +38,12 @@ import {
   orDash,
   withFilterChange
 } from './cash-accounts/cash-accounts-list-model'
+import { IncomeExpenseTab } from './cash-accounts/IncomeExpenseTab'
 import { CashDayTab } from './cash-accounts/CashDayTab'
 
 const SEARCH_DEBOUNCE_MS = 300
 
-type CashTab = 'accounts' | 'day'
+type CashTab = 'accounts' | 'income-expense' | 'day'
 let rememberedTab: CashTab = 'accounts'
 
 /**
@@ -338,6 +339,7 @@ export function CashAccountsPage(): React.JSX.Element {
                 </AppTableCard>
               )
             },
+            { key: 'income-expense', label: 'Gelir/gider', children: <IncomeExpenseTab /> },
             { key: 'day', label: 'Gün sonu raporu', children: <CashDayTab /> }
           ]}
         />

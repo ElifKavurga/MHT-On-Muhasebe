@@ -38,10 +38,10 @@ const line = (
   count
 })
 
-/** Satış−alış farkı ve KDV durumunun yazıyla karşılığı (renk yerine metin). */
+/** Gelir−gider farkı ve KDV durumunun yazıyla karşılığı (renk yerine metin). */
 export function profitText(cents: number): string {
-  if (cents > 0) return 'Satış−alış farkı (kâr yönünde)'
-  return cents < 0 ? 'Satış−alış farkı (zarar yönünde)' : 'Satış−alış farkı (başa baş)'
+  if (cents > 0) return 'Gelir−gider farkı (kâr yönünde)'
+  return cents < 0 ? 'Gelir−gider farkı (zarar yönünde)' : 'Gelir−gider farkı (başa baş)'
 }
 
 export function vatText(cents: number): string {
@@ -58,6 +58,8 @@ export function periodReportLines(r: PeriodReport): ReportLine[] {
     line('Gider', 'Alış (KDV hariç)', r.expense.net, r.expense.invoiceCount),
     line('Gider', 'İndirilecek KDV', r.expense.vat),
     line('Gider', 'Alış (KDV dahil)', r.expense.gross),
+    line('Fatura dışı', 'Gelir', r.other.income, r.other.incomeCount),
+    line('Fatura dışı', 'Gider', r.other.expense, r.other.expenseCount),
     line('Fark', profitText(r.profit), r.profit),
     line('KDV', 'Hesaplanan', r.vat.collected),
     line('KDV', 'İndirilecek', r.vat.paid),

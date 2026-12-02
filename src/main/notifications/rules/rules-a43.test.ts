@@ -51,11 +51,11 @@ describe('sıra dışı gider', () => {
         entityType: null,
         entityId: null,
         key: '2026-12',
-        title: 'Sıra dışı gider: Aralık 2026 alışları ortalamanın üzerinde',
+        title: 'Sıra dışı gider: Aralık 2026 giderleri ortalamanın üzerinde',
         reason:
-          'Aralık 2026 alış faturaları KDV hariç 45.000,00 ₺; önceki 3 ayın (Eylül 2026 – Kasım 2026) ' +
-          'ortalaması 20.000,00 ₺. Oran %225; uyarı eşiği %150, kritik eşiği %200. Gider olarak alış ' +
-          'faturaları sayılır.'
+          'Aralık 2026 giderleri 45.000,00 ₺; önceki 3 ayın (Eylül 2026 – Kasım 2026) ' +
+          'ortalaması 20.000,00 ₺. Oran %225; uyarı eşiği %150, kritik eşiği %200. Gider olarak KDV hariç ' +
+          'alış faturaları ve fatura dışı giderler sayılır.'
       }
     ])
     expect(monthName('2027-01')).toBe('Ocak 2027')

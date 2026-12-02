@@ -618,4 +618,54 @@ test('vize demo senaryosu', async () => {
     await expect(returnRow).toContainText('1.560,00 ₺')
     await expect(returnRow).toContainText('SIA-')
   })
+
+  await test.step('fatura dışı gelir/gider: ekleme, iptal ve rapora yansıma (S7-A3.2)', async () => {
+    await goTo('Kasa/banka')
+    await page.getByRole('tab', { name: 'Gelir/gider' }).click()
+    await expect(page.getByText('Bu dönemde gelir veya gider kaydı yok')).toBeVisible()
+    // Erişilebilirlik listesindeki gizli kopyayı değil, görünen seçeneği seçer.
+    const pick = async (label: string, option: string): Promise<void> => {
+      await formItem(label).locator('.ant-select').click()
+      await page
+        .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')
+        .filter({ hasText: new RegExp(`^${option}`) })
+        .first()
+        .click()
+    }
+    const openForm = async (): Promise<void> => {
+      await page.getByRole('button', { name: 'Gelir/gider ekle' }).click()
+    }
+    await openForm()
+    // Kategori seçmeden kaydedilemez.
+    await page.getByRole('button', { name: /^Kaydet/ }).click()
+    await expect(page.getByText('Kategori seçin').first()).toBeVisible()
+    await pick('Kategori', 'Kira')
+    await pick('Kasa/banka hesabı', 'Merkez TL Kasası')
+    await fillField('Tutar', '1.500,00')
+    await page.getByRole('button', { name: /^Kaydet/ }).click()
+    await expect(page.getByText('Kayıt eklendi')).toBeVisible()
+    const rentRow = page.getByRole('row', { name: /Kira/ })
+    await expect(rentRow).toContainText('−1.500,00 ₺')
+    await expect(rentRow).toContainText('Geçerli')
+
+    // İptal: kayıt silinmez, durum "İptal" olur.
+    await page.getByRole('button', { name: 'Kira kaydını iptal et' }).click()
+    await page.getByRole('button', { name: 'İptal et', exact: true }).last().click()
+    await expect(rentRow).toContainText('İptal')
+
+    // Gelir: faiz geliri 250,00; rapora fatura dışı gelir olarak yansır.
+    await openForm()
+    await pick('Tür', 'Gelir')
+    await pick('Kategori', 'Faiz geliri')
+    await pick('Kasa/banka hesabı', 'Merkez TL Kasası')
+    await fillField('Tutar', '250,00')
+    await page.getByRole('button', { name: /^Kaydet/ }).click()
+    await expect(page.getByRole('row', { name: /Faiz geliri/ })).toContainText('250,00 ₺')
+    await page.screenshot({ path: join('test-results', 'income-expense.png') })
+
+    await goTo('Raporlar')
+    await page.getByRole('tab', { name: 'Dönem raporu' }).click()
+    await expect(page.getByRole('row', { name: /Gelir \(fatura dışı\)/ })).toContainText('250,00 ₺')
+    await expect(page.getByRole('row', { name: /Gider \(fatura dışı\)/ })).toContainText('0,00 ₺')
+  })
 })

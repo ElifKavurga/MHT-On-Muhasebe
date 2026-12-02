@@ -12,8 +12,8 @@ import { parseRetentionSetting } from '../../backup/retention'
 import type { NotificationRule, RuleContext, RuleFinding } from '../rule'
 
 /**
- * Sıra dışı gider kuralı (FR-47; eşikler kullanıcı kararı). Bu sürümde gider = onaylı alış faturaları
- * (KDV hariç); fatura dışı gider kayıtları (FR-34) Sprint 7'de eklenince kapsama alınmalı.
+ * Sıra dışı gider kuralı (FR-47; eşikler kullanıcı kararı). Gider = onaylı alış faturaları (KDV hariç,
+ * iade düşülür) + geçerli fatura dışı gider kayıtları (FR-34).
  * Bu ayın toplamı, önceki N tam ayın ortalamasının uyarı yüzdesini (150) aşarsa uyarı, kritik yüzdesini
  * (200) aşarsa kritik. Ortalama sıfırsa (önceki aylarda hiç alış yoksa) kural sessiz kalır: gerekçesiz
  * uyarı üretilmez. Ay başına tek bildirim; ay bitince kapanır.
@@ -24,7 +24,7 @@ export interface UnusualExpenseData {
   /** "YYYY-AA" */
   month: string
   current: number
-  /** Önceki tam aylar, en eskiden; her biri KDV hariç alış toplamı. */
+  /** Önceki tam aylar, en eskiden; her biri gider toplamı (alış faturaları KDV hariç + fatura dışı gider). */
   previous: { month: string; total: number }[]
   warnPct: number
   criticalPct: number
@@ -99,11 +99,11 @@ export function unusualExpenseFindings(d: UnusualExpenseData): RuleFinding[] {
       entityType: null,
       entityId: null,
       key: d.month,
-      title: `Sıra dışı gider: ${monthName(d.month)} alışları ortalamanın üzerinde`,
+      title: `Sıra dışı gider: ${monthName(d.month)} giderleri ortalamanın üzerinde`,
       reason:
-        `${monthName(d.month)} alış faturaları KDV hariç ${formatTL(d.current)}; önceki ${String(n)} ayın ` +
+        `${monthName(d.month)} giderleri ${formatTL(d.current)}; önceki ${String(n)} ayın ` +
         `(${span}) ortalaması ${formatTL(average)}. Oran %${String(ratio)}; uyarı eşiği %${String(d.warnPct)}, ` +
-        `kritik eşiği %${String(d.criticalPct)}. Gider olarak alış faturaları sayılır.`
+        `kritik eşiği %${String(d.criticalPct)}. Gider olarak KDV hariç alış faturaları ve fatura dışı giderler sayılır.`
     }
   ]
 }
@@ -113,19 +113,22 @@ export const unusualExpenseRule: NotificationRule<UnusualExpenseData> = {
   load: (db, ctx) => {
     const { warnPct, criticalPct, months } = unusualExpenseThresholds(ctx)
     const window = lastMonths(ctx.today, months + 1)
-    const totals = new Map(
-      (
-        db
-          .prepare(
-            `SELECT substr(issue_date, 1, 7) AS month,
-                    SUM(CASE WHEN is_return = 1 THEN -subtotal ELSE subtotal END) AS total
-               FROM Invoice
-              WHERE type = 'PURCHASE' AND status = 'ISSUED' AND issue_date BETWEEN ? AND ?
-              GROUP BY month`
-          )
-          .all(window.startDate, window.endDate) as { month: string; total: number }[]
-      ).map((r) => [r.month, r.total])
-    )
+    const totals = new Map<string, number>()
+    const rows = db
+      .prepare(
+        `SELECT month, SUM(total) AS total FROM (
+           SELECT substr(issue_date, 1, 7) AS month,
+                  CASE WHEN is_return = 1 THEN -subtotal ELSE subtotal END AS total
+             FROM Invoice
+            WHERE type = 'PURCHASE' AND status = 'ISSUED' AND issue_date BETWEEN @start AND @end
+           UNION ALL
+           SELECT substr(date, 1, 7), amount
+             FROM IncomeExpense
+            WHERE type = 'EXPENSE' AND status = 'ISSUED' AND date BETWEEN @start AND @end
+         ) GROUP BY month`
+      )
+      .all({ start: window.startDate, end: window.endDate }) as { month: string; total: number }[]
+    for (const r of rows) totals.set(r.month, r.total)
     const all = window.months
     const month = all[all.length - 1] ?? ''
     return {

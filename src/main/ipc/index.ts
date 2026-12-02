@@ -26,6 +26,7 @@ import { InvoiceService } from '../services/invoice-service'
 import { ProductService } from '../services/product-service'
 import { AccountMovementService } from '../services/account-movement-service'
 import { CashMovementService } from '../services/cash-movement-service'
+import { IncomeExpenseService } from '../services/income-expense-service'
 import { StockMovementService } from '../services/stock-movement-service'
 import { SettingService } from '../services/setting-service'
 import { SetupService } from '../services/setup-service'
@@ -107,6 +108,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   const stockMovements = new StockMovementService(db, session)
   const accountMovements = new AccountMovementService(db, session)
   const cashMovements = new CashMovementService(db, session)
+  const incomeExpenses = new IncomeExpenseService(db, session)
   const dashboard = new DashboardService(db, session)
   const demo = new DemoService(db, session)
   const invoicePayments = new InvoicePaymentService(db, session)
@@ -326,6 +328,9 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('invoice-payment:list-by-invoice', (request) => invoicePayments.listByInvoice(request))
   handleIpc('cash-movement:transfer', (request) => cashMovements.transferBetweenAccounts(request))
   handleIpc('cash-movement:list', (request) => cashMovements.list(request))
+  handleIpc('income-expense:list', (request) => incomeExpenses.list(request))
+  handleIpc('income-expense:create', (request) => incomeExpenses.create(request))
+  handleIpc('income-expense:cancel', (request) => incomeExpenses.cancel(request))
   handleIpc('report:get-period', (request) => reports.getPeriodReport(request))
   handleIpc('report:get-aging', (request) => aging.getAging(request))
   handleIpc('report:get-cash-day', (request) => cashDay.getDayEnd(request))

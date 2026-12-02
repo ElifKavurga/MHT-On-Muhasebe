@@ -41,7 +41,7 @@ const INVOICE_COLUMNS: ColumnsType<InvoiceSideRow> = [
   { title: 'KDV hariç', dataIndex: 'net', ...MONEY_COLUMN, render: money },
   { title: 'KDV', dataIndex: 'vat', ...MONEY_COLUMN, render: money },
   { title: 'KDV dahil', dataIndex: 'gross', ...MONEY_COLUMN, render: money },
-  { title: 'Fatura', dataIndex: 'invoiceCount', width: 80, align: 'right' }
+  { title: 'Adet', dataIndex: 'invoiceCount', width: 80, align: 'right' }
 ]
 
 /** Nakit tablosu dar tutar sütunlarıyla: 1440 pikselde "Dönem sonu" kaydırmadan görünür. */
@@ -94,7 +94,7 @@ function ReportBody({ report }: { report: PeriodReport }): React.JSX.Element {
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <Typography.Text type="secondary">
-        {rangeLabel(report)} arası onaylı faturalar ve nakit hareketleri
+        {rangeLabel(report)} arası onaylı faturalar, fatura dışı gelir/gider ve nakit hareketleri
       </Typography.Text>
       <section aria-label="Dönem özeti" className="mht-dash-kpis">
         <KpiCard
@@ -108,7 +108,7 @@ function ReportBody({ report }: { report: PeriodReport }): React.JSX.Element {
           hint={`${String(report.expense.invoiceCount)} alış faturası`}
         />
         <KpiCard
-          label="Satış − alış farkı"
+          label="Gelir − gider farkı"
           value={formatTL(report.profit)}
           tag={<Tag color={PROFIT_TAG_COLOR[tone]}>{PROFIT_LABELS[tone]}</Tag>}
           hint={PROFIT_NOTE}
