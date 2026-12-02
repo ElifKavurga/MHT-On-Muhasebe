@@ -1,16 +1,5 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
-import {
-  Button,
-  Input,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Tabs,
-  Tag,
-  Typography,
-  message
-} from 'antd'
+import { Button, Input, Select, Space, Tabs, Tag, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
@@ -18,10 +7,10 @@ import { CashAccountFormModal } from '@renderer/components/cash-accounts/CashAcc
 import type { CashAccountFormMode } from '@renderer/components/cash-accounts/cash-account-form-model'
 import { CashMovementsModal } from '@renderer/components/cash-accounts/CashMovementsModal'
 import { TableSurface } from '@renderer/components/TableSurface'
-import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
-import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
+import { AppList } from '@renderer/components/list/AppList'
+import type { RowAction } from '@renderer/components/list/list-model'
+import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
 import type { CashAccountRecord } from '@shared/types/cash-account'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -108,12 +97,18 @@ export function CashAccountsPage(): React.JSX.Element {
   )
 
   const columns: ColumnsType<CashAccountRecord> = [
-    { title: 'Hesap kodu', dataIndex: 'code', width: 110, render: (v: string | null) => orDash(v) },
-    { title: 'Hesap adı', dataIndex: 'name', width: TEXT_COLUMN_WIDTH, ellipsis: true },
+    {
+      title: 'Hesap kodu',
+      dataIndex: 'code',
+      width: 110,
+      responsive: ['xl'],
+      render: (v: string | null) => orDash(v)
+    },
+    { title: 'Hesap adı', dataIndex: 'name', ellipsis: true },
     {
       title: 'Tür',
       dataIndex: 'type',
-      width: 130,
+      width: 110,
       render: (type: CashAccountRecord['type']) => (
         <Tag color={TYPE_TAG_COLOR[type]}>{TYPE_LABELS[type]}</Tag>
       )
@@ -123,62 +118,55 @@ export function CashAccountsPage(): React.JSX.Element {
       key: 'bank',
       width: 200,
       ellipsis: true,
+      responsive: ['xxl'],
       render: (_: unknown, record) => bankText(record)
     },
     {
       title: 'Bakiye',
       dataIndex: 'balance',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
       render: (v: number) => formatTL(v)
     },
     {
       title: 'Durum',
       dataIndex: 'isActive',
-      width: 90,
+      width: LIST_COLUMN_WIDTH.status,
       render: (active: boolean) => (active ? <Tag color="success">Aktif</Tag> : <Tag>Pasif</Tag>)
+    }
+  ]
+
+  const rowActions = (record: CashAccountRecord): RowAction<CashAccountRecord>[] => [
+    {
+      key: 'edit',
+      label: 'Düzenle',
+      onSelect: () => {
+        setFormTarget({ mode: 'edit', record })
+      }
     },
     {
-      title: 'İşlemler',
-      key: 'actions',
-      width: 290,
-      render: (_: unknown, record) => (
-        <Space size="small">
-          <Button
-            size="small"
-            type="link"
-            onClick={() => {
-              setFormTarget({ mode: 'edit', record })
-            }}
-          >
-            Düzenle
-          </Button>
-          <Button
-            size="small"
-            type="link"
-            onClick={() => {
-              setMovementsOf(record)
-            }}
-          >
-            Kasa/banka hareketleri
-          </Button>
-          {record.isActive ? (
-            <Popconfirm
-              title="Hesap pasife alınsın mı?"
-              description="Kayıt silinmez; listede pasif olarak görünür."
-              okText="Pasife al"
-              cancelText="Vazgeç"
-              onConfirm={() => {
-                void archive(record)
-              }}
-            >
-              <Button size="small" type="link">
-                Pasife al
-              </Button>
-            </Popconfirm>
-          ) : null}
-        </Space>
-      )
-    }
+      key: 'movements',
+      label: 'Kasa/banka hareketleri',
+      onSelect: () => {
+        setMovementsOf(record)
+      }
+    },
+    ...(record.isActive
+      ? [
+          {
+            key: 'archive',
+            label: 'Pasife al',
+            confirm: {
+              title: 'Hesap pasife alınsın mı?',
+              description: 'Kayıt silinmez; listede pasif olarak görünür.',
+              okText: 'Pasife al'
+            },
+            onSelect: () => {
+              void archive(record)
+            }
+          }
+        ]
+      : [])
   ]
 
   const toolbar = (
@@ -192,7 +180,7 @@ export function CashAccountsPage(): React.JSX.Element {
         onChange={(e) => {
           setSearchText(e.target.value)
         }}
-        style={{ width: 300 }}
+        style={{ flex: '1 1 200px', maxWidth: 300, minWidth: 160 }}
       />
       <Select
         aria-label="Hesap türü"
@@ -212,7 +200,7 @@ export function CashAccountsPage(): React.JSX.Element {
         }}
         style={{ width: 120 }}
       />
-      <div style={{ flex: 1 }} />
+      <div style={{ flex: '1 1 0' }} />
       <Button
         type="primary"
         icon={<PlusOutlined />}
@@ -225,72 +213,39 @@ export function CashAccountsPage(): React.JSX.Element {
     </div>
   )
 
-  let body: React.JSX.Element
-  switch (state.status) {
-    case 'loading':
-      body = <LoadingState message="Hesaplar yükleniyor" />
-      break
-    case 'error':
-      body = (
-        <div style={{ padding: 12 }}>
-          <ErrorState
-            message={state.message}
-            hint="Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın."
-            onRetry={reload}
-          />
-        </div>
-      )
-      break
-    case 'empty':
-      body = state.hasFilters ? (
-        <EmptyState
-          title="Aramaya uyan hesap bulunamadı"
-          description="Arama metnini veya süzgeçleri değiştirin"
-          action={
-            <Button
-              onClick={() => {
-                setSearchText('')
-                setFilters(INITIAL_FILTERS)
-              }}
-            >
-              Süzgeçleri temizle
-            </Button>
-          }
-        />
-      ) : (
-        <EmptyState
-          title="Henüz kasa veya banka hesabı bulunmuyor"
-          description="Kasa, banka ve POS hesapları eklenince burada listelenir"
-        />
-      )
-      break
-    case 'ready':
-      body = (
-        <Table<CashAccountRecord>
-          size="small"
-          rowKey="id"
-          scroll={tableScroll(columns)}
-          columns={columns}
-          dataSource={state.items}
-          pagination={{
-            current: filters.page,
-            pageSize: filters.pageSize,
-            total: state.total,
-            showSizeChanger: true,
-            pageSizeOptions: [...PAGE_SIZE_OPTIONS],
-            showTotal: (total) => `Toplam ${String(total)} hesap`
-          }}
-          onChange={(pagination) => {
-            setFilters((c) => ({
-              ...c,
-              page: pagination.current ?? 1,
-              pageSize: pagination.pageSize ?? c.pageSize
-            }))
-          }}
-        />
-      )
-      break
-  }
+  const body = (
+    <AppList<CashAccountRecord>
+      state={state}
+      columns={columns}
+      rowKey="id"
+      onOpen={setMovementsOf}
+      actions={rowActions}
+      rowLabel={(r) => r.name}
+      selectedKey={movementsOf?.id ?? null}
+      pagination={{
+        page: filters.page,
+        pageSize: filters.pageSize,
+        pageSizeOptions: PAGE_SIZE_OPTIONS,
+        onChange: (page, pageSize) => {
+          setFilters((c) => ({ ...c, page, pageSize }))
+        }
+      }}
+      labels={{
+        loading: 'Hesaplar yükleniyor',
+        emptyTitle: 'Henüz kasa veya banka hesabı bulunmuyor',
+        emptyHint: 'Kasa, banka ve POS hesapları eklenince burada listelenir',
+        emptyFilteredTitle: 'Aramaya uyan hesap bulunamadı',
+        emptyFilteredHint: 'Arama metnini veya süzgeçleri değiştirin',
+        totalNoun: 'hesap',
+        errorHint: 'Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın.'
+      }}
+      onRetry={reload}
+      onClearFilters={() => {
+        setSearchText('')
+        setFilters(INITIAL_FILTERS)
+      }}
+    />
+  )
 
   return (
     <TableSurface>

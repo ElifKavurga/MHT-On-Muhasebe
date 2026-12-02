@@ -25,6 +25,13 @@
   }
 }
 
+/* Dönem raporu: beş özet kutusu tek satırda */
+@media (min-width: 1360px) {
+  .mht-dash-kpis--five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 /* Grafik ve liste kartları: yan yana sığmazsa alt satıra geçer. */
 .mht-dash-row {
   display: grid;

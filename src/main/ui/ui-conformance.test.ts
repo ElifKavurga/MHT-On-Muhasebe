@@ -84,24 +84,20 @@ describe('ana sayfalar: durumlar ve sayfalama', () => {
     expect(src).toMatch(/<EmptyState\b/)
     expect(src).toMatch(/<ErrorState\b/)
   })
-
-  it.each(['Invoices', 'Products', 'CashAccounts', 'Backups'])(
-    '%sPage tabloyu sunucu tarafı sayfalamayla gösterir',
-    (name) => {
-      const src = read(`pages/${name}Page.tsx`)
-      expect(src).toMatch(/pageSize: filters\.pageSize/)
-      expect(src).toMatch(/pageSizeOptions: \[\.\.\.PAGE_SIZE_OPTIONS\]/)
-      expect(src).toMatch(/total:/)
-    }
-  )
 })
 
 describe('ortak liste (AppList)', () => {
-  it('Cariler sayfası ortak listeyi sunucu tarafı sayfalamayla kullanır', () => {
-    const page = read('pages/CustomersPage.tsx')
-    expect(page).toMatch(/<AppList\b/)
-    expect(page).toMatch(/pageSize: filters\.pageSize/)
-    expect(page).toMatch(/pageSizeOptions: PAGE_SIZE_OPTIONS/)
+  it.each(['Customers', 'Invoices', 'Products', 'CashAccounts', 'Backups'])(
+    '%sPage ortak listeyi sunucu tarafı sayfalamayla kullanır',
+    (name) => {
+      const page = read(`pages/${name}Page.tsx`)
+      expect(page).toMatch(/<AppList\b/)
+      expect(page).toMatch(/pageSize: filters\.pageSize/)
+      expect(page).toMatch(/pageSizeOptions: (\[\.\.\.PAGE_SIZE_OPTIONS\]|PAGE_SIZE_OPTIONS)/)
+    }
+  )
+
+  it('ortak liste toplamı sunucudan alır ve sayfa boyutu seçtirir', () => {
     const list = read('components/list/AppList.tsx')
     expect(list).toMatch(/total: state\.total/)
     expect(list).toMatch(/showSizeChanger/)

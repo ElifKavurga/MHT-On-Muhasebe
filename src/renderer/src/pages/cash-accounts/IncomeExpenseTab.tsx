@@ -1,17 +1,4 @@
-import {
-  Alert,
-  Button,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-  message
-} from 'antd'
+import { Alert, Button, Form, Input, Modal, Select, Space, Tag, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form'
@@ -24,7 +11,9 @@ import {
   loadAccountOptions
 } from '@renderer/components/customers/collection-payment-model'
 import { SHORTCUTS } from '@renderer/shortcuts'
-import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
+import { AppList } from '@renderer/components/list/AppList'
+import type { ListViewState, RowAction } from '@renderer/components/list/list-model'
+import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
 import {
   INCOME_EXPENSE_STATUS_LABELS,
   INCOME_EXPENSE_TYPE_LABELS
@@ -89,65 +78,77 @@ export function IncomeExpenseTab(): React.JSX.Element {
   }
 
   const columns: ColumnsType<IncomeExpenseRecord> = [
-    { title: 'Tarih', dataIndex: 'date', width: 100, render: (v: string) => formatDate(v) },
+    {
+      title: 'Tarih',
+      dataIndex: 'date',
+      width: LIST_COLUMN_WIDTH.date,
+      render: (v: string) => formatDate(v)
+    },
     {
       title: 'Tür',
       dataIndex: 'type',
-      width: 80,
+      width: 72,
       render: (v: IncomeExpenseRecord['type']) => INCOME_EXPENSE_TYPE_LABELS[v]
     },
-    { title: 'Kategori', dataIndex: 'category', width: 190, ellipsis: true },
-    { title: 'Hesap', dataIndex: 'cashAccountName', width: 170, ellipsis: true },
+    { title: 'Kategori', dataIndex: 'category', width: 170, ellipsis: true },
+    { title: 'Hesap', dataIndex: 'cashAccountName', ellipsis: true },
     {
       title: 'Belge no',
       dataIndex: 'documentNo',
       width: 120,
       ellipsis: true,
+      responsive: ['xxl'],
       render: (v: string | null) => v ?? '–'
     },
     {
       title: 'Açıklama',
       dataIndex: 'description',
-      width: 220,
       ellipsis: true,
+      responsive: ['xl'],
       render: (v: string | null) => v ?? '–'
     },
     {
       title: 'Tutar',
       dataIndex: 'amount',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
       render: (v: number, r) => (r.type === 'INCOME' ? '' : '−') + formatTL(v)
     },
     {
       title: 'Durum',
       dataIndex: 'status',
-      width: 90,
+      width: LIST_COLUMN_WIDTH.status,
       render: (v: IncomeExpenseRecord['status']) => (
         <Tag color={v === 'ISSUED' ? 'success' : 'default'}>{INCOME_EXPENSE_STATUS_LABELS[v]}</Tag>
       )
-    },
-    {
-      title: 'İşlem',
-      key: 'actions',
-      width: 90,
-      render: (_, r) =>
-        r.status === 'ISSUED' ? (
-          <Popconfirm
-            title="Kaydı iptal et"
-            description="Kasa/banka hareketi ters kayıtla düzeltilir. Kayıt silinmez."
-            okText="İptal et"
-            cancelText="Vazgeç"
-            onConfirm={() => {
-              void cancelRecord(r.id)
-            }}
-          >
-            <Button type="link" size="small" aria-label={`${r.category} kaydını iptal et`}>
-              İptal et
-            </Button>
-          </Popconfirm>
-        ) : null
     }
   ]
+
+  const rowActions = (r: IncomeExpenseRecord): RowAction<IncomeExpenseRecord>[] =>
+    r.status === 'ISSUED'
+      ? [
+          {
+            key: 'cancel',
+            label: 'İptal et',
+            danger: true,
+            confirm: {
+              title: 'Kayıt iptal edilsin mi?',
+              description: 'Kasa/banka hareketi ters kayıtla düzeltilir. Kayıt silinmez.',
+              okText: 'İptal et'
+            },
+            onSelect: () => {
+              void cancelRecord(r.id)
+            }
+          }
+        ]
+      : []
+
+  const listState: ListViewState<IncomeExpenseRecord> =
+    state.status === 'ready'
+      ? { status: 'ready', items: state.data.items, total: state.data.items.length }
+      : state.status === 'empty'
+        ? { status: 'empty', hasFilters: false }
+        : state
 
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
@@ -185,27 +186,26 @@ export function IncomeExpenseTab(): React.JSX.Element {
           </Button>
         </section>
       </AppTableCard>
-      {state.status === 'loading' ? (
-        <LoadingState message="Gelir ve gider kayıtları yükleniyor" />
-      ) : state.status === 'error' ? (
-        <ErrorState message={state.message} hint="Tekrar deneyin" onRetry={reload} />
-      ) : state.status === 'empty' ? (
-        <EmptyState
-          title="Bu dönemde gelir veya gider kaydı yok"
-          description="Faturası olmayan kira, faiz, banka masrafı gibi kayıtları buradan ekleyin"
+      <AppTableCard>
+        <AppList<IncomeExpenseRecord>
+          state={listState}
+          columns={columns}
+          rowKey="id"
+          actions={rowActions}
+          rowLabel={(r) => r.category}
+          labels={{
+            loading: 'Gelir ve gider kayıtları yükleniyor',
+            emptyTitle: 'Bu dönemde gelir veya gider kaydı yok',
+            emptyHint: 'Faturası olmayan kira, faiz, banka masrafı gibi kayıtları buradan ekleyin',
+            emptyFilteredTitle: 'Bu dönemde gelir veya gider kaydı yok',
+            emptyFilteredHint:
+              'Faturası olmayan kira, faiz, banka masrafı gibi kayıtları buradan ekleyin',
+            totalNoun: 'kayıt',
+            errorHint: 'Tekrar deneyin'
+          }}
+          onRetry={reload}
         />
-      ) : (
-        <AppTableCard>
-          <Table<IncomeExpenseRecord>
-            size="small"
-            rowKey="id"
-            pagination={false}
-            columns={columns}
-            scroll={tableScroll(columns)}
-            dataSource={state.data.items}
-          />
-        </AppTableCard>
-      )}
+      </AppTableCard>
       <Modal
         open={formOpen}
         title="Gelir/gider ekle"

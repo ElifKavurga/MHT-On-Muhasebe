@@ -98,7 +98,7 @@ function ReportBody({ report }: { report: PeriodReport }): React.JSX.Element {
       <Typography.Text type="secondary">
         {rangeLabel(report)} arası onaylı faturalar, fatura dışı gelir/gider ve nakit hareketleri
       </Typography.Text>
-      <section aria-label="Dönem özeti" className="mht-dash-kpis">
+      <section aria-label="Dönem özeti" className="mht-dash-kpis mht-dash-kpis--five">
         <KpiCard
           label="Gelir (KDV hariç)"
           value={formatTL(report.income.net)}

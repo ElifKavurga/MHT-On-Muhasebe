@@ -1,16 +1,5 @@
 import { PlusOutlined, SearchOutlined, WarningOutlined } from '@ant-design/icons'
-import {
-  Button,
-  Input,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Tooltip,
-  Typography,
-  message
-} from 'antd'
+import { Button, Input, Select, Space, Tag, Tooltip, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
@@ -25,10 +14,10 @@ import { ImportButton } from '@renderer/components/import/ImportButton'
 import { ImportTemplateButton } from '@renderer/components/import/ImportTemplateButton'
 import { ExportButton } from '@renderer/components/export/ExportButton'
 import { withoutPaging } from '@renderer/components/export/export-model'
-import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
-import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
+import { AppList } from '@renderer/components/list/AppList'
+import type { RowAction } from '@renderer/components/list/list-model'
+import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
 import type { ProductRecord } from '@shared/types/product'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -109,33 +98,48 @@ export function ProductsPage(): React.JSX.Element {
   )
 
   const columns: ColumnsType<ProductRecord> = [
-    { title: 'Stok kodu', dataIndex: 'code', width: 110, render: (v: string | null) => orDash(v) },
-    { title: 'Barkod', dataIndex: 'barcode', width: 140, render: (v: string | null) => orDash(v) },
-    { title: 'Ürün adı', dataIndex: 'name', width: TEXT_COLUMN_WIDTH, ellipsis: true },
-    { title: 'Birim', dataIndex: 'unit', width: 80 },
+    {
+      title: 'Stok kodu',
+      dataIndex: 'code',
+      width: 110,
+      responsive: ['xl'],
+      render: (v: string | null) => orDash(v)
+    },
+    {
+      title: 'Barkod',
+      dataIndex: 'barcode',
+      width: 140,
+      responsive: ['xxl'],
+      render: (v: string | null) => orDash(v)
+    },
+    { title: 'Ürün adı', dataIndex: 'name', ellipsis: true },
+    { title: 'Birim', dataIndex: 'unit', width: 72 },
     {
       title: 'KDV',
       dataIndex: 'vatRate',
       ...MONEY_COLUMN,
-      width: 70,
+      width: 64,
       render: (v: number) => vatText(v)
     },
     {
       title: 'Alış fiyatı',
       dataIndex: 'purchasePrice',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
+      responsive: ['xl'],
       render: (v: number) => formatTL(v)
     },
     {
       title: 'Satış fiyatı',
       dataIndex: 'salePrice',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
       render: (v: number) => formatTL(v)
     },
     {
       title: 'Stok',
       key: 'stock',
-      width: 210,
+      width: 150,
       render: (_: unknown, record) => (
         <Space size={6}>
           <span className="mht-money">{String(record.stockQuantity)}</span>
@@ -152,51 +156,42 @@ export function ProductsPage(): React.JSX.Element {
     {
       title: 'Durum',
       dataIndex: 'isActive',
-      width: 90,
+      width: LIST_COLUMN_WIDTH.status,
       render: (active: boolean) => (active ? <Tag color="success">Aktif</Tag> : <Tag>Pasif</Tag>)
+    }
+  ]
+
+  const rowActions = (record: ProductRecord): RowAction<ProductRecord>[] => [
+    {
+      key: 'edit',
+      label: 'Düzenle',
+      onSelect: () => {
+        setFormTarget({ mode: 'edit', record })
+      }
     },
     {
-      title: 'İşlemler',
-      key: 'actions',
-      width: 270,
-      render: (_: unknown, record) => (
-        <Space size="small">
-          <Button
-            size="small"
-            type="link"
-            onClick={() => {
-              setFormTarget({ mode: 'edit', record })
-            }}
-          >
-            Düzenle
-          </Button>
-          <Button
-            size="small"
-            type="link"
-            onClick={() => {
-              setMovementsOf(record)
-            }}
-          >
-            Stok hareketleri
-          </Button>
-          {record.isActive ? (
-            <Popconfirm
-              title="Ürün pasife alınsın mı?"
-              description="Kayıt silinmez; listede pasif olarak görünür."
-              okText="Pasife al"
-              cancelText="Vazgeç"
-              onConfirm={() => {
-                void archive(record)
-              }}
-            >
-              <Button size="small" type="link">
-                Pasife al
-              </Button>
-            </Popconfirm>
-          ) : null}
-        </Space>
-      )
-    }
+      key: 'movements',
+      label: 'Stok hareketleri',
+      onSelect: () => {
+        setMovementsOf(record)
+      }
+    },
+    ...(record.isActive
+      ? [
+          {
+            key: 'archive',
+            label: 'Pasife al',
+            confirm: {
+              title: 'Ürün pasife alınsın mı?',
+              description: 'Kayıt silinmez; listede pasif olarak görünür.',
+              okText: 'Pasife al'
+            },
+            onSelect: () => {
+              void archive(record)
+            }
+          }
+        ]
+      : [])
   ]
 
   const toolbar = (
@@ -210,7 +205,7 @@ export function ProductsPage(): React.JSX.Element {
         onChange={(e) => {
           setSearchText(e.target.value)
         }}
-        style={{ width: 280 }}
+        style={{ flex: '1 1 200px', maxWidth: 300, minWidth: 160 }}
       />
       <Select
         aria-label="Birim"
@@ -230,7 +225,7 @@ export function ProductsPage(): React.JSX.Element {
         }}
         style={{ width: 120 }}
       />
-      <div style={{ flex: 1 }} />
+      <div style={{ flex: '1 1 0' }} />
       <ImportButton kind="product" onImported={reload} />
       <ImportTemplateButton kind="product" />
       <ExportButton target={{ list: 'product', filters: withoutPaging(toListRequest(filters)) }} />
@@ -267,72 +262,39 @@ export function ProductsPage(): React.JSX.Element {
     </div>
   )
 
-  let body: React.JSX.Element
-  switch (state.status) {
-    case 'loading':
-      body = <LoadingState message="Ürünler yükleniyor" />
-      break
-    case 'error':
-      body = (
-        <div style={{ padding: 12 }}>
-          <ErrorState
-            message={state.message}
-            hint="Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın."
-            onRetry={reload}
-          />
-        </div>
-      )
-      break
-    case 'empty':
-      body = state.hasFilters ? (
-        <EmptyState
-          title="Aramaya uyan ürün bulunamadı"
-          description="Arama metnini veya süzgeçleri değiştirin"
-          action={
-            <Button
-              onClick={() => {
-                setSearchText('')
-                setFilters(INITIAL_FILTERS)
-              }}
-            >
-              Süzgeçleri temizle
-            </Button>
-          }
-        />
-      ) : (
-        <EmptyState
-          title="Henüz ürün kaydı bulunmuyor"
-          description="Ürün ve stok kartları eklenince burada listelenir"
-        />
-      )
-      break
-    case 'ready':
-      body = (
-        <Table<ProductRecord>
-          size="small"
-          rowKey="id"
-          scroll={tableScroll(columns)}
-          columns={columns}
-          dataSource={state.items}
-          pagination={{
-            current: filters.page,
-            pageSize: filters.pageSize,
-            total: state.total,
-            showSizeChanger: true,
-            pageSizeOptions: [...PAGE_SIZE_OPTIONS],
-            showTotal: (total) => `Toplam ${String(total)} ürün`
-          }}
-          onChange={(pagination) => {
-            setFilters((c) => ({
-              ...c,
-              page: pagination.current ?? 1,
-              pageSize: pagination.pageSize ?? c.pageSize
-            }))
-          }}
-        />
-      )
-      break
-  }
+  const body = (
+    <AppList<ProductRecord>
+      state={state}
+      columns={columns}
+      rowKey="id"
+      onOpen={setMovementsOf}
+      actions={rowActions}
+      rowLabel={(r) => r.name}
+      selectedKey={movementsOf?.id ?? null}
+      pagination={{
+        page: filters.page,
+        pageSize: filters.pageSize,
+        pageSizeOptions: PAGE_SIZE_OPTIONS,
+        onChange: (page, pageSize) => {
+          setFilters((c) => ({ ...c, page, pageSize }))
+        }
+      }}
+      labels={{
+        loading: 'Ürünler yükleniyor',
+        emptyTitle: 'Henüz ürün kaydı bulunmuyor',
+        emptyHint: 'Ürün ve stok kartları eklenince burada listelenir',
+        emptyFilteredTitle: 'Aramaya uyan ürün bulunamadı',
+        emptyFilteredHint: 'Arama metnini veya süzgeçleri değiştirin',
+        totalNoun: 'ürün',
+        errorHint: 'Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın.'
+      }}
+      onRetry={reload}
+      onClearFilters={() => {
+        setSearchText('')
+        setFilters(INITIAL_FILTERS)
+      }}
+    />
+  )
 
   return (
     <TableSurface>

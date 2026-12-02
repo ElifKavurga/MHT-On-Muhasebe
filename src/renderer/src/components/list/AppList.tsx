@@ -34,7 +34,8 @@ interface AppListProps<T extends object> {
   rowLabel?: (row: T) => string
   /** Detayı açık olan satır (mavi şeritle işaretlenir). */
   selectedKey?: Key | null
-  pagination: ListPagination
+  /** Verilmezse sayfalama yoktur (dönem süzgeciyle sınırlı kısa listeler). */
+  pagination?: ListPagination
   labels: ListLabels
   onRetry: () => void
   /** Süzgeçliyken boş sonuçta "Süzgeçleri temizle" düğmesi. */
@@ -177,16 +178,20 @@ export function AppList<T extends object>({
               }
             : {}
         }
-        pagination={{
-          current: pagination.page,
-          pageSize: pagination.pageSize,
-          total: state.total,
-          showSizeChanger: true,
-          pageSizeOptions: [...pagination.pageSizeOptions],
-          showTotal: (total) => totalText(total, labels.totalNoun)
-        }}
+        pagination={
+          pagination
+            ? {
+                current: pagination.page,
+                pageSize: pagination.pageSize,
+                total: state.total,
+                showSizeChanger: true,
+                pageSizeOptions: [...pagination.pageSizeOptions],
+                showTotal: (total) => totalText(total, labels.totalNoun)
+              }
+            : false
+        }
         onChange={(p) => {
-          pagination.onChange(p.current ?? 1, p.pageSize ?? pagination.pageSize)
+          pagination?.onChange(p.current ?? 1, p.pageSize ?? pagination.pageSize)
         }}
       />
     </div>

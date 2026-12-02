@@ -1,16 +1,4 @@
-import {
-  Alert,
-  Button,
-  Dropdown,
-  Form,
-  Input,
-  Modal,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography
-} from 'antd'
+import { Alert, Button, Form, Input, Modal, Select, Space, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -22,12 +10,14 @@ import {
   useWatch
 } from 'react-hook-form'
 import { AppTableCard } from '@renderer/components/AppTableCard'
-import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
+import { EmptyState } from '@renderer/components/common/EmptyState'
+import { AppList } from '@renderer/components/list/AppList'
+import type { ListViewState, RowAction } from '@renderer/components/list/list-model'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { SHORTCUTS } from '@renderer/shortcuts'
-import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
+import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
 import {
   CHEQUE_KIND_LABELS,
   CHEQUE_STATUS_LABELS,
@@ -101,22 +91,34 @@ export function ChequesPage(): React.JSX.Element {
   }
 
   const columns: ColumnsType<ChequeRecord> = [
-    { title: 'Vade', dataIndex: 'dueDate', width: 105, render: (v: string) => formatDate(v) },
+    {
+      title: 'Vade',
+      dataIndex: 'dueDate',
+      width: LIST_COLUMN_WIDTH.date,
+      render: (v: string) => formatDate(v)
+    },
     { title: 'Tür', key: 'kind', width: 120, render: (_, c) => kindDirectionText(c) },
-    { title: 'Numara', dataIndex: 'documentNumber', width: 120, ellipsis: true },
-    { title: 'Cari', dataIndex: 'partyName', width: 200, ellipsis: true },
+    { title: 'Numara', dataIndex: 'documentNumber', width: 110, ellipsis: true },
+    { title: 'Cari', dataIndex: 'partyName', ellipsis: true },
     {
       title: 'Banka',
       dataIndex: 'bankName',
       width: 150,
       ellipsis: true,
+      responsive: ['xxl'],
       render: (v: string | null) => v ?? '–'
     },
-    { title: 'Tutar', dataIndex: 'amount', ...MONEY_COLUMN, render: (v: number) => formatTL(v) },
+    {
+      title: 'Tutar',
+      dataIndex: 'amount',
+      ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
+      render: (v: number) => formatTL(v)
+    },
     {
       title: 'Durum',
       dataIndex: 'status',
-      width: 190,
+      width: 170,
       render: (v: ChequeStatus, c) => (
         <Space size={4}>
           <Tag color={STATUS_TAG_COLOR[v] ?? 'default'}>{CHEQUE_STATUS_LABELS[v]}</Tag>
@@ -125,42 +127,29 @@ export function ChequesPage(): React.JSX.Element {
       )
     },
     {
-      title: 'İşlem',
-      key: 'actions',
-      width: 110,
-      render: (_, c) => {
-        const options = availableTransitions(c)
-        if (options.length === 0) return '–'
-        return (
-          <Dropdown
-            trigger={['click']}
-            autoFocus
-            menu={{
-              items: options.map((to) => ({
-                key: to,
-                label: TRANSITION_ACTIONS[to],
-                danger: to === 'BOUNCED' || to === 'CANCELLED'
-              })),
-              onClick: ({ key }) => {
-                setTransition({ cheque: c, to: key as TransitionTarget['to'] })
-              }
-            }}
-          >
-            <Button size="small" aria-label={`${c.documentNumber} için işlem seç`}>
-              İşlem
-            </Button>
-          </Dropdown>
-        )
-      }
-    },
-    {
       title: 'Açıklama',
       dataIndex: 'description',
       width: 200,
       ellipsis: true,
+      responsive: ['xxl'],
       render: (v: string | null) => v ?? '–'
     }
   ]
+
+  const rowActions = (c: ChequeRecord): RowAction<ChequeRecord>[] =>
+    availableTransitions(c).map((to) => ({
+      key: to,
+      label: TRANSITION_ACTIONS[to],
+      danger: to === 'BOUNCED' || to === 'CANCELLED',
+      onSelect: () => {
+        setTransition({ cheque: c, to })
+      }
+    }))
+
+  const listState: ListViewState<ChequeRecord> =
+    state.status === 'ready'
+      ? { status: 'ready', items: state.data.items, total: state.data.items.length }
+      : state
 
   return (
     <TableSurface>
@@ -225,29 +214,23 @@ export function ChequesPage(): React.JSX.Element {
               style={{ margin: '0 12px 12px' }}
             />
           ) : null}
-          {state.status === 'loading' ? (
-            <LoadingState message="Çek/senet kayıtları yükleniyor" />
-          ) : state.status === 'error' ? (
-            <ErrorState message={state.message} hint="Tekrar deneyin" onRetry={reload} />
-          ) : state.status === 'empty' ? (
-            <EmptyState
-              title={state.hasFilters ? 'Süzgece uyan kayıt yok' : 'Henüz çek veya senet yok'}
-              description={
-                state.hasFilters
-                  ? 'Süzgeci değiştirin veya temizleyin'
-                  : 'Alınan veya verilen çek/senet eklemek için üstteki düğmeyi kullanın'
-              }
-            />
-          ) : (
-            <Table<ChequeRecord>
-              size="small"
-              rowKey="id"
-              pagination={false}
-              columns={columns}
-              scroll={tableScroll(columns)}
-              dataSource={state.data.items}
-            />
-          )}
+          <AppList<ChequeRecord>
+            state={listState}
+            columns={columns}
+            rowKey="id"
+            actions={rowActions}
+            rowLabel={(c) => c.documentNumber}
+            labels={{
+              loading: 'Çek/senet kayıtları yükleniyor',
+              emptyTitle: 'Henüz çek veya senet yok',
+              emptyHint: 'Alınan veya verilen çek/senet eklemek için üstteki düğmeyi kullanın',
+              emptyFilteredTitle: 'Süzgece uyan kayıt yok',
+              emptyFilteredHint: 'Süzgeci değiştirin veya temizleyin',
+              totalNoun: 'kayıt',
+              errorHint: 'Tekrar deneyin'
+            }}
+            onRetry={reload}
+          />
         </AppTableCard>
       </Space>
       <ChequeTransitionModal

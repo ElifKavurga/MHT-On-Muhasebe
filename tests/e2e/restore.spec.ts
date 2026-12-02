@@ -145,7 +145,11 @@ test('yedek alınır, bozuk dosya reddedilir, geri yükleme veriyi yedekteki hal
   await test.step('yedeği geri yükle; uygulama kapanır', async () => {
     if (!app) throw new Error('uygulama açık değil')
     await page.getByRole('menuitem', { name: 'Yedekleme' }).click()
-    await page.getByRole('button', { name: 'Geri yükle', exact: true }).first().click()
+    await page
+      .getByRole('button', { name: /için işlemler$/ })
+      .first()
+      .click()
+    await page.getByRole('menuitem', { name: 'Geri yükle' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText('Elle')).toBeVisible()
     const exited = new Promise((resolve) => app?.process().once('exit', resolve))

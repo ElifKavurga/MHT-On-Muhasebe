@@ -333,12 +333,12 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 
 ### S8-A4 Sayfalar (her biri liste + form + detay penceresi)
 - [ ] 4.1 Cariler ve cari detay (liste S8-A3'te pilot olarak ortak listeye geçti; form ve detay pencereleri kaldı)
-- [ ] 4.2 Faturalar, fatura formu ve fatura detayı
-- [ ] 4.3 Ürün/stok ve stok hareketleri
-- [ ] 4.4 Kasa/banka ve çek/senet
+- [ ] 4.2 Faturalar, fatura formu ve fatura detayı (liste ortak listeye geçti; form ve detay penceresi kaldı)
+- [ ] 4.3 Ürün/stok ve stok hareketleri (ürün listesi ortak listeye geçti; stok hareketleri penceresi kaldı)
+- [ ] 4.4 Kasa/banka ve çek/senet (hesap, gelir/gider ve çek/senet listeleri ortak listeye geçti; pencereler kaldı)
 - [ ] 4.5 Hızlı satış
 - [ ] 4.6 Ana sayfa (özet) ve Raporlar
-- [ ] 4.7 Yedekleme, denetim kaydı, ayarlar, giriş ve kurulum sihirbazı
+- [ ] 4.7 Yedekleme, denetim kaydı, ayarlar, giriş ve kurulum sihirbazı (yedek ve denetim listeleri ortak listeye geçti; ayarlar, giriş, sihirbaz kaldı)
 
 ### S8-A5 Doğrulama
 - [ ] 5.1 Her sayfada 1366 ve 1920 px genişlikte yatay kaydırma yok (elle ve E2E)

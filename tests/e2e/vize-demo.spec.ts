@@ -225,10 +225,7 @@ test('vize demo senaryosu', async () => {
   await test.step('fatura çıktısı: A4 önizleme ve PDF (S7-A1.2)', async () => {
     // Listeden "Yazdır": önizleme ayrı, betiksiz pencerede açılır.
     const opened = app.waitForEvent('window')
-    await page
-      .getByRole('row', { name: /Ahmet Yılmaz/ })
-      .getByRole('button', { name: 'Yazdır' })
-      .click()
+    await rowAction(/Ahmet Yılmaz/, 'Yazdır')
     const preview = await opened
     await preview.waitForLoadState('domcontentloaded')
     await expect(preview.getByText('Satış faturası')).toBeVisible()
@@ -253,7 +250,7 @@ test('vize demo senaryosu', async () => {
     }, file)
     await page
       .getByRole('row', { name: /Ahmet Yılmaz/ })
-      .getByRole('button', { name: 'Detay' })
+      .getByText('Ahmet Yılmaz - Teknoloji A.Ş.', { exact: true })
       .click()
     // S7-A1.4: Ctrl+Shift+P doğrudan PDF kaydeder (ayrıntı penceresi yazdırılabilir ekrandır).
     await expect(page.getByRole('dialog')).toContainText('SAT-2026-0001')
@@ -341,13 +338,13 @@ test('vize demo senaryosu', async () => {
 
   await test.step('stok kontrolü: 20 giriş - 5 çıkış = 15', async () => {
     await goTo('Ürün/stok')
-    // Sütunlar: kod, barkod, ad, birim, KDV, alış, satış, stok.
+    // Dar pencerede kod ve barkod gizlenir; stok sütunu tam '15' metnini taşıyan hücredir.
     await expect(
       page
         .getByRole('row', { name: /Kablosuz Fare/ })
         .getByRole('cell')
-        .nth(7)
-    ).toHaveText('15')
+        .filter({ hasText: /^15$/ })
+    ).toHaveCount(1)
   })
 
   await test.step('tahsilat alma', async () => {
@@ -597,7 +594,7 @@ test('vize demo senaryosu', async () => {
     await goTo('Faturalar')
     await page
       .getByRole('row', { name: /Ahmet Yılmaz/ })
-      .getByRole('button', { name: 'Detay' })
+      .getByText('Ahmet Yılmaz - Teknoloji A.Ş.', { exact: true })
       .click()
     await page.getByRole('dialog').getByRole('button', { name: 'İade faturası kes' }).click()
     const dialog = page.getByRole('dialog').last()
@@ -653,7 +650,7 @@ test('vize demo senaryosu', async () => {
     await expect(rentRow).toContainText('Geçerli')
 
     // İptal: kayıt silinmez, durum "İptal" olur.
-    await page.getByRole('button', { name: 'Kira kaydını iptal et' }).click()
+    await rowAction(/Kira/, 'İptal et')
     await page.getByRole('button', { name: 'İptal et', exact: true }).last().click()
     await expect(rentRow).toContainText('İptal')
 
@@ -736,9 +733,7 @@ test('vize demo senaryosu', async () => {
   await test.step('çek/senet: tahsil işlemi (S7-A4.3)', async () => {
     await page.getByLabel('Yön').click()
     await page.getByTitle('Alınan ve verilen', { exact: true }).click()
-    const row = page.getByRole('row', { name: /C-1001/ })
-    await row.getByRole('button', { name: /için işlem seç/ }).click()
-    await page.getByRole('menuitem', { name: 'Tahsil et' }).click()
+    await rowAction(/C-1001/, 'Tahsil et')
     const dialog = page.getByRole('dialog', { name: /Tahsil et/ })
     await expect(dialog).toContainText('Cari bakiye değişmez')
     // Hesap seçmeden olmaz.

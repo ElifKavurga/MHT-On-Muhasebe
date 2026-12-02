@@ -1,16 +1,5 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
-import {
-  Button,
-  DatePicker,
-  Input,
-  Modal,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-  message
-} from 'antd'
+import { Button, DatePicker, Input, Modal, Select, Space, Tag, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
@@ -20,10 +9,10 @@ import type { InvoiceFormTarget } from '@renderer/components/invoices/invoice-fo
 import { loadInvoiceDetail } from '@renderer/components/invoices/invoice-detail-model'
 import { openPreview } from '@renderer/components/print/print-actions'
 import { TableSurface } from '@renderer/components/TableSurface'
-import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
-import { LoadingState } from '@renderer/components/common/LoadingState'
-import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
+import { AppList } from '@renderer/components/list/AppList'
+import type { RowAction } from '@renderer/components/list/list-model'
+import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
 import type { InvoiceDetail, InvoiceListItem } from '@shared/schemas/invoice'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -42,7 +31,7 @@ import {
   invoiceNumberText,
   loadInvoices,
   remainingText,
-  rowActions,
+  rowActions as invoiceRowActions,
   withFilterChange
 } from './invoices/invoices-list-model'
 
@@ -60,8 +49,6 @@ export function InvoicesPage(): React.JSX.Element {
   const [actionError, setActionError] = useState<string | null>(null)
   const [formTarget, setFormTarget] = useState<InvoiceFormTarget | null>(null)
   const [detail, setDetail] = useState<InvoiceDetail | null>(null)
-  const [detailLoadingId, setDetailLoadingId] = useState<number | null>(null)
-  const [printLoadingId, setPrintLoadingId] = useState<number | null>(null)
   const [messageApi, messageHolder] = message.useMessage()
   const [modal, modalHolder] = Modal.useModal()
 
@@ -98,9 +85,7 @@ export function InvoicesPage(): React.JSX.Element {
 
   const openDetail = useCallback(async (invoice: InvoiceListItem): Promise<void> => {
     setActionError(null)
-    setDetailLoadingId(invoice.id)
     const outcome = await loadInvoiceDetail(window.api.invoice, invoice.id)
-    setDetailLoadingId(null)
     if (outcome.ok) setDetail(outcome.invoice)
     else setActionError(outcome.message)
   }, [])
@@ -108,17 +93,13 @@ export function InvoicesPage(): React.JSX.Element {
   // A4 fatura önizlemesi ayrı pencerede açılır; yazdırma ve PDF oradaki menüden yapılır.
   const printInvoice = useCallback(async (invoice: InvoiceListItem): Promise<void> => {
     setActionError(null)
-    setPrintLoadingId(invoice.id)
     const result = await openPreview(window.api.print, { document: 'invoice', id: invoice.id })
-    setPrintLoadingId(null)
     if (!result.ok) setActionError(result.message)
   }, [])
 
   const openDraft = useCallback(async (invoice: InvoiceListItem): Promise<void> => {
     setActionError(null)
-    setDetailLoadingId(invoice.id)
     const outcome = await loadInvoiceDetail(window.api.invoice, invoice.id)
-    setDetailLoadingId(null)
     if (outcome.ok) setFormTarget({ mode: 'edit', invoice: outcome.invoice })
     else setActionError(outcome.message)
   }, [])
@@ -151,117 +132,104 @@ export function InvoicesPage(): React.JSX.Element {
     {
       title: 'Fatura no',
       dataIndex: 'invoiceNumber',
-      width: 140,
+      width: 132,
       render: (_: unknown, record) => invoiceNumberText(record)
     },
     {
       title: 'Tür',
       dataIndex: 'type',
-      width: 110,
+      width: 112,
       render: (_: unknown, record: InvoiceListItem) => (
         <Tag color={typeTagOf(record).color}>{typeTagOf(record).text}</Tag>
       )
     },
-    { title: 'Cari', dataIndex: 'accountPartyName', width: TEXT_COLUMN_WIDTH, ellipsis: true },
+    { title: 'Cari', dataIndex: 'accountPartyName', ellipsis: true },
     {
       title: 'Fatura tarihi',
       dataIndex: 'issueDate',
-      width: 110,
+      width: LIST_COLUMN_WIDTH.date,
       render: (v: string) => formatIsoDate(v)
     },
     {
       title: 'Ara toplam',
       dataIndex: 'subtotal',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
+      // Genel toplamdan türetilir; yalnızca geniş ekranda (≥1600 px) ayrı sütun olur.
+      responsive: ['xxl'],
       render: (v: number) => formatTL(v)
     },
     {
       title: 'KDV toplamı',
       dataIndex: 'vatTotal',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
+      responsive: ['xxl'],
       render: (v: number) => formatTL(v)
     },
     {
       title: 'Genel toplam',
       dataIndex: 'grandTotal',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
       render: (v: number) => formatTL(v)
     },
     {
       title: <span title={REMAINING_HINT}>Kalan bakiye</span>,
       key: 'remaining',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
       render: (_: unknown, record) => remainingText(record)
     },
     {
       title: 'Durum',
       dataIndex: 'status',
-      width: 100,
+      width: LIST_COLUMN_WIDTH.status + 8,
       render: (status: InvoiceListItem['status']) => (
         <Tag color={STATUS_TAG[status].color}>{STATUS_TAG[status].text}</Tag>
       )
-    },
-    {
-      title: 'İşlemler',
-      key: 'actions',
-      width: 260,
-      render: (_: unknown, record) => {
-        const actions = rowActions(record)
-        return (
-          <Space size="small">
-            {actions.includes('detail') ? (
-              <Button
-                size="small"
-                type="link"
-                loading={detailLoadingId === record.id}
-                onClick={() => {
-                  void openDetail(record)
-                }}
-              >
-                Detay
-              </Button>
-            ) : null}
-            {actions.includes('edit') ? (
-              <Button
-                size="small"
-                type="link"
-                loading={detailLoadingId === record.id}
-                onClick={() => {
-                  void openDraft(record)
-                }}
-              >
-                Düzenle
-              </Button>
-            ) : null}
-            {actions.includes('print') ? (
-              <Button
-                size="small"
-                type="link"
-                loading={printLoadingId === record.id}
-                onClick={() => {
-                  void printInvoice(record)
-                }}
-              >
-                Yazdır
-              </Button>
-            ) : null}
-            {actions.includes('cancel') ? (
-              <Button
-                size="small"
-                type="link"
-                danger
-                onClick={() => {
-                  confirmCancel(record)
-                }}
-              >
-                İptal et
-              </Button>
-            ) : null}
-          </Space>
-        )
-      }
     }
   ]
+
+  // Satıra tıklayınca ayrıntı (taslakta düzenleme formu) açılır; diğer işlemler sağdaki "⋯" menüsündedir.
+  const openRow = (invoice: InvoiceListItem): void => {
+    if (invoiceRowActions(invoice).includes('detail')) void openDetail(invoice)
+    else void openDraft(invoice)
+  }
+
+  const menuActions = (invoice: InvoiceListItem): RowAction<InvoiceListItem>[] => {
+    const allowed = invoiceRowActions(invoice)
+    const items: RowAction<InvoiceListItem>[] = []
+    if (allowed.includes('edit')) {
+      items.push({
+        key: 'edit',
+        label: 'Düzenle',
+        onSelect: (row) => {
+          void openDraft(row)
+        }
+      })
+    }
+    if (allowed.includes('print')) {
+      items.push({
+        key: 'print',
+        label: 'Yazdır',
+        onSelect: (row) => {
+          void printInvoice(row)
+        }
+      })
+    }
+    if (allowed.includes('cancel')) {
+      items.push({
+        key: 'cancel',
+        label: 'İptal et',
+        danger: true,
+        onSelect: (row) => {
+          confirmCancel(row)
+        }
+      })
+    }
+    return items
+  }
 
   const toolbar = (
     <div className="mht-list-toolbar">
@@ -274,7 +242,7 @@ export function InvoicesPage(): React.JSX.Element {
         onChange={(e) => {
           setSearchText(e.target.value)
         }}
-        style={{ width: 280 }}
+        style={{ flex: '1 1 200px', maxWidth: 300, minWidth: 160 }}
       />
       <Select
         aria-label="Fatura türü"
@@ -309,7 +277,7 @@ export function InvoicesPage(): React.JSX.Element {
           )
         }}
       />
-      <div style={{ flex: 1 }} />
+      <div style={{ flex: '1 1 0' }} />
       <Button
         type="primary"
         icon={<PlusOutlined />}
@@ -322,73 +290,40 @@ export function InvoicesPage(): React.JSX.Element {
     </div>
   )
 
-  let body: React.JSX.Element
-  switch (state.status) {
-    case 'loading':
-      body = <LoadingState message="Faturalar yükleniyor" />
-      break
-    case 'error':
-      body = (
-        <div style={{ padding: 12 }}>
-          <ErrorState
-            message={state.message}
-            hint="Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın."
-            onRetry={reload}
-          />
-        </div>
-      )
-      break
-    case 'empty':
-      body = state.hasFilters ? (
-        <EmptyState
-          title="Aramaya uyan fatura bulunamadı"
-          description="Arama metnini veya süzgeçleri değiştirin"
-          action={
-            <Button
-              onClick={() => {
-                setSearchText('')
-                setRangeKey((n) => n + 1)
-                setFilters(INITIAL_FILTERS)
-              }}
-            >
-              Süzgeçleri temizle
-            </Button>
-          }
-        />
-      ) : (
-        <EmptyState
-          title="Henüz fatura kaydı bulunmuyor"
-          description="Satış ve alış faturaları kesilince burada listelenir"
-        />
-      )
-      break
-    case 'ready':
-      body = (
-        <Table<InvoiceListItem>
-          size="small"
-          rowKey="id"
-          scroll={tableScroll(columns)}
-          columns={columns}
-          dataSource={state.items}
-          pagination={{
-            current: filters.page,
-            pageSize: filters.pageSize,
-            total: state.total,
-            showSizeChanger: true,
-            pageSizeOptions: [...PAGE_SIZE_OPTIONS],
-            showTotal: (total) => `Toplam ${String(total)} fatura`
-          }}
-          onChange={(pagination) => {
-            setFilters((c) => ({
-              ...c,
-              page: pagination.current ?? 1,
-              pageSize: pagination.pageSize ?? c.pageSize
-            }))
-          }}
-        />
-      )
-      break
-  }
+  const body = (
+    <AppList<InvoiceListItem>
+      state={state}
+      columns={columns}
+      rowKey="id"
+      onOpen={openRow}
+      actions={menuActions}
+      rowLabel={(invoice) => invoiceNumberText(invoice)}
+      selectedKey={detail?.id ?? null}
+      pagination={{
+        page: filters.page,
+        pageSize: filters.pageSize,
+        pageSizeOptions: PAGE_SIZE_OPTIONS,
+        onChange: (page, pageSize) => {
+          setFilters((c) => ({ ...c, page, pageSize }))
+        }
+      }}
+      labels={{
+        loading: 'Faturalar yükleniyor',
+        emptyTitle: 'Henüz fatura kaydı bulunmuyor',
+        emptyHint: 'Satış ve alış faturaları kesilince burada listelenir',
+        emptyFilteredTitle: 'Aramaya uyan fatura bulunamadı',
+        emptyFilteredHint: 'Arama metnini veya süzgeçleri değiştirin',
+        totalNoun: 'fatura',
+        errorHint: 'Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın.'
+      }}
+      onRetry={reload}
+      onClearFilters={() => {
+        setSearchText('')
+        setRangeKey((n) => n + 1)
+        setFilters(INITIAL_FILTERS)
+      }}
+    />
+  )
 
   return (
     <TableSurface>

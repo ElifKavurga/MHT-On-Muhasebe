@@ -6,7 +6,7 @@ import {
   MinusCircleOutlined,
   ReloadOutlined
 } from '@ant-design/icons'
-import { Alert, Button, Select, Space, Table, Tag, Tooltip, Typography, message } from 'antd'
+import { Alert, Button, Select, Space, Tag, Tooltip, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
@@ -14,10 +14,10 @@ import { RestoreConfirmModal } from '@renderer/components/backups/RestoreConfirm
 import { GoogleDriveSection } from '@renderer/components/backups/GoogleDriveSection'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { notifyBackupChanged } from '@renderer/components/layout/backup-indicator-model'
-import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
-import { tableScroll } from '@renderer/utils/table'
+import { AppList } from '@renderer/components/list/AppList'
+import type { RowAction } from '@renderer/components/list/list-model'
 import type { BackupListItem, BackupLogRecord } from '@shared/constants/backup'
 import { formatDateTime } from '@shared/utils/date'
 import {
@@ -231,13 +231,13 @@ export function BackupsPage(): React.JSX.Element {
     {
       title: 'Tarih',
       dataIndex: 'createdAt',
-      width: 125,
+      width: 140,
       render: (v: string) => formatDateTime(v)
     },
     {
       title: 'Tür',
       dataIndex: 'kind',
-      width: 95,
+      width: 90,
       render: (k: BackupLogRecord['kind']) => KIND_LABELS[k]
     },
     {
@@ -261,8 +261,8 @@ export function BackupsPage(): React.JSX.Element {
     {
       title: 'Dosya',
       dataIndex: 'fileName',
-      width: 150,
       ellipsis: true,
+      responsive: ['xl'],
       render: (v: string | null) => v ?? '—'
     },
     {
@@ -275,7 +275,9 @@ export function BackupsPage(): React.JSX.Element {
     {
       title: 'Sağlama toplamı',
       dataIndex: 'sha256',
-      width: 120,
+      width: 130,
+      ellipsis: true,
+      responsive: ['xxl'],
       render: (v: string | null) =>
         v ? (
           <Tooltip title={v}>
@@ -284,41 +286,32 @@ export function BackupsPage(): React.JSX.Element {
         ) : (
           '—'
         )
-    },
-    {
-      title: 'İşlemler',
-      key: 'actions',
-      width: 170,
-      render: (_: unknown, record) => (
-        <Space size={0} wrap>
-          {canRestore(record) ? (
-            <Button
-              size="small"
-              type="link"
-              disabled={busy}
-              onClick={() => {
-                openRestore(candidateFromRecord(record, formatDateTime))
-              }}
-            >
-              Geri yükle
-            </Button>
-          ) : null}
-          {canSaveToFolder(record) ? (
-            <Button
-              size="small"
-              type="link"
-              disabled={busy}
-              loading={running?.kind === 'folder' && running.backupId === record.id}
-              onClick={() => {
-                void saveToFolder(record.id)
-              }}
-            >
-              Klasöre kaydet
-            </Button>
-          ) : null}
-        </Space>
-      )
     }
+  ]
+
+  const rowActions = (record: BackupListItem): RowAction<BackupListItem>[] => [
+    ...(canRestore(record)
+      ? [
+          {
+            key: 'restore',
+            label: 'Geri yükle',
+            onSelect: () => {
+              if (!busy) openRestore(candidateFromRecord(record, formatDateTime))
+            }
+          }
+        ]
+      : []),
+    ...(canSaveToFolder(record)
+      ? [
+          {
+            key: 'folder',
+            label: 'Klasöre kaydet',
+            onSelect: () => {
+              if (!busy) void saveToFolder(record.id)
+            }
+          }
+        ]
+      : [])
   ]
 
   let statusBlock: React.JSX.Element
@@ -375,7 +368,7 @@ export function BackupsPage(): React.JSX.Element {
       >
         Dosyadan geri yükle
       </Button>
-      <div style={{ flex: 1 }} />
+      <div style={{ flex: '1 1 0' }} />
       <Select
         aria-label="Yedek hedefi"
         value={filters.target}
@@ -391,72 +384,40 @@ export function BackupsPage(): React.JSX.Element {
     </div>
   )
 
-  let body: React.JSX.Element
-  switch (listState.status) {
-    case 'loading':
-      body = <LoadingState message="Yedekler yükleniyor" />
-      break
-    case 'error':
-      body = (
-        <div style={{ padding: 12 }}>
-          <ErrorState
-            message={listState.message}
-            hint="Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın."
-            onRetry={reload}
-          />
-        </div>
-      )
-      break
-    case 'empty':
-      body = listState.hasFilters ? (
-        <EmptyState
-          title="Bu hedefte yedek kaydı yok"
-          description="Hedef süzgecini değiştirin"
-          action={
-            <Button
-              onClick={() => {
-                setFilters(INITIAL_FILTERS)
-              }}
-            >
-              Süzgeci temizle
-            </Button>
-          }
-        />
-      ) : (
-        <EmptyState
-          title="Henüz yedek alınmadı"
-          description="Otomatik ve elle alınan yedekler burada listelenir"
-        />
-      )
-      break
-    case 'ready':
-      body = (
-        <Table<BackupListItem>
-          size="small"
-          rowKey="id"
-          scroll={tableScroll(columns)}
-          columns={columns}
-          dataSource={listState.items}
-          pagination={{
-            current: filters.page,
-            pageSize: filters.pageSize,
-            total: listState.total,
-            showSizeChanger: true,
-            pageSizeOptions: [...PAGE_SIZE_OPTIONS],
-            showTotal: (total) => `Toplam ${String(total)} kayıt`
-          }}
-          onChange={(pagination) => {
-            const size = pagination.pageSize
-            setFilters((c) => ({
-              ...c,
-              page: pagination.current ?? 1,
-              pageSize: size === 25 || size === 50 || size === 100 ? size : c.pageSize
-            }))
-          }}
-        />
-      )
-      break
-  }
+  const body = (
+    <AppList<BackupListItem>
+      state={listState}
+      columns={columns}
+      rowKey="id"
+      actions={rowActions}
+      rowLabel={(r) => formatDateTime(r.createdAt)}
+      pagination={{
+        page: filters.page,
+        pageSize: filters.pageSize,
+        pageSizeOptions: PAGE_SIZE_OPTIONS,
+        onChange: (page, size) => {
+          setFilters((c) => ({
+            ...c,
+            page,
+            pageSize: size === 25 || size === 50 || size === 100 ? size : c.pageSize
+          }))
+        }
+      }}
+      labels={{
+        loading: 'Yedekler yükleniyor',
+        emptyTitle: 'Henüz yedek alınmadı',
+        emptyHint: 'Otomatik ve elle alınan yedekler burada listelenir',
+        emptyFilteredTitle: 'Bu hedefte yedek kaydı yok',
+        emptyFilteredHint: 'Hedef süzgecini değiştirin',
+        totalNoun: 'kayıt',
+        errorHint: 'Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın.'
+      }}
+      onRetry={reload}
+      onClearFilters={() => {
+        setFilters(INITIAL_FILTERS)
+      }}
+    />
+  )
 
   return (
     <TableSurface>

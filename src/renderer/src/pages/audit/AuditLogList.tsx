@@ -1,10 +1,8 @@
 import { SearchOutlined } from '@ant-design/icons'
-import { Button, DatePicker, Input, Select, Table, Tag } from 'antd'
+import { DatePicker, Input, Select, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
-import { EmptyState } from '@renderer/components/common/EmptyState'
-import { ErrorState } from '@renderer/components/common/ErrorState'
-import { LoadingState } from '@renderer/components/common/LoadingState'
+import { AppList } from '@renderer/components/list/AppList'
 import {
   ALL_ACTIONS,
   AUDIT_PAGE_SIZE_OPTIONS,
@@ -23,7 +21,6 @@ import {
 import { AuditDetailModal } from './AuditDetailModal'
 import { ExportButton } from '@renderer/components/export/ExportButton'
 import { displayDateToIso } from '../reports/reports-model'
-import { tableScroll } from '@renderer/utils/table'
 import type { AuditLogRecord } from '@shared/schemas/audit-log'
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -32,26 +29,26 @@ const COLUMNS: ColumnsType<AuditLogRecord> = [
   {
     title: 'Tarih ve saat',
     dataIndex: 'createdAt',
-    width: 170,
+    width: 150,
     render: (v: string) => formatLocalDateTime(v, 'Europe/Istanbul')
   },
   {
     title: 'İşlem',
     dataIndex: 'action',
-    width: 220,
+    width: 200,
     render: (v: string) => <Tag>{actionLabel(v)}</Tag>
   },
   {
     title: 'Açıklama',
     key: 'detail',
-    width: 260,
     ellipsis: true,
     render: (_: unknown, record) => detailText(record)
   },
   {
     title: 'Kullanıcı',
     key: 'user',
-    width: 140,
+    width: 120,
+    responsive: ['xl'],
     render: (_: unknown, record) => userText(record)
   }
 ]
@@ -114,7 +111,7 @@ export function AuditLogList(): React.JSX.Element {
         onChange={(e) => {
           setSearchText(e.target.value)
         }}
-        style={{ width: 280 }}
+        style={{ flex: '1 1 200px', maxWidth: 280, minWidth: 160 }}
       />
       <Select
         aria-label="İşlem"
@@ -157,7 +154,7 @@ export function AuditLogList(): React.JSX.Element {
           )
         }}
       />
-      <div style={{ flex: 1 }} />
+      <div style={{ flex: '1 1 0' }} />
       <ExportButton
         target={{ list: 'audit-log', filters: toAuditFilter(filters) }}
         disabled={state.status !== 'ready'}
@@ -165,80 +162,46 @@ export function AuditLogList(): React.JSX.Element {
     </div>
   )
 
-  let body: React.JSX.Element
-  switch (state.status) {
-    case 'loading':
-      body = <LoadingState message="Denetim kayıtları yükleniyor" />
-      break
-    case 'error':
-      body = (
-        <ErrorState
-          message={state.message}
-          hint="Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın."
-          onRetry={reload}
-        />
-      )
-      break
-    case 'empty':
-      body = state.hasFilters ? (
-        <EmptyState
-          title="Aramaya uyan kayıt bulunamadı"
-          description="Arama metnini, işlemi, varlık türünü veya tarih aralığını değiştirin"
-          action={
-            <Button
-              onClick={() => {
-                setSearchText('')
-                setFilters(INITIAL_AUDIT_FILTERS)
-              }}
-            >
-              Süzgeçleri temizle
-            </Button>
-          }
-        />
-      ) : (
-        <EmptyState
-          title="Henüz denetim kaydı bulunmuyor"
-          description="Kaydedilen işlemler burada salt okunur olarak listelenir"
-        />
-      )
-      break
-    case 'ready':
-      body = (
-        <Table<AuditLogRecord>
-          size="small"
-          rowKey="id"
-          scroll={tableScroll(COLUMNS)}
-          columns={COLUMNS}
-          dataSource={state.items}
-          rowClassName={() => 'mht-dash-clickable'}
-          onRow={(_, i) => ({
-            tabIndex: 0,
-            onClick: () => {
-              setDetailIndex(i ?? null)
-            },
-            onKeyDown: (e) => {
-              if (e.key === 'Enter') setDetailIndex(i ?? null)
-            }
-          })}
-          pagination={{
-            current: filters.page,
-            pageSize: filters.pageSize,
-            total: state.total,
-            showSizeChanger: true,
-            pageSizeOptions: [...AUDIT_PAGE_SIZE_OPTIONS],
-            showTotal: (total) => `Toplam ${String(total)} kayıt`
-          }}
-          onChange={(pagination) => {
-            setFilters((c) =>
-              pagination.pageSize !== undefined && pagination.pageSize !== c.pageSize
-                ? withAuditFilterChange(c, { pageSize: pagination.pageSize })
-                : { ...c, page: pagination.current ?? 1 }
-            )
-          }}
-        />
-      )
-      break
-  }
+  const body = (
+    <AppList<AuditLogRecord>
+      state={state}
+      columns={COLUMNS}
+      rowKey="id"
+      onOpen={(row) => {
+        const i = state.status === 'ready' ? state.items.indexOf(row) : -1
+        setDetailIndex(i >= 0 ? i : null)
+      }}
+      selectedKey={
+        state.status === 'ready' && detailIndex !== null
+          ? (state.items[detailIndex]?.id ?? null)
+          : null
+      }
+      pagination={{
+        page: filters.page,
+        pageSize: filters.pageSize,
+        pageSizeOptions: AUDIT_PAGE_SIZE_OPTIONS,
+        onChange: (page, pageSize) => {
+          setFilters((c) =>
+            pageSize !== c.pageSize ? withAuditFilterChange(c, { pageSize }) : { ...c, page }
+          )
+        }
+      }}
+      labels={{
+        loading: 'Denetim kayıtları yükleniyor',
+        emptyTitle: 'Henüz denetim kaydı bulunmuyor',
+        emptyHint: 'Kaydedilen işlemler burada salt okunur olarak listelenir',
+        emptyFilteredTitle: 'Aramaya uyan kayıt bulunamadı',
+        emptyFilteredHint: 'Arama metnini, işlemi, varlık türünü veya tarih aralığını değiştirin',
+        totalNoun: 'kayıt',
+        errorHint: 'Yeniden deneyin; sorun sürerse uygulamayı kapatıp açın.'
+      }}
+      onRetry={reload}
+      onClearFilters={() => {
+        setSearchText('')
+        setFilters(INITIAL_AUDIT_FILTERS)
+      }}
+    />
+  )
 
   return (
     <div>
