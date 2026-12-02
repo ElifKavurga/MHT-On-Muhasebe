@@ -1,6 +1,7 @@
 import { Descriptions, Modal, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useState } from 'react'
+import { PrintButton } from '@renderer/components/print/PrintButton'
 import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
@@ -77,6 +78,9 @@ export function CustomerStatementModal({
     >
       {party ? (
         <>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+            <PrintButton document={{ document: 'account-statement', accountPartyId: party.id }} />
+          </div>
           <Descriptions size="small" column={2} bordered style={{ marginBottom: 16 }}>
             <Descriptions.Item label="Borç bakiyesi">
               {formatTL(party.borcBakiye)}

@@ -12,7 +12,16 @@ import { type Logger, noopLogger } from '../logging/file-logger'
 import { AuditRecorder } from '../services/audit-recorder'
 import { defaultPdfName, type PrintDocument, renderPrintHtml } from './print-html'
 import type { InvoiceDetail } from '@shared/schemas/invoice'
+import { readAllPages } from '../export/list-exporters'
+import type { AccountMovementService } from '../services/account-movement-service'
+import type { AgingService } from '../services/aging-service'
+import type { CashDayService } from '../services/cash-day-service'
+import type { ReportService } from '../services/report-service'
+import { renderAccountStatement } from './templates/account-statement'
+import { renderAging } from './templates/aging'
+import { renderCashDay } from './templates/cash-day'
 import { type InvoiceParty, renderInvoice } from './templates/invoice'
+import { renderPeriodReport } from './templates/period-report'
 import { renderTestPage } from './templates/test-page'
 
 /** PDF kayıt penceresi (main süreçte): önerilen adla açılır; vazgeçilirse null. */
@@ -46,13 +55,18 @@ export interface PrintServiceDeps {
   invoices: { getById: (request: { id: number }) => InvoiceDetail }
   /** Faturanın carisi (adres, vergi bilgisi için). */
   accountParties: { getById: (request: { id: number }) => InvoiceParty }
+  /** Cari ekstresi: hareket listesi (sayfalı) ve hareketlerden türeyen özet. */
+  accountMovements: Pick<AccountMovementService, 'list' | 'getAccountPartyDetailWithSummary'>
+  reports: Pick<ReportService, 'getPeriodReport'>
+  aging: Pick<AgingService, 'getAging'>
+  cashDay: Pick<CashDayService, 'getDayEnd'>
   choosePdfPath: ChoosePdfPath
   now?: () => Date
   log?: Logger
 }
 
 /**
- * Yazdırma ve PDF (S7-A1.1; fatura S7-A1.2). Belge HTML'i main süreçte kayıtlı veriden üretilir; arayüz yalnızca
+ * Yazdırma ve PDF (S7-A1.1; fatura S7-A1.2; ekstre ve raporlar S7-A1.3). Belge HTML'i main süreçte kayıtlı veriden üretilir; arayüz yalnızca
  * belge türünü gönderir. PDF kullanıcının kayıt penceresinde seçtiği yere yazılır ve denetim kaydına
  * belge adı yazılır (dosya yolu ve belge içeriği yazılmaz). Yazıcıya gönderme kaydedilmez.
  */
@@ -127,6 +141,32 @@ export class PrintService {
         const party = this.deps.accountParties.getById({ id: invoice.accountPartyId })
         return renderInvoice(company, invoice, party, this.now())
       }
+      case 'account-statement': {
+        const { accountPartyId } = request
+        // Ekranla aynı servis: önce cari ve özet (yoksa NOT_FOUND), sonra tüm sayfalar.
+        const detail = this.deps.accountMovements.getAccountPartyDetailWithSummary({
+          accountPartyId
+        })
+        const movements = readAllPages((page, pageSize) =>
+          this.deps.accountMovements.list({ accountPartyId, page, pageSize })
+        )
+        return renderAccountStatement(company, detail.party, movements, detail.summary, this.now())
+      }
+      case 'period-report':
+        return renderPeriodReport(
+          company,
+          this.deps.reports.getPeriodReport(request.filters),
+          this.now()
+        )
+      case 'aging':
+        return renderAging(
+          company,
+          this.deps.aging.getAging(request.filters),
+          request.side,
+          this.now()
+        )
+      case 'cash-day':
+        return renderCashDay(company, this.deps.cashDay.getDayEnd(request.filters), this.now())
     }
   }
 }

@@ -74,6 +74,9 @@ th { font-weight: 600; background: #eef2f8; }
 .totals { width: 85mm; margin: 4mm 0 0 auto; }
 .totals th, .totals td { background: none; }
 .totals .grand th, .totals .grand td { font-size: 12pt; border-top: 0.4mm solid #111d2e; }
+.dense { font-size: 8.5pt; }
+.dense th, .dense td { padding: 1.2mm 1.5mm; }
+.total-row td { font-weight: 700; border-top: 0.4mm solid #111d2e; }
 .label { font-size: 8pt; font-weight: 600; color: #4a5568; margin-bottom: 1mm; }
 @media screen {
   html { background: #d9dee6; }

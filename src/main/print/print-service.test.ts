@@ -11,6 +11,10 @@ import { runMigrations } from '../db/migration-runner'
 import { loadMigrations } from '../db/migrations-loader'
 import { createIpcHandler } from '../ipc/handler'
 import { AccountPartyService } from '../services/account-party-service'
+import { AccountMovementService } from '../services/account-movement-service'
+import { AgingService } from '../services/aging-service'
+import { CashDayService } from '../services/cash-day-service'
+import { ReportService } from '../services/report-service'
 import { InvoiceService } from '../services/invoice-service'
 import {
   type ChoosePdfPath,
@@ -58,6 +62,10 @@ function service(): PrintService {
     company: { get: () => company },
     invoices: new InvoiceService(db, session),
     accountParties: new AccountPartyService(db, session),
+    accountMovements: new AccountMovementService(db, session),
+    reports: new ReportService(db, session),
+    aging: new AgingService(db, session),
+    cashDay: new CashDayService(db, session),
     choosePdfPath: choose,
     now: () => new Date(2026, 11, 1, 10, 0)
   })

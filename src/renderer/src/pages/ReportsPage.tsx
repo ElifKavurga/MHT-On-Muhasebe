@@ -7,6 +7,7 @@ import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
 import { ExportButton } from '@renderer/components/export/ExportButton'
+import { PrintButton } from '@renderer/components/print/PrintButton'
 import { MONEY_COLUMN, tableScroll, TEXT_COLUMN_WIDTH } from '@renderer/utils/table'
 import type { PeriodReport } from '@shared/schemas/report'
 import { formatTL } from '@shared/utils/currency'
@@ -181,10 +182,16 @@ function PeriodReportTab(): React.JSX.Element {
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <PeriodBar range={range}>
         {resolved.ok ? (
-          <ExportButton
-            target={{ list: 'period-report', filters: resolved.range }}
-            disabled={state.status !== 'ready'}
-          />
+          <Space size="small">
+            <PrintButton
+              document={{ document: 'period-report', filters: resolved.range }}
+              disabled={state.status !== 'ready'}
+            />
+            <ExportButton
+              target={{ list: 'period-report', filters: resolved.range }}
+              disabled={state.status !== 'ready'}
+            />
+          </Space>
         ) : null}
       </PeriodBar>
 

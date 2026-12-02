@@ -9,6 +9,7 @@ import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
 import { CustomerDetailModal } from '@renderer/components/customers/CustomerDetailModal'
 import { ExportButton } from '@renderer/components/export/ExportButton'
+import { PrintButton } from '@renderer/components/print/PrintButton'
 import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import { AGING_BUCKETS, type AgingSide } from '@shared/schemas/aging'
 import type { AccountPartyRecord } from '@shared/types/account-party'
@@ -143,6 +144,10 @@ export function AgingTab(): React.JSX.Element {
           {formatDate(asOfDate)} itibarıyla, vade tarihine göre gecikme
         </Typography.Text>
         <div style={{ flex: 1 }} />
+        <PrintButton
+          document={{ document: 'aging', filters: { asOfDate }, side }}
+          disabled={state.status !== 'ready'}
+        />
         <ExportButton
           target={{ list: 'aging', filters: { asOfDate } }}
           disabled={state.status !== 'ready'}

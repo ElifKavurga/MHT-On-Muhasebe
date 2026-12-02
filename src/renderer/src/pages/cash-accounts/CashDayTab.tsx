@@ -7,6 +7,7 @@ import { EmptyState } from '@renderer/components/common/EmptyState'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { LoadingState } from '@renderer/components/common/LoadingState'
 import { ExportButton } from '@renderer/components/export/ExportButton'
+import { PrintButton } from '@renderer/components/print/PrintButton'
 import { MONEY_COLUMN, tableScroll } from '@renderer/utils/table'
 import { MAX_PAGE_SIZE } from '@shared/schemas/account-party'
 import type { CashAccountRecord } from '@shared/types/cash-account'
@@ -177,6 +178,10 @@ export function CashDayTab(): React.JSX.Element {
             <Typography.Text type="secondary">{daySummaryText(report)}</Typography.Text>
           ) : null}
           <div style={{ flex: 1 }} />
+          <PrintButton
+            document={{ document: 'cash-day', filters: request }}
+            disabled={state.status !== 'ready'}
+          />
           <ExportButton
             target={{ list: 'cash-day', filters: request }}
             disabled={state.status !== 'ready'}

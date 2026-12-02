@@ -64,6 +64,40 @@ async function goTo(label: string): Promise<void> {
   await page.getByRole('menuitem', { name: label }).click()
 }
 
+/** "Yazdır" menüsünden önizleme açar; açılan betiksiz önizleme penceresini döndürür. */
+async function openPrintPreview(): Promise<Page> {
+  const opened = app.waitForEvent('window')
+  await page.getByRole('button', { name: /Yazdır$/ }).click()
+  await page.getByRole('menuitem', { name: 'Önizle ve yazdır' }).click()
+  const preview = await opened
+  await preview.waitForLoadState('domcontentloaded')
+  return preview
+}
+
+/** Önizlemeyi Esc ile kapatır (gerçek giriş yolundan; CDP tuşları pencereye ulaşmaz). */
+async function closePrintPreview(preview: Page): Promise<void> {
+  const closed = preview.waitForEvent('close')
+  await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((w) => w.getTitle().endsWith('önizleme'))
+    win?.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' })
+  })
+  await closed
+}
+
+/** "Yazdır" menüsünden PDF kaydeder (kayıt penceresi taklit edilir); A4 PDF olduğu denetlenir. */
+async function savePrintPdf(fileName: string): Promise<void> {
+  const file = join(userDataDir, fileName)
+  await app.evaluate(({ dialog }, target) => {
+    dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath: target })
+  }, file)
+  await page.getByRole('button', { name: /Yazdır$/ }).click()
+  await page.getByRole('menuitem', { name: 'PDF olarak kaydet' }).click()
+  await expect(page.getByText(`PDF kaydedildi: ${fileName}`)).toBeVisible()
+  const pdf = readFileSync(file)
+  expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-')
+  expect(pdf.toString('latin1')).toMatch(/\/MediaBox\s*\[\s*0 0 59[45](\.\d+)? 84[12](\.\d+)?\s*\]/)
+}
+
 test.beforeAll(async () => {
   userDataDir = mkdtempSync(join(tmpdir(), 'mht-e2e-'))
   app = await electron.launch({
@@ -259,6 +293,25 @@ test('vize demo senaryosu', async () => {
     await page.keyboard.press('Escape')
   })
 
+  await test.step('cari ekstre çıktısı (S7-A1.3)', async () => {
+    await page
+      .getByRole('row', { name: /Ahmet Yılmaz/ })
+      .getByRole('button', { name: 'Cari hareketleri' })
+      .click()
+    await expect(page.getByRole('dialog')).toContainText('Cari hareketleri: Ahmet Yılmaz')
+    const preview = await openPrintPreview()
+    await expect(preview.getByText('Cari hesap ekstresi')).toBeVisible()
+    // Satış 3.900,00 borç, tahsilat 1.000,00 alacak; net 2.900,00 borç.
+    const totals = preview.getByRole('table', { name: 'Ekstre toplamları' })
+    await expect(totals).toContainText('3.900,00 ₺')
+    await expect(totals).toContainText('2.900,00 ₺ borç')
+    await preview.screenshot({ path: join('test-results', 'statement-preview.png') })
+    await closePrintPreview(preview)
+    await savePrintPdf('cari-ekstre.pdf')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+  })
+
   await test.step('rapor: bu yıl gelir, gider, nakit', async () => {
     await goTo('Raporlar')
     // Rapor sayfa açılınca bu ay için gelir; dönem değişince düğmeye basmadan yenilenir.
@@ -289,6 +342,13 @@ test('vize demo senaryosu', async () => {
     expect(csv).toContain('Gelir;Satış (KDV hariç);3250,00;1')
     expect(csv).toContain('Gelir;Satış (KDV dahil);3900,00;')
     expect(csv).toContain('Nakit (toplam);Dönem sonu;6000,00;')
+
+    // Çıktı ekrandaki dönemle aynı rakamları basar (S7-A1.3).
+    const preview = await openPrintPreview()
+    await expect(preview.getByText('Dönem raporu', { exact: true })).toBeVisible()
+    await expect(preview.getByRole('table', { name: 'Gelir ve gider' })).toContainText('3.250,00 ₺')
+    await expect(preview.getByRole('table', { name: 'Kasa ve banka' })).toContainText('6.000,00 ₺')
+    await closePrintPreview(preview)
   })
 
   await test.step('rapor: alacak/borç yaşlandırma ve cari detayına geçiş', async () => {
@@ -305,6 +365,14 @@ test('vize demo senaryosu', async () => {
     // Alış 20 x 400,00 + %20 KDV = 9.600,00 açık borç.
     await page.getByText('Borçlar', { exact: true }).click()
     await expect(page.getByRole('row', { name: /Toptan Elektronik/ })).toContainText('9.600,00 ₺')
+
+    // Çıktı ekranda seçili tarafı (borç) basar (S7-A1.3).
+    const preview = await openPrintPreview()
+    const table = preview.getByRole('table', { name: 'Borç yaşlandırma' })
+    await expect(table).toContainText('Toptan Elektronik')
+    await expect(table).toContainText('9.600,00 ₺')
+    await expect(preview.getByText(/Ahmet Yılmaz/)).toHaveCount(0)
+    await closePrintPreview(preview)
   })
 
   await test.step('rapor: cari özeti (dönem seçimi sekmeler arasında ortak)', async () => {
@@ -390,6 +458,9 @@ test('vize demo senaryosu', async () => {
     await expect(page.getByText(/satır kaydedildi: gun-sonu\.csv/)).toBeVisible()
     const csv = readFileSync(file).subarray(3).toString('utf8')
     expect(csv).toContain(';Merkez TL Kasası;;;;0,00;6000,00;0,00;6000,00')
+
+    // Gün sonu raporu A4 PDF olarak (S7-A1.3).
+    await savePrintPdf('gun-sonu.pdf')
     expect(csv).toContain(';Tahsilat;Ahmet Yılmaz - Teknoloji A.Ş.;;;1000,00;;6000,00')
   })
 
@@ -417,10 +488,17 @@ test('vize demo senaryosu', async () => {
     await goTo('Denetim kaydı')
     await expect(page.getByText('Tahsilat alındı').first()).toBeVisible()
     const entity = page.getByLabel('Varlık türü')
-    await entity.click()
-    await entity.fill('Fatura')
-    await expect(page.locator('.ant-select-item-option-active')).toHaveText('Fatura')
-    await entity.press('Enter')
+    // Varlık türü seçenekleri liste yanıtıyla gelir; yanıt yazarken gelirse arama sıfırlanır.
+    // Seçim gerçekten uygulanana kadar yeniden denenir.
+    await expect(async () => {
+      await entity.click()
+      await entity.fill('Fatura')
+      await expect(page.locator('.ant-select-item-option-active')).toHaveText('Fatura')
+      await entity.press('Enter')
+      await expect(page.locator('.ant-select').filter({ has: entity })).toContainText('Fatura', {
+        timeout: 1_000
+      })
+    }).toPass({ timeout: 15_000 })
     const rows = page.locator('.ant-table-tbody tr.ant-table-row')
     await expect(rows).toHaveCount(2) // alış ve satış faturası
     await expect(rows.first()).toContainText('Fatura oluşturuldu')

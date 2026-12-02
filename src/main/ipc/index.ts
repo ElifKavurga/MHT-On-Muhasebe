@@ -198,6 +198,10 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     company: { get: () => company.get() },
     invoices: { getById: (request) => invoices.getById(request) },
     accountParties: { getById: (request) => accountParties.getById(request) },
+    accountMovements,
+    reports,
+    aging,
+    cashDay,
     choosePdfPath: deps.choosePdfPath,
     log: getLogger('print')
   })

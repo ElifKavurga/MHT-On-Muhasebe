@@ -41,14 +41,8 @@ export function amountText(cents: number): string {
   return cents === 0 ? '—' : formatTL(cents)
 }
 
-/**
- * Yürüyen bakiye metni: pozitif değer cari borçlu, negatif değer cari alacaklı demektir
- * ("1.200,00 ₺ borç", "300,00 ₺ alacak").
- */
-export function balanceText(cents: number): string {
-  if (cents === 0) return formatTL(0)
-  return cents > 0 ? `${formatTL(cents)} borç` : `${formatTL(-cents)} alacak`
-}
+// Bakiye metni ekstre çıktısıyla (main) ortaktır.
+export { balanceText } from '@shared/utils/balance-text'
 
 /** Fatura bağlantısı yoksa (ör. tahsilat) tire gösterilir. */
 export function statementInvoice(movement: Pick<AccountMovementItem, 'invoiceNumber'>): string {
