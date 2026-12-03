@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { errorReportContextSchema } from '../schemas/error-report'
 import {
   categoryInputSchema,
   categoryUpdateRequestSchema,
@@ -515,6 +516,8 @@ export const ipcContract = {
   'license:request': { request: licenseRequestSchema, response: licenseRequestResponseSchema },
   /** Kilitliyken gerçek verinin yedeğini seçilen klasöre/USB'ye kopyalar (veri rehin alınmaz). */
   'license:save-backup': { request: z.undefined(), response: licenseSaveBackupResponseSchema },
+  /** “Hatayı bildir” içeriği: sürüm, işletim sistemi, kurulum kimliği, son günlük satırları. */
+  'error-report:get-context': { request: z.undefined(), response: errorReportContextSchema },
   /** Google hesabını bağlar: sistem tarayıcısında giriş (loopback + PKCE). */
   'google:connect': { request: z.undefined(), response: googleConnectResponseSchema },
   /** Google bağlantısının durumu (bağlı, kapalı, yeniden bağlanmak gerekiyor…). */

@@ -364,7 +364,7 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 - [x] 1.8 Gömülü Google client_secret riski ve lisans modelinin sınırları teknik belgeye yazılır (kopya tamamen engellenemez; amaç sıradan paylaşımı zorlaştırmak). **Yapıldı (S9-A1.8):** `docs/GUVENLIK_SINIRLARI.md` (gömülü sır: düz metin olarak pakette, ne yapılabilir/yapılamaz, sıfırlama; lisans: neyi engeller/engellemez tablosu). S9-A5.3 teknik belgesine bölüm olarak taşınacak
 
 ### S9-A2 Hatayı bildir (e-posta: mht.on.muhasebe@gmail.com)
-- [ ] 2.1 "Hatayı bildir" penceresi (açıklama, gönderilecek içeriğin önizlemesi, onay)
+- [x] 2.1 "Hatayı bildir" penceresi (açıklama, gönderilecek içeriğin önizlemesi, onay). **Yapıldı (S9-A2.1):** üst çubukta düğme; `error-report:get-context` kanalı (oturum ister) sürüm, işletim sistemi, kurulum kimliği ve son 100 günlük satırını verir (`ErrorReportService`, `logging/log-reader.ts` yalnızca bilinen alanları alıp yeniden temizler); önizleme metni `src/shared/error-report-text.ts` (gönderim ve kaydetme de bunu kullanacak); açıklama (en az 10 karakter) ve onay zorunlu, Ctrl+Enter onaylar. Onaydan sonra henüz hiçbir şey gönderilmez/kaydedilmez (2.3, 2.4). Giriş ve etkinleştirme ekranında düğme yok. E2E `tests/e2e/error-report.spec.ts` geçti
 - [ ] 2.2 gmail.send yetkisini Google girişine ekleme
 - [ ] 2.3 E-posta gönderimi: alıcı mht.on.muhasebe@gmail.com (gömülü, gizli anahtar yok); internet/Google yokken rapor dosyaya kaydedilir (2.4), uygulama bu olmadan tam çalışır
 - [ ] 2.4 Raporu dosyaya kaydetme (yedek yol) ve testler

@@ -1,9 +1,12 @@
 import type Database from 'better-sqlite3'
-import { ipcMain } from 'electron'
+import { app, ipcMain } from 'electron'
+import { arch, release, type } from 'node:os'
 import { APP_INFO } from '@shared/constants/app'
 import type { IpcChannel } from '@shared/ipc/contract'
 import { SessionStore } from '../auth/session-store'
-import { getLogger } from '../logging'
+import { getLogDir, getLogger } from '../logging'
+import { getMachineId } from '../license/machine-id'
+import { ErrorReportService } from '../services/error-report-service'
 import { loadMigrations } from '../db/migrations-loader'
 import { AccountPartyService } from '../services/account-party-service'
 import { AuditLogService } from '../services/audit-log-service'
@@ -104,6 +107,12 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
 
   const accountParties = new AccountPartyService(db, session)
   const auditLogs = new AuditLogService(db, session)
+  const errorReports = new ErrorReportService(session, {
+    appVersion: app.getVersion(),
+    os: `${type()} ${release()} (${arch()})`,
+    logDir: getLogDir(),
+    getInstallationId: getMachineId
+  })
   const products = new ProductService(db, session)
   const cashAccounts = new CashAccountService(db, session)
   const categories = new CategoryService(db, session)
@@ -369,6 +378,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('dashboard:get-charts', () => dashboard.getCharts())
   handleIpc('dashboard:get-upcoming-dues', () => dashboard.getUpcomingDues())
   handleIpc('dashboard:get-critical-stock', () => dashboard.getCriticalStock())
+  handleIpc('error-report:get-context', () => errorReports.getContext())
   handleIpc('google:get-status', () => googleAuth.getStatus())
   handleIpc('google:connect', () => googleAuth.connect())
   handleIpc('google:cancel-connect', () => googleAuth.cancel())

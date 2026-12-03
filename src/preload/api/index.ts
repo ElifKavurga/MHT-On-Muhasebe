@@ -210,6 +210,9 @@ export const api: Api = Object.freeze({
     request: (request: IpcRequest<'license:request'>) => invoke('license:request', request),
     saveBackup: () => invoke('license:save-backup')
   }),
+  errorReport: Object.freeze({
+    getContext: () => invoke('error-report:get-context')
+  }),
   google: Object.freeze({
     getStatus: () => invoke('google:get-status'),
     connect: () => invoke('google:connect'),

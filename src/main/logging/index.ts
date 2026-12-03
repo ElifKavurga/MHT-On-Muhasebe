@@ -6,9 +6,13 @@ export type { LogContext, Logger } from './file-logger'
 
 let fileLogger: FileLogger | null = null
 
+export function getLogDir(): string {
+  return join(app.getPath('userData'), 'logs')
+}
+
 /** `userData/logs` altına yazan günlükçüyü başlatır; uygulama açılışında bir kez çağrılır. */
 export function initLogging(): void {
-  fileLogger ??= new FileLogger({ dir: join(app.getPath('userData'), 'logs') })
+  fileLogger ??= new FileLogger({ dir: getLogDir() })
 }
 
 /** Modüle özel günlükçü; `initLogging` çağrılmadan önce hiçbir şey yazmaz. */

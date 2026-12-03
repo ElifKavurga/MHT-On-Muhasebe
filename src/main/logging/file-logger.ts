@@ -25,9 +25,9 @@ export interface FileLoggerOptions {
   now?: () => Date
 }
 
-const FILE_PATTERN = /^mht-(\d{4}-\d{2}-\d{2})(?:\.(\d+))?\.log$/
-const MODULE_PATTERN = /^[a-z0-9:_.-]{1,40}$/i
-const CODE_PATTERN = /^[A-Z0-9_]{1,40}$/
+export const LOG_FILE_PATTERN = /^mht-(\d{4}-\d{2}-\d{2})(?:\.(\d+))?\.log$/
+export const MODULE_PATTERN = /^[a-z0-9:_.-]{1,40}$/i
+export const CODE_PATTERN = /^[A-Z0-9_]{1,40}$/
 const MAX_MESSAGE_LENGTH = 200
 
 /** Güvenlik ağı: mesaja kaçan yol ve e-posta gibi değerleri siler, tek satıra indirir. */
@@ -132,7 +132,7 @@ export class FileLogger {
   private highestIndex(date: string): number {
     let highest = 0
     for (const file of readdirSync(this.dir)) {
-      const match = FILE_PATTERN.exec(file)
+      const match = LOG_FILE_PATTERN.exec(file)
       if (match?.[1] === date) highest = Math.max(highest, Number(match[2] ?? 0))
     }
     return highest
@@ -143,7 +143,7 @@ export class FileLogger {
     cutoff.setUTCDate(cutoff.getUTCDate() - (this.retentionDays - 1))
     const cutoffDate = utcDate(cutoff)
     for (const file of readdirSync(this.dir)) {
-      const match = FILE_PATTERN.exec(file)
+      const match = LOG_FILE_PATTERN.exec(file)
       if (match?.[1] !== undefined && match[1] < cutoffDate) {
         try {
           unlinkSync(join(this.dir, file))

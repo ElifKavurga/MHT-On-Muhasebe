@@ -6,6 +6,7 @@ import {
   UserOutlined
 } from '@ant-design/icons'
 import { Button, Tooltip, Typography } from 'antd'
+import { ErrorReportButton } from '@renderer/components/error-report/ErrorReportButton'
 import { NotificationCenter } from '@renderer/components/notifications/NotificationCenter'
 import { SHORTCUTS } from '@renderer/shortcuts'
 import { BackupIndicator } from './BackupIndicator'
@@ -51,6 +52,7 @@ export function Header({
         <LicenseIndicator />
         <BackupIndicator onOpen={onOpenBackups} />
         <NotificationCenter />
+        <ErrorReportButton />
         <div className="mht-user">
           <UserOutlined />
           <Typography.Text>{userName}</Typography.Text>

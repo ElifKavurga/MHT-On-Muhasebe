@@ -144,6 +144,9 @@ export interface Api {
     readonly request: Call<'license:request'>
     readonly saveBackup: Call<'license:save-backup'>
   }
+  readonly errorReport: {
+    readonly getContext: Call<'error-report:get-context'>
+  }
   readonly google: {
     readonly getStatus: Call<'google:get-status'>
     readonly connect: Call<'google:connect'>
