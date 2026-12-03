@@ -23,11 +23,11 @@ Google bağlantısı **isteğe bağlıdır**. İstemci kimliği tanımlanmamış
 | Proje sahibi | Geliştiricinin Google hesabı; teslimde işletme sahibine devredilecek (S9-A5.4) |
 | Drive API | Etkin |
 | İzin ekranı | External, uygulama adı "MHT Ön Muhasebe", yayın durumu **In production** (30.11.2026) |
-| Kapsam | Yalnızca `drive.file` (hassas olmayan kapsamlar listesinde) |
+| Kapsam | `drive.file` (hassas olmayan) ve 03.12.2026'dan beri `gmail.send` (hassas; yalnızca hata bildiriminden istenir, 4b) |
 | OAuth istemcisi | Desktop app, "MHT Ön Muhasebe masaüstü"; kimlik geliştirme bilgisayarındaki `.env` dosyasında |
 | Client secret | Kullanılıyor (karar B, aşağıya bak); geliştirme bilgisayarındaki `.env`'de, depoda yok |
 | Ana sayfa / gizlilik | `https://github.com/ElifKavurga/MHT-On-Muhasebe` ve `docs/GIZLILIK_POLITIKASI.md`; yetkili alan adı `github.com` |
-| Doğrulama | Gerekmiyor (yalnızca hassas olmayan kapsam); marka (ad/logo) doğrulanmadı, izin ekranında ad yerine alan adı görünür |
+| Doğrulama | `drive.file` için gerekmiyor; `gmail.send` için başvurulmadı (konsol "doğrulama gerekli" gösterir); marka (ad/logo) doğrulanmadı, izin ekranında ad yerine alan adı görünür |
 | Test kullanıcısı | Geliştiricinin hesabı (Production'da artık gerekmiyor) |
 | Faturalandırma | Yok (gerekmiyor; ücretsiz deneme başlatılmadı) |
 
@@ -77,12 +77,14 @@ Başka kapsam ekleme.
 
 Uygulama bu izni Google hesabı bağlanırken **istemez**; yalnızca kullanıcı "Hatayı bildir" penceresinde "Gmail izni ver" derse aynı girişi `drive.file` + `gmail.send` ile yeniden açar. Böylece yalnızca yedek kullananlar uyarı görmez.
 
-Konsolda yapılacaklar (bir kez):
+Konsolda yapılacaklar (bir kez; **03.12.2026'da yapıldı:** Gmail API etkin, `gmail.send` hassas kapsamlar listesine eklenip kaydedildi, doğrulamaya başvurulmadı):
 
 1. **APIs & Services → Library → Gmail API → Enable**.
 2. **Google Auth Platform → Data Access → Add or remove scopes** → `https://www.googleapis.com/auth/gmail.send` ekle → **Update → Save**.
 
 Google bu kapsamı **hassas** sayar (kısıtlı değil). Doğrulama yapılmadıkça izin isteyen kullanıcı "Google bu uygulamayı doğrulamadı" ekranını görür (Gelişmiş → devam) ve uygulama toplam 100 yeni kullanıcıyla sınırlıdır ([doğrulanmamış uygulamalar](https://support.google.com/cloud/answer/7454865)). Pilot için doğrulamaya başvurulmaz; Drive yedeği (`drive.file`) bundan etkilenmez.
+
+**03.12.2026:** gerçek hesapla Drive bağlandı (yedek yüklendi), Gmail izni verildi, rapor gönderildi ve geliştirici kutusuna ulaştı. E-posta kutusunu işaretlememe durumu ve yalnızca Drive bağlayan girişte uyarı çıkmaması elle ayrıca denenmedi.
 
 Denenecekler (gerçek hesapla): Drive bağlıyken "Gmail izni ver" → uyarı ve iki izin görünür → pencerede "izin verilmiş" yazar; e-posta kutusu işaretlenmezse açık hata ve Drive bağlı kalır; yalnızca Drive bağlayan yeni girişte uyarı çıkmaz. Gönderim (S9-A2.3): açıklama yazıp onaylayın, "Gönder" → "Rapor geliştiriciye gönderildi"; `mht.on.muhasebe@gmail.com` gelen kutusunda (yoksa spam) Türkçe karakterleri bozulmamış ileti, gönderenin "Gönderilmiş" klasöründe kopyası görünür.
 
