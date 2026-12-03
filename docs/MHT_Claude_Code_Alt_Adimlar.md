@@ -370,7 +370,7 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 - [x] 2.4 Raporu dosyaya kaydetme (yedek yol) ve testler. **Yapıldı (S9-A2.4, 03.12.2026):** pencerede "Dosyaya kaydet" (`error-report:save`): internet, Google ve onay gerekmez; önizlemedeki içerik seçilen .txt dosyasına yazılır (UTF-8 işaretli, CRLF; önerilen ad `mht-hata-raporu-<tarih>-<saat>.txt`), ardından adrese elle gönderme notu çıkar; gönderim hatasında bu yol önerilir. Birim testleri ve E2E `tests/e2e/error-report.spec.ts` geçti (kayıt penceresi E2E'de sahtelendi; gerçek Windows penceresi elle denenmedi)
 
 ### S9-A3 Güvenlik ve bütünlük gözden geçirme
-- [ ] 3.1 Electron güvenlik kontrol listesi
+- [x] 3.1 Electron güvenlik kontrol listesi. **Yapıldı (S9-A3.1, 03.12.2026):** `docs/ELECTRON_GUVENLIK_LISTESI.md`; `src/main/security/electron-hardening.ts` (gezinme, yeni pencere, webview, izinler, IPC gönderen denetimi; geliştirme adresi kurulu uygulamada yok sayılır), kurulu uygulamada geliştirici araçları kapalı, CSP sıkılaştırıldı, Electron sigortaları. Birim testleri, tüm E2E (9/9) ve paketlenmiş deneme sürümü geçti. Açık: Electron 45.2.2 → 45.6.0 yükseltmesi final paketlemeden önce
 - [ ] 3.2 Giriş ve oturum testlerinin tamamlanması
 - [ ] 3.3 Günlük/rapor/yedek içeriğinde kişisel veri taraması
 - [ ] 3.4 Açılışta veri bütünlüğü kontrolü

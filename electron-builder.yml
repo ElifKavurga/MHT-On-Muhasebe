@@ -21,6 +21,15 @@ npmRebuild: false
 asarUnpack:
   - node_modules/better-sqlite3/**/*.node
 
+# Electron sigortaları (S9-A3.1): kurulu .exe düz Node gibi çalıştırılamaz, hata ayıklayıcıya
+# açılamaz ve yalnızca bütünlüğü doğrulanan app.asar'dan kod yükler. docs/ELECTRON_GUVENLIK_LISTESI.md
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
 # Kod imzalama: CSC_LINK / CSC_KEY_PASSWORD ortam değişkenleri verilirse electron-builder .exe'yi imzalar,
 # verilmezse imzasız üretir (sertifika depoya girmez). Ayrıntı: docs/KOD_IMZALAMA.md
 win:

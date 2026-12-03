@@ -2,8 +2,10 @@ import type Database from 'better-sqlite3'
 import { app, ipcMain } from 'electron'
 import { arch, release, type } from 'node:os'
 import { APP_INFO } from '@shared/constants/app'
+import { AppErrorCode } from '@shared/constants/error-codes'
 import type { IpcChannel } from '@shared/ipc/contract'
 import { SessionStore } from '../auth/session-store'
+import { getAppSource, isTrustedSender } from '../security/electron-hardening'
 import { getLogDir, getLogger } from '../logging'
 import { getMachineId } from '../license/machine-id'
 import { ErrorReportService } from '../services/error-report-service'
@@ -61,10 +63,22 @@ import { BackupKind } from '@shared/constants/backup'
 import { UserRepository } from '../repositories/user-repository'
 import { createIpcHandler, type IpcHandlerFn } from './handler'
 
-/** Kanalı `ipcMain.handle` ile kaydeder; her çağrı Zod ile doğrulanır. */
+/**
+ * Kanalı `ipcMain.handle` ile kaydeder. Yalnızca uygulama sayfasından gelen çağrı kabul edilir ve her
+ * çağrı Zod ile doğrulanır.
+ */
 export function handleIpc<C extends IpcChannel>(channel: C, handler: IpcHandlerFn<C>): void {
-  const run = createIpcHandler(channel, handler, getLogger('ipc'))
-  ipcMain.handle(channel, (_event, payload: unknown) => run(payload))
+  const log = getLogger('ipc')
+  const run = createIpcHandler(channel, handler, log)
+  ipcMain.handle(channel, (event, payload: unknown) => {
+    if (!isTrustedSender(event.senderFrame, getAppSource())) {
+      log.warn(`Tanınmayan kaynaktan istek reddedildi: ${channel}`, {
+        code: AppErrorCode.UNAUTHORIZED
+      })
+      return { ok: false, code: AppErrorCode.UNAUTHORIZED, message: 'İstek reddedildi.' }
+    }
+    return run(payload)
+  })
 }
 
 export interface IpcDependencies {

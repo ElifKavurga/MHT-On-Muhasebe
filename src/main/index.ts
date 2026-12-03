@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import { app, BrowserWindow, dialog, net, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, dialog, net, safeStorage, session, shell } from 'electron'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
@@ -16,6 +16,13 @@ import { GoogleTokenStore, TOKEN_FILE_NAME } from '@main/google/token-store'
 import { registerIpcHandlers } from '@main/ipc'
 import { getLogger, initLogging } from '@main/logging'
 import { ensureSingleInstance } from '@main/single-instance'
+import {
+  guardSession,
+  guardWebContents,
+  type RendererSource,
+  resolveRendererSource,
+  setAppSource
+} from '@main/security/electron-hardening'
 import { ElectronPrintRenderer } from '@main/print/electron-print-renderer'
 import { createDemoDatabase, DEMO_DIR_NAME } from '@main/license/demo-database'
 import { LicenseActions } from '@main/license/license-actions'
@@ -238,7 +245,25 @@ function startBackupScheduler(db: Database.Database): void {
   }
 }
 
-function createWindow(): void {
+/**
+ * Pencere ve IPC kurulmadan önce: arayüzün tek kaynağı belirlenir; gezinme, yeni pencere, webview ve
+ * izinler kısıtlanır (docs/ELECTRON_GUVENLIK_LISTESI.md).
+ */
+function hardenElectron(): RendererSource {
+  const source = resolveRendererSource({
+    isPackaged: app.isPackaged,
+    devUrl: process.env['ELECTRON_RENDERER_URL'],
+    indexPath: join(__dirname, '../renderer/index.html')
+  })
+  setAppSource(source)
+  app.on('web-contents-created', (_event, contents) => {
+    guardWebContents(contents, source)
+  })
+  guardSession(session.defaultSession, source)
+  return source
+}
+
+function createWindow(source: RendererSource): void {
   const win = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -251,7 +276,10 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      webviewTag: false,
+      // Kurulu uygulamada geliştirici araçları açılmaz.
+      devTools: !app.isPackaged
     }
   })
 
@@ -263,10 +291,10 @@ function createWindow(): void {
     win.show()
   })
 
-  if (process.env['ELECTRON_RENDERER_URL']) {
-    void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  if (source.kind === 'url') {
+    void win.loadURL(source.url)
   } else {
-    void win.loadFile(join(__dirname, '../renderer/index.html'))
+    void win.loadFile(source.path)
   }
 }
 
@@ -274,7 +302,10 @@ function createWindow(): void {
  * Demo kipi: gerçek veritabanı hiç açılmaz; her açılışta sıfırlanan ayrı bir örnek veritabanı
  * kullanılır. Yedek zamanlayıcısı, geri yükleme ve Google kapalıdır; oturum kendiliğinden açılır.
  */
-async function startDemoMode(googleConfig: ReturnType<typeof getGoogleConfig>): Promise<void> {
+async function startDemoMode(
+  googleConfig: ReturnType<typeof getGoogleConfig>,
+  source: RendererSource
+): Promise<void> {
   const log = getLogger('license')
   try {
     const demo = await createDemoDatabase(app.getPath('userData'))
@@ -320,7 +351,7 @@ async function startDemoMode(googleConfig: ReturnType<typeof getGoogleConfig>): 
       ),
       autoSession: { userId: demo.userId, username: demo.username }
     })
-    createWindow()
+    createWindow(source)
   } catch (err) {
     log.error('Demo kipi açılamadı', { error: err })
     dialog.showErrorBox(
@@ -335,13 +366,14 @@ async function startDemoMode(googleConfig: ReturnType<typeof getGoogleConfig>): 
 if (ensureSingleInstance(app, () => mainWindow)) {
   void app.whenReady().then(async () => {
     initLogging()
+    const source = hardenElectron()
     getLogger('app').info('Uygulama başlatıldı')
     const googleConfig = getGoogleConfig()
     getLogger('google').info(describeGoogleConfig(googleConfig))
     checkSqlite()
     console.log('SQLite hazır: SELECT 1 başarılı')
     if (DEMO_REQUESTED) {
-      await startDemoMode(googleConfig)
+      await startDemoMode(googleConfig, source)
       return
     }
     let db: ReturnType<typeof openDb>
@@ -381,7 +413,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
           appVersion: app.getVersion()
         })
       )
-      createWindow()
+      createWindow(source)
       return
     }
     startBackupScheduler(db)
@@ -428,9 +460,9 @@ if (ensureSingleInstance(app, () => mainWindow)) {
         decrypt: (encrypted) => safeStorage.decryptStringAsync(encrypted)
       })
     })
-    createWindow()
+    createWindow(source)
     app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+      if (BrowserWindow.getAllWindows().length === 0) createWindow(source)
     })
   })
 
