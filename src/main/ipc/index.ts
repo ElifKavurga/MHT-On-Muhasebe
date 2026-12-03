@@ -115,10 +115,10 @@ export interface IpcDependencies {
 
 /** IPC -> servis -> repository zincirini kurar; servisler bağlantıyı parametre olarak alır. */
 export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies): void {
-  const settings = new SettingService(db)
   const setup = new SetupService(db)
   const session = new SessionStore()
   if (deps.autoSession) session.start(deps.autoSession.userId, deps.autoSession.username)
+  const settings = new SettingService(db, session)
   const auth = new AuthService(db, session, undefined, { logger: getLogger('auth') })
 
   const accountParties = new AccountPartyService(db, session)

@@ -371,7 +371,7 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 
 ### S9-A3 Güvenlik ve bütünlük gözden geçirme
 - [x] 3.1 Electron güvenlik kontrol listesi. **Yapıldı (S9-A3.1, 03.12.2026):** `docs/ELECTRON_GUVENLIK_LISTESI.md`; `src/main/security/electron-hardening.ts` (gezinme, yeni pencere, webview, izinler, IPC gönderen denetimi; geliştirme adresi kurulu uygulamada yok sayılır), kurulu uygulamada geliştirici araçları kapalı, CSP sıkılaştırıldı, Electron sigortaları. Birim testleri, tüm E2E (9/9) ve paketlenmiş deneme sürümü geçti. Açık: Electron 45.2.2 → 45.6.0 yükseltmesi final paketlemeden önce
-- [ ] 3.2 Giriş ve oturum testlerinin tamamlanması
+- [x] 3.2 Giriş ve oturum testlerinin tamamlanması. **Yapıldı (S9-A3.2, 03.12.2026):** `src/main/ipc/session-guard.test.ts` sözleşmedeki her IPC kanalını oturumsuz ve çıkıştan sonra çağırır (yeni kanal ya oturum ister ya da gerekçeli listeye girer); bulunan açık kapatıldı: `setting:get` / `setting:set` oturum istemiyordu. E2E `tests/e2e/login.spec.ts`: yanlış parola, giriş/çıkış, yeniden açılışta giriş, kurtarma koduyla sıfırlama (tek kullanımlık), parola değiştirme, veri klasöründe ham parola/kod yok. 2458 birim testi ve 10/10 E2E geçti. Açık: FR-05 (hareketsizlikte oturum kilidi, öncelik C) yapılmadı; yanlış parola deneme sınırı yok (SRS istemiyor)
 - [ ] 3.3 Günlük/rapor/yedek içeriğinde kişisel veri taraması
 - [ ] 3.4 Açılışta veri bütünlüğü kontrolü
 

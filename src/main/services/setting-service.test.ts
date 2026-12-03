@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { SessionStore } from '../auth/session-store'
 import { loadMigrations } from '../db/migrations-loader'
 import { runMigrations } from '../db/migration-runner'
 import { createIpcHandler } from '../ipc/handler'
@@ -8,11 +9,14 @@ import { SettingService } from './setting-service'
 
 let db: Database.Database
 let service: SettingService
+let session: SessionStore
 
 beforeEach(() => {
   db = new Database(':memory:')
   runMigrations(db, loadMigrations())
-  service = new SettingService(db)
+  session = new SessionStore()
+  session.start(1, 'elif')
+  service = new SettingService(db, session)
 })
 
 afterEach(() => {
@@ -52,6 +56,16 @@ describe('SettingService', () => {
 })
 
 describe('setting kanalları (IPC doğrulaması ile)', () => {
+  it('oturum yokken okuma ve yazma UNAUTHORIZED döner, veri yazılmaz', async () => {
+    session.end()
+    const set = createIpcHandler('setting:set', (r) => service.set(r))
+    const get = createIpcHandler('setting:get', (r) => service.get(r))
+    const unauthorized = { ok: false, code: 'UNAUTHORIZED' }
+    expect(await set({ key: 'para.birimi', value: 'TRY' })).toMatchObject(unauthorized)
+    expect(await get({ key: 'para.birimi' })).toMatchObject(unauthorized)
+    expect(new SettingRepository(db).get('para.birimi')).toBeNull()
+  })
+
   it('set ve get uçtan uca çalışır', async () => {
     const set = createIpcHandler('setting:set', (r) => service.set(r))
     const get = createIpcHandler('setting:get', (r) => service.get(r))

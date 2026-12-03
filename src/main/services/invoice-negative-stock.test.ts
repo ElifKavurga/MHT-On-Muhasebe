@@ -24,7 +24,7 @@ beforeEach(() => {
   const session = new SessionStore()
   session.start(1, 'elif')
   service = new InvoiceService(db, session)
-  settings = new SettingService(db)
+  settings = new SettingService(db, session)
 })
 afterEach(() => {
   db.close()

@@ -19,7 +19,7 @@ S9-A3.1, 03.12.2026. NFR-01 ve Electron'un resmî güvenlik önerileri temel al�
 | 9   | `shell.openExternal` sınırlı                             | Tamam | Yalnızca Google giriş adresi ve sabit alıcılı lisans e-postası                                |
 | 10  | Preload yalnızca adlandırılmış işlevleri açar            | Tamam | `ipcRenderer` arayüze verilmez                                                                |
 | 11  | Her IPC çağrısında gönderen denetlenir                   | Tamam | Yalnızca uygulama sayfasının ana çerçevesi; tek kayıt noktası `handleIpc`                     |
-| 12  | Her IPC girişi Zod ile doğrulanır, serviste oturum       | Tamam | Oturum testleri S9-A3.2'de tamamlanır                                                         |
+| 12  | Her IPC girişi Zod ile doğrulanır, serviste oturum       | Tamam | Tüm kanallar `session-guard.test.ts` ile                                                         |
 | 13  | Kurulu uygulamada geliştirici araçları kapalı            | Tamam | `devTools: !app.isPackaged`                                                                   |
 | 14  | Electron sigortaları (fuses)                             | Tamam | Düz Node gibi çalıştırma, `NODE_OPTIONS`, `--inspect` kapalı; yalnızca bütünlüğü denetlenen asar |
 | 15  | Bilinen açığı olan Electron / çalışma bağımlılığı yok    | Tamam | Aşağıdaki "Bağımlılıklar"                                                                     |

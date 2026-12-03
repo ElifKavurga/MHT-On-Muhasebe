@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import { ALLOW_NEGATIVE_STOCK_KEY } from '@shared/constants/settings'
+import type { SessionStore } from '../auth/session-store'
 import { AppError } from '../errors/app-error'
 import { SettingRepository } from '../repositories/setting-repository'
 
@@ -12,7 +13,11 @@ export class SettingService {
   private readonly repo: SettingRepository
   private readonly setInTransaction: (key: string, value: string) => string
 
-  constructor(db: Database.Database, repo = new SettingRepository(db)) {
+  constructor(
+    db: Database.Database,
+    private readonly session: SessionStore,
+    repo = new SettingRepository(db)
+  ) {
     this.repo = repo
     this.setInTransaction = db.transaction((key: string, value: string) => {
       this.repo.set(key, value)
@@ -21,10 +26,12 @@ export class SettingService {
   }
 
   get(request: IpcRequest<'setting:get'>): IpcResponse<'setting:get'> {
+    this.session.require()
     return { key: request.key, value: this.repo.get(request.key) }
   }
 
   set(request: IpcRequest<'setting:set'>): IpcResponse<'setting:set'> {
+    this.session.require()
     if (
       request.key === ALLOW_NEGATIVE_STOCK_KEY &&
       request.value !== '0' &&
