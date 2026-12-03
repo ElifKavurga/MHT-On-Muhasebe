@@ -73,4 +73,4 @@ Ayrıntılı tablo ve gerekçeler: `docs/GUVENLIK_SINIRLARI.md`. Özet:
   - Çıktı `tools/lisans/uretilenler/L-000N.lisans` (`.gitignore`'da) ve e-postaya yapıştırılabilir tek satır metin.
   - Ana sürüm varsayılanı 1. Paket sürümü hâlâ 0.1.0 iken pilot exe için `--ana-surum 0` kullanılır (bkz. S9-A6).
   - Biçim `license-format.ts` ile aynıdır; testler (`lisans-uret.test.ts`) aracın çıktısını uygulamanın doğrulamasıyla sınar. Pencere E2E: `tests/e2e/lisans-uretici.spec.ts`.
-- **Henüz yok**: gerçek açık anahtar (1.3 kullanıcı adımı). Açık anahtar `null` iken hiçbir lisans geçmez; bu yüzden gerçek exe'nin ilk lisansı 1.3 ve 1.6'dan sonra verilebilir.
+- **Gerçek anahtar** 03.12.2026'da üretildi (parmak izi `BCC2-5039-B814-458D`). **Henüz yok**: bu anahtarla ilk gerçek lisans ve yeni kurulum dosyası.

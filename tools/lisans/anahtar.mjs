@@ -26,6 +26,7 @@ import {
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
+import { Writable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -94,17 +95,18 @@ export function checkSecretKey(secretPem, passphrase, publicPem) {
   return { ok: true }
 }
 
-/** Yazılanı göstermeden satır okur. */
-export function askHidden(question) {
+/**
+ * Yazılanı göstermeden satır okur. readline'a yazdıklarını atan bir çıktı verilir: silme tuşunda
+ * satırı yeniden çizse de parola ekrana düşmez. Soru gerçek çıktıya bir kez yazılır.
+ */
+export function askHidden(question, input = process.stdin, output = process.stdout) {
   return new Promise((resolveAnswer) => {
-    const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true })
-    const write = rl._writeToOutput
-    rl._writeToOutput = (text) => {
-      if (text.startsWith(question)) write.call(rl, text)
-    }
-    rl.question(question, (answer) => {
+    const muted = new Writable({ write: (_chunk, _encoding, done) => done() })
+    const rl = createInterface({ input, output: muted, terminal: true })
+    output.write(question)
+    rl.question('', (answer) => {
       rl.close()
-      process.stdout.write('\n')
+      output.write('\n')
       resolveAnswer(answer)
     })
   })

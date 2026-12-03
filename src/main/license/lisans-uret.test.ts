@@ -104,7 +104,9 @@ describe('lisans-uret.mjs', () => {
     expect(license).not.toBeNull()
     const bad = {
       ...license,
-      imza: (license?.imza ?? '').replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'))
+      // İlk karakter değiştirilir: base64url'de son karakterin bitlerinin çoğu kullanılmaz,
+      // onu değiştirmek bazen aynı imzayı verir.
+      imza: (license?.imza ?? '').replace(/^./, (c) => (c === 'A' ? 'B' : 'A'))
     }
     expect(verify(JSON.stringify(bad), MACHINE_A)).toMatchObject({ code: 'BAD_SIGNATURE' })
     expect(verify(JSON.stringify({ ...license, musteri: 'Başkası' }), MACHINE_A)).toMatchObject({

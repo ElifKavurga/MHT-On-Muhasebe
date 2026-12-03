@@ -6,4 +6,4 @@
  * Anahtar üretilene dek null: hiçbir lisans geçerli sayılmaz.
  */
 // prettier-ignore
-export const LICENSE_PUBLIC_KEY_PEM: string | null = null
+export const LICENSE_PUBLIC_KEY_PEM: string | null = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA0LhlzXFWb6AZEzHZs/Z2HLLt5Uaghf9nN6bjZ44zsZg=\n-----END PUBLIC KEY-----\n"

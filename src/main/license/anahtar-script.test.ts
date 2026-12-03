@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { signLicense, verifyLicense } from './license-format'
 import { deriveMachineId } from './machine-id'
@@ -139,6 +140,28 @@ describe('anahtar.mjs dogrula (yedekten geri yükleme denemesi)', () => {
     const res = run(['dogrula', join(dir, 'yok')])
     expect(res.status).toBe(1)
     expect(res.stderr).toMatch(/gömülü açık anahtar yok/)
+  })
+})
+
+describe('gizli parola girişi', () => {
+  it('silme ve imleç tuşlarında da yazılanı ekrana basmaz', () => {
+    const code = `
+      import { PassThrough } from 'node:stream'
+      import { askHidden } from ${JSON.stringify(pathToFileURL(SCRIPT).href)}
+      const input = new PassThrough()
+      const output = new PassThrough()
+      let shown = ''
+      output.on('data', (d) => (shown += d))
+      const answer = askHidden('Parola: ', input, output)
+      for (const keys of ['gizli-sozx', '\\x7f', '\\x1b[D', '-12345', '\\r']) input.write(keys)
+      console.log(JSON.stringify({ answer: await answer, shown }))
+    `
+    const out = execFileSync(process.execPath, ['--input-type=module', '-e', code], {
+      encoding: 'utf8'
+    })
+    const { answer, shown } = JSON.parse(out) as { answer: string; shown: string }
+    expect(answer).toBe('gizli-so-12345z')
+    expect(shown).toBe('Parola: \n')
   })
 })
 
