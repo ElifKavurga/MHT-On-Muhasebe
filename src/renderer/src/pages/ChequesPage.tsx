@@ -6,6 +6,7 @@ import { AppList } from '@renderer/components/list/AppList'
 import type { ListViewState, RowAction } from '@renderer/components/list/list-model'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
+import { useNewRecordShortcut } from '@renderer/components/shortcuts/useNewRecordShortcut'
 import { CHEQUE_STATUS_LABELS, type ChequeStatus } from '@shared/constants/cheque'
 import type { ChequeRecord } from '@shared/schemas/cheque'
 import { formatTL } from '@shared/utils/currency'
@@ -69,6 +70,10 @@ export function ChequesPage(): React.JSX.Element {
     setState({ status: 'loading' })
     setFilters((f) => ({ ...f, ...patch }))
   }
+
+  useNewRecordShortcut(() => {
+    setFormOpen(true)
+  })
 
   const columns: ColumnsType<ChequeRecord> = [
     {

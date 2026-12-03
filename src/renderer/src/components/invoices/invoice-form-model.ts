@@ -119,8 +119,12 @@ export function valuesFor(target: InvoiceFormTarget): InvoiceFormValues {
   }
 }
 
-export function successMessage(invoiceNumber: string | null): string {
-  return invoiceNumber ? `${invoiceNumber} numaralı fatura oluşturuldu` : 'Fatura oluşturuldu'
+export function successMessage(
+  invoiceNumber: string | null,
+  mode: InvoiceFormTarget['mode'] = 'create'
+): string {
+  const done = mode === 'edit' ? 'onaylandı' : 'oluşturuldu'
+  return invoiceNumber ? `${invoiceNumber} numaralı fatura ${done}` : `Fatura ${done}`
 }
 
 /** Cari seçiminde gösterilecek türler: satışta müşteri, alışta tedarikçi; ikisi de olanlar her yerde. */

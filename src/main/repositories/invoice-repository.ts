@@ -245,6 +245,16 @@ export class InvoiceRepository {
     for (const item of data.items) insertItem.run({ ...item, invoiceId: id })
   }
 
+  /** Taslağı onaylı yapar ve numarasını yazar. Transaction içinde çağrılmalıdır. */
+  issueDraft(id: number, invoiceNumber: string): void {
+    this.db
+      .prepare(
+        `UPDATE Invoice SET status = 'ISSUED', invoice_number = @invoiceNumber, updated_at = @now
+         WHERE id = @id AND status = 'DRAFT'`
+      )
+      .run({ id, invoiceNumber, now: new Date().toISOString() })
+  }
+
   addStockMovement(m: StockMovementWrite): void {
     this.db
       .prepare(

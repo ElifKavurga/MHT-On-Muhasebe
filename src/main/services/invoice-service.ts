@@ -32,6 +32,7 @@ const NOT_FOUND_MESSAGE = 'Fatura bulunamadı. Listeyi yenileyip tekrar deneyin.
 const NUMBER_PREFIX: Record<InvoiceType, string> = { SALES: 'SAT', PURCHASE: 'ALS' }
 const RETURN_NUMBER_PREFIX: Record<InvoiceType, string> = { SALES: 'SIA', PURCHASE: 'AIA' }
 const NUMBER_DIGITS = 4
+const NEGATIVE_STOCK_NOTE = 'stok eksiye düşerek satıldı'
 
 /** Kalem toplamının `n` birimlik payı (kuruşa yuvarlı); art arda paylar farkıyla iade toplamı kaynağı aşmaz. */
 const share = (total: number, n: number, of: number): number => Math.round((total * n) / of)
@@ -100,6 +101,7 @@ export class InvoiceService {
   private readonly updateDraftTx: (
     input: InvoiceDraftUpdateInput
   ) => IpcResponse<'invoice:update-draft'>
+  private readonly approveTx: (input: InvoiceDraftUpdateInput) => IpcResponse<'invoice:approve'>
   private readonly cancelTx: (id: number) => IpcResponse<'invoice:cancel'>
   private readonly returnTx: (input: InvoiceReturnInput) => IpcResponse<'invoice:create-return'>
 
@@ -114,33 +116,10 @@ export class InvoiceService {
     this.repo = repo
     this.createTx = db.transaction((input: InvoiceInput) => {
       const products = this.validateReferences(input)
-
-      // Satışta stok yetersizliği ayara bağlıdır: varsayılan engeller, izin verilirse stok eksiye düşer
-      // ve durum denetim kaydına işlenir.
-      let negativeStock = false
-      if (input.type === 'SALES') {
-        if (isNegativeStockAllowed(this.settings.get(ALLOW_NEGATIVE_STOCK_KEY))) {
-          negativeStock = Object.keys(this.stockShortages(input.items, products)).length > 0
-        } else {
-          this.checkStock(input.items, products)
-        }
-      }
-
+      const negativeStock = this.enforceSaleStock(input, products)
       const totals = computeTotals(input.items, input.discountTotal)
       const number = this.resolveNumber(input)
-      const isSales = input.type === 'SALES'
-      const movements = totals.items.map<Omit<StockMovementWrite, 'invoiceId'>>((item) => ({
-        productId: item.productId,
-        type: isSales ? 'OUT' : 'IN',
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        // Satışta o anki ortalama maliyet, alışta kalemin KDV hariç (indirimli) birim maliyeti.
-        unitCost: isSales
-          ? this.repo.averageCost(item.productId)
-          : lineUnitCost(item.lineTotal, item.vatAmount, item.quantity),
-        date: input.issueDate,
-        description: `Fatura ${number}`
-      }))
+      const movements = this.issueStockMovements(input, totals, number)
       const id = this.repo.createWithDetails(
         {
           invoiceNumber: number,
@@ -158,37 +137,13 @@ export class InvoiceService {
         },
         movements
       )
-      for (const item of totals.items) {
-        if (isSales) this.repo.adjustStock(item.productId, -item.quantity)
-        else
-          this.repo.stockIn(
-            item.productId,
-            item.quantity,
-            lineUnitCost(item.lineTotal, item.vatAmount, item.quantity)
-          )
-      }
-      this.repo.adjustPartyBalance(
-        input.accountPartyId,
-        balanceColumn(input.type),
-        totals.grandTotal
-      )
-      // Satış cariyi borçlandırır, alış alacaklandırır; bakiye alanlarıyla aynı transaction'da.
-      this.movements.create({
-        accountPartyId: input.accountPartyId,
-        invoiceId: id,
-        movementType: isSales ? 'INVOICE_SALES' : 'INVOICE_PURCHASE',
-        debitAmount: isSales ? totals.grandTotal : 0,
-        creditAmount: isSales ? 0 : totals.grandTotal,
-        date: input.issueDate,
-        description: `Fatura ${number}`
-      })
-
+      this.applyIssueEffects(id, input, totals, number)
       this.record(
         AUDIT_ACTIONS.INVOICE_CREATE,
         id,
         number,
         input.type,
-        negativeStock ? 'stok eksiye düşerek satıldı' : undefined
+        negativeStock ? NEGATIVE_STOCK_NOTE : undefined
       )
       return this.mustFind(id)
     })
@@ -209,19 +164,43 @@ export class InvoiceService {
     })
 
     this.updateDraftTx = db.transaction((input: InvoiceDraftUpdateInput) => {
-      const existing = this.repo.findByIdWithItems(input.id)
-      if (!existing) throw AppError.notFound(NOT_FOUND_MESSAGE)
-      if (existing.status !== 'DRAFT') {
-        throw AppError.businessRule(
-          'Yalnızca taslak faturalar güncellenebilir. Onaylanmış veya iptal edilmiş fatura değiştirilemez.'
-        )
-      }
+      this.mustBeDraft(
+        input.id,
+        'Yalnızca taslak faturalar güncellenebilir. Onaylanmış veya iptal edilmiş fatura değiştirilemez.'
+      )
       this.validateReferences(input)
       const totals = computeTotals(input.items, input.discountTotal)
       this.repo.replaceDraft(input.id, this.draftWrite(input, totals, input.id))
       const updated = this.mustFind(input.id)
       this.record(AUDIT_ACTIONS.INVOICE_DRAFT_UPDATE, input.id, updated.invoiceNumber, input.type)
       return updated
+    })
+
+    // Taslak onayı: formdaki son hâl taslağa yazılır, ardından yeni onaylı faturayla aynı etkiler
+    // uygulanır. Herhangi bir adım hata verirse taslak olduğu gibi kalır.
+    this.approveTx = db.transaction((input: InvoiceDraftUpdateInput) => {
+      this.mustBeDraft(input.id, 'Yalnızca taslak faturalar onaylanabilir.')
+      const products = this.validateReferences(input)
+      const negativeStock = this.enforceSaleStock(input, products)
+      const totals = computeTotals(input.items, input.discountTotal)
+      const draft = this.draftWrite(input, totals, input.id)
+      // Önce taslak yazılır: numara boşaltıldıysa sıradaki numara eski değeri saymadan bulunur.
+      this.repo.replaceDraft(input.id, draft)
+      const number = draft.invoiceNumber ?? this.nextNumber(input)
+      const movements = this.issueStockMovements(input, totals, number)
+      this.repo.issueDraft(input.id, number)
+      for (const movement of movements) {
+        this.repo.addStockMovement({ ...movement, invoiceId: input.id })
+      }
+      this.applyIssueEffects(input.id, input, totals, number)
+      this.record(
+        AUDIT_ACTIONS.INVOICE_APPROVE,
+        input.id,
+        number,
+        input.type,
+        negativeStock ? NEGATIVE_STOCK_NOTE : undefined
+      )
+      return this.mustFind(input.id)
     })
 
     this.cancelTx = db.transaction((id: number) => {
@@ -333,6 +312,16 @@ export class InvoiceService {
   updateDraft(request: IpcRequest<'invoice:update-draft'>): IpcResponse<'invoice:update-draft'> {
     this.session.require()
     return this.updateDraftTx(invoiceDraftUpdateSchema.parse(request))
+  }
+
+  /**
+   * Taslağı formdaki son hâliyle onaylar: numara (girilmediyse sıradaki), stok, stok hareketi, cari
+   * bakiye, cari hareketi ve denetim kaydı tek transaction'da yazılır. Stok kuralı yeni onaylı
+   * faturayla aynıdır. Taslak olmayan fatura onaylanamaz.
+   */
+  approve(request: IpcRequest<'invoice:approve'>): IpcResponse<'invoice:approve'> {
+    this.session.require()
+    return this.approveTx(invoiceDraftUpdateSchema.parse(request))
   }
 
   /**
@@ -470,6 +459,71 @@ export class InvoiceService {
       `kaynak ${source.invoiceNumber ?? 'numarasız'}`
     )
     return this.mustFind(id)
+  }
+
+  private mustBeDraft(id: number, message: string): void {
+    const existing = this.repo.findByIdWithItems(id)
+    if (!existing) throw AppError.notFound(NOT_FOUND_MESSAGE)
+    if (existing.status !== 'DRAFT') throw AppError.businessRule(message)
+  }
+
+  /**
+   * Onayda satış stoğu: stok yetersizliği ayara bağlıdır; varsayılan engeller, izin verilirse stok
+   * eksiye düşer ve `true` döner (durum denetim kaydına işlenir). Alışta denetim yoktur.
+   */
+  private enforceSaleStock(input: InvoiceInput, products: Map<number, ProductRow>): boolean {
+    if (input.type !== 'SALES') return false
+    if (!isNegativeStockAllowed(this.settings.get(ALLOW_NEGATIVE_STOCK_KEY))) {
+      this.checkStock(input.items, products)
+      return false
+    }
+    return Object.keys(this.stockShortages(input.items, products)).length > 0
+  }
+
+  /** Onaylanan faturanın stok hareketleri. Stok güncellenmeden önce çağrılır (maliyet o anki değerdir). */
+  private issueStockMovements(
+    input: InvoiceInput,
+    totals: Totals,
+    number: string
+  ): Omit<StockMovementWrite, 'invoiceId'>[] {
+    const isSales = input.type === 'SALES'
+    return totals.items.map((item) => ({
+      productId: item.productId,
+      type: isSales ? 'OUT' : 'IN',
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      // Satışta o anki ortalama maliyet, alışta kalemin KDV hariç (indirimli) birim maliyeti.
+      unitCost: isSales
+        ? this.repo.averageCost(item.productId)
+        : lineUnitCost(item.lineTotal, item.vatAmount, item.quantity),
+      date: input.issueDate,
+      description: `Fatura ${number}`
+    }))
+  }
+
+  /** Onayın stok miktarı, cari bakiye ve cari hareketi etkileri. Transaction içinde çağrılır. */
+  private applyIssueEffects(id: number, input: InvoiceInput, totals: Totals, number: string): void {
+    const isSales = input.type === 'SALES'
+    for (const item of totals.items) {
+      if (isSales) this.repo.adjustStock(item.productId, -item.quantity)
+      else
+        this.repo.stockIn(
+          item.productId,
+          item.quantity,
+          lineUnitCost(item.lineTotal, item.vatAmount, item.quantity)
+        )
+    }
+    this.repo.adjustPartyBalance(input.accountPartyId, balanceColumn(input.type), totals.grandTotal)
+    // Satış cariyi borçlandırır, alış alacaklandırır; bakiye alanlarıyla aynı transaction'da.
+    this.movements.create({
+      accountPartyId: input.accountPartyId,
+      invoiceId: id,
+      movementType: isSales ? 'INVOICE_SALES' : 'INVOICE_PURCHASE',
+      debitAmount: isSales ? totals.grandTotal : 0,
+      creditAmount: isSales ? 0 : totals.grandTotal,
+      date: input.issueDate,
+      description: `Fatura ${number}`
+    })
   }
 
   /** Stok hareketi: giriş ortalama maliyeti günceller, çıkış yalnızca miktarı düşürür. */
@@ -640,6 +694,10 @@ export class InvoiceService {
       }
       return number
     }
+    return this.nextNumber(input)
+  }
+
+  private nextNumber(input: InvoiceInput): string {
     const prefix = `${NUMBER_PREFIX[input.type]}-${input.issueDate.slice(0, 4)}-`
     return `${prefix}${String(this.repo.maxSequence(prefix) + 1).padStart(NUMBER_DIGITS, '0')}`
   }

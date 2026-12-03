@@ -89,6 +89,11 @@ test('kullanım kılavuzu ekran görüntüleri', async () => {
   await expect(page.getByRole('button', { name: 'Yeni kurulum' })).toBeVisible()
   await shot('01-ilk-acilis')
 
+  await page.getByRole('button', { name: 'Yedekten geri dön' }).click()
+  await expect(page.getByRole('button', { name: 'Dosyadan geri dön' })).toBeVisible()
+  await shot('17-yedekten-donus')
+  await page.getByRole('button', { name: 'Geri', exact: true }).click()
+
   await page.getByRole('button', { name: 'Yeni kurulum' }).click()
   await fillField('Unvan', 'Örnek Kırtasiye')
   await page.getByRole('button', { name: 'Kaydet ve devam et' }).click()

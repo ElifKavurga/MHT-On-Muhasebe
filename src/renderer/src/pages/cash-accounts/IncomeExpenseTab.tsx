@@ -14,6 +14,7 @@ import { SHORTCUTS } from '@renderer/shortcuts'
 import { AppList } from '@renderer/components/list/AppList'
 import type { ListViewState, RowAction } from '@renderer/components/list/list-model'
 import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
+import { useNewRecordShortcut } from '@renderer/components/shortcuts/useNewRecordShortcut'
 import {
   INCOME_EXPENSE_STATUS_LABELS,
   INCOME_EXPENSE_TYPE_LABELS
@@ -76,6 +77,10 @@ export function IncomeExpenseTab(): React.JSX.Element {
       void messageApi.error('Kayıt iptal edilemedi. Tekrar deneyin.')
     }
   }
+
+  useNewRecordShortcut(() => {
+    setFormOpen(true)
+  })
 
   const columns: ColumnsType<IncomeExpenseRecord> = [
     {

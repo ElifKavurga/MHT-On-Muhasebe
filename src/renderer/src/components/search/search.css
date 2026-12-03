@@ -1,0 +1,38 @@
+.mht-search-results {
+  max-height: min(420px, calc(100vh - 260px));
+  margin-top: 8px;
+  overflow: hidden auto;
+}
+
+.mht-search-group {
+  padding: 8px 8px 2px;
+  font-size: 13px;
+  color: var(--mht-text-muted);
+}
+
+.mht-search-option {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: var(--mht-radius-control);
+}
+
+.mht-search-option[aria-selected='true'] {
+  background: var(--mht-row-selected);
+}
+
+.mht-search-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mht-search-detail {
+  flex: none;
+  font-size: 13px;
+  color: var(--mht-text-muted);
+}

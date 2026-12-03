@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppTableCard } from '@renderer/components/AppTableCard'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { EmptyState } from '@renderer/components/common/EmptyState'
-import { MONEY_COLUMN } from '@renderer/utils/table'
+import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
 import { SHORTCUTS } from '@renderer/shortcuts'
 import type { ProductRecord } from '@shared/types/product'
 import { formatTL } from '@shared/utils/currency'
@@ -33,6 +33,7 @@ import {
   stockShortage
 } from './quick-sale/quick-sale-model'
 import { QuickSalePayModal } from './quick-sale/QuickSalePayModal'
+import './quick-sale/quick-sale.css'
 
 const SEARCH_DEBOUNCE_MS = 250
 
@@ -107,37 +108,53 @@ export function QuickSalePage(): React.JSX.Element {
 
   const totals = cartTotals(cart)
 
+  // Yatay kaydırma yok: ürün adı kalan genişliği alır, stok uyarısı adın altında görünür.
   const columns: ColumnsType<CartLine> = [
     {
       title: 'Ürün',
       key: 'name',
-      width: 240,
       ellipsis: true,
-      render: (_: unknown, l) => `${l.code ? `${l.code} · ` : ''}${l.name}`
+      render: (_: unknown, l) => {
+        const name = `${l.code ? `${l.code} · ` : ''}${l.name}`
+        return (
+          <>
+            <div className="mht-cart-name" title={name}>
+              {name}
+            </div>
+            {stockShortage(l) > 0 ? (
+              <Tag color="warning" icon={<WarningOutlined />}>
+                Stokta {l.stock} var
+              </Tag>
+            ) : null}
+          </>
+        )
+      }
     },
     {
       title: 'Birim fiyat',
       dataIndex: 'unitPrice',
       ...MONEY_COLUMN,
+      width: LIST_COLUMN_WIDTH.money,
       render: (v: number) => formatTL(v)
     },
     {
       title: 'KDV',
       dataIndex: 'vatRate',
-      width: 60,
+      width: 56,
       align: 'right',
       render: (v: number) => `%${String(v)}`
     },
     {
       title: 'Adet',
       key: 'quantity',
-      width: 110,
+      width: 92,
       render: (_: unknown, l) => (
         <InputNumber
           size="small"
           min={1}
           max={9999}
           precision={0}
+          style={{ width: '100%' }}
           aria-label={`${l.name} adedi`}
           value={l.quantity}
           onChange={(v) => {
@@ -151,24 +168,13 @@ export function QuickSalePage(): React.JSX.Element {
       title: 'Tutar (KDV dahil)',
       key: 'total',
       ...MONEY_COLUMN,
-      width: 130,
+      width: LIST_COLUMN_WIDTH.money,
       render: (_: unknown, __, index) => formatTL(totals.lines[index] ?? 0)
-    },
-    {
-      title: 'Stok',
-      key: 'stock',
-      width: 130,
-      render: (_: unknown, l) =>
-        stockShortage(l) > 0 ? (
-          <Tag color="warning" icon={<WarningOutlined />}>
-            Stokta {l.stock} var
-          </Tag>
-        ) : null
     },
     {
       title: '',
       key: 'remove',
-      width: 56,
+      width: 48,
       render: (_: unknown, l) => (
         <Button
           size="small"

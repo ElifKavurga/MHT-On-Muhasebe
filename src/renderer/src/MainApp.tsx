@@ -1,8 +1,15 @@
+import { message } from 'antd'
 import { useEffect, useState } from 'react'
 import { AppLayout } from '@renderer/components/layout/AppLayout'
 import { DEFAULT_NAV_KEY, type NavKey } from '@renderer/components/layout/nav-items'
 import { NOTIFICATIONS_CHANGED_EVENT } from '@renderer/components/notifications/notification-model'
 import { usePrintShortcuts } from '@renderer/components/print/usePrintShortcuts'
+import { SearchPalette } from '@renderer/components/search/SearchPalette'
+import type { SearchEntry } from '@renderer/components/search/search-model'
+import { HelpModal } from '@renderer/components/shortcuts/HelpModal'
+import { useAppShortcuts } from '@renderer/components/shortcuts/useAppShortcuts'
+import { DashboardRecordModals } from '@renderer/pages/dashboard/DashboardRecordModals'
+import { openRecord, type OpenedRecord } from '@renderer/pages/dashboard/record-target'
 import { PAGES } from '@renderer/pages/registry'
 
 interface MainAppProps {
@@ -16,6 +23,35 @@ export function MainApp({ username, onLogout }: MainAppProps): React.JSX.Element
   const Page = PAGES[activeKey]
   // Ctrl+P / Ctrl+Shift+P: yazdırılabilir ekranda önizleme / PDF (S7-A1.4).
   const printMessageHolder = usePrintShortcuts()
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [opened, setOpened] = useState<OpenedRecord | null>(null)
+  // Aramadan açılan kayıtta işlem yapılınca alttaki sayfa yeniden yüklensin.
+  const [pageVersion, setPageVersion] = useState(0)
+  const [messageApi, messageHolder] = message.useMessage()
+  const openSearch = (): void => {
+    setSearchOpen(true)
+  }
+  // Ctrl+K arama, Ctrl+N yeni kayıt, Ctrl+1..9 sayfa, F1 yardım.
+  const shortcutMessageHolder = useAppShortcuts({
+    onSearch: openSearch,
+    onHelp: () => {
+      setHelpOpen(true)
+    },
+    onNavigate: setActiveKey
+  })
+
+  const select = (entry: SearchEntry): void => {
+    setSearchOpen(false)
+    if (entry.kind === 'page') setActiveKey(entry.page)
+    else if (entry.kind === 'help') setHelpOpen(true)
+    else {
+      void openRecord(window.api, entry.target).then((outcome) => {
+        if (outcome.ok) setOpened(outcome.opened)
+        else void messageApi.error(outcome.message)
+      })
+    }
+  }
 
   // Sayfa değişince bildirim sayısı yenilensin: fatura, tahsilat gibi işlemlerden sonra zil eski
   // sayıyı bir dakika boyunca göstermesin (kurallar her sorguda sunucuda yeniden değerlendirilir).
@@ -25,17 +61,43 @@ export function MainApp({ username, onLogout }: MainAppProps): React.JSX.Element
   return (
     <>
       {printMessageHolder}
+      {shortcutMessageHolder}
+      {messageHolder}
       <AppLayout
         activeKey={activeKey}
         onNavigate={setActiveKey}
         onNewInvoice={() => {
           setActiveKey('faturalar')
         }}
+        onOpenSearch={openSearch}
         userName={username}
         onLogout={onLogout}
       >
-        <Page onNavigate={setActiveKey} />
+        <Page key={pageVersion} onNavigate={setActiveKey} />
       </AppLayout>
+      <SearchPalette
+        open={searchOpen}
+        onClose={() => {
+          setSearchOpen(false)
+        }}
+        onSelect={select}
+      />
+      <HelpModal
+        open={helpOpen}
+        onClose={() => {
+          setHelpOpen(false)
+        }}
+      />
+      <DashboardRecordModals
+        opened={opened}
+        onClose={() => {
+          setOpened(null)
+        }}
+        onChanged={() => {
+          // Hızlı satışta sepet yalnızca ekranda tutulur; sayfa yeniden kurulmaz.
+          if (activeKey !== 'hizli-satis') setPageVersion((n) => n + 1)
+        }}
+      />
     </>
   )
 }

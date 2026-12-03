@@ -1,0 +1,19 @@
+.mht-help-table {
+  width: 100%;
+  margin-bottom: 12px;
+  border-collapse: collapse;
+}
+
+.mht-help-table th,
+.mht-help-table td {
+  padding: 5px 0;
+  vertical-align: top;
+  border-bottom: 1px solid var(--mht-row-line);
+}
+
+.mht-help-table th {
+  width: 150px;
+  padding-right: 12px;
+  font-weight: 400;
+  text-align: left;
+}

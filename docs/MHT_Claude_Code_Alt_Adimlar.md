@@ -74,7 +74,7 @@ Bu dosya SRS belgesine yazılmayan, çalışma sırasında kullanılacak alt ad�
 - [ ] 2.1 Genel liste bileşeni: arama, sıralama, sayfalama — arama ve sunucu tarafı sayfalama var; sütun sıralaması yok, ortak bileşen de yok (her sayfa kendi tablosunu kurar)
 - [x] 2.2 Filtre çubuğu ve filtre durumunun korunması
 - [x] 2.3 Merkezi klavye kısayol kaydı (Ctrl+K, Ctrl+N, Ctrl+S, Esc, Ctrl+1..9)
-- [x] 2.4 Ctrl+K komut paleti / genel arama iskeleti
+- [x] 2.4 Ctrl+K komut paleti / genel arama iskeleti *(Not: 2.3–2.5'teki Ctrl+K, Ctrl+N, Ctrl+1..9 ve F1 aslında 03.12.2026'da bağlandı; `tests/e2e/shortcuts.spec.ts`)*
 - [x] 2.5 F1 yardım ekranı ve 10.000 satır performans testi
 
 ### S2-A3 Cariler sayfası
@@ -382,8 +382,8 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 - [ ] 4.4 Son kurtarma tatbikatı — hazırlık bitti (03.12.2026): otomatik prova `tests/e2e/recovery-drill.spec.ts` (örnek veri → yedek → veri klasörü silinir → boş kuruluma dosyadan geri dönüş → iki yedek `db-ozet` ile aynı) üç kez geçti; güncel kurulum dosyası derlendi ve paketlenmiş uygulama geçici veri klasörüyle açıldı (eskisi `release/eski/`). Temiz Windows + Google Drive tatbikatını kullanıcı yapacak (`docs/KURTARMA_TATBIKATI.md`); bitince S5-A6.3 ile birlikte işaretlenecek
 
 ### S9-A5 Belgeler
-- [x] 5.1 Kullanım kılavuzu (ekran görüntülü, kısa). **Yapıldı (S9-A5.1, 03.12.2026):** `docs/KULLANIM_KILAVUZU.md` ve `docs/MHT_Kullanim_Kilavuzu.pdf` (12 sayfa; `npm run kilavuz:pdf`), 16 örnek verili ekran görüntüsü (`tests/e2e/kilavuz-goruntu.spec.ts`, yalnızca `MHT_KILAVUZ=1`). Kılavuz yalnızca çalışanı anlatır. Hazırlarken bulunan açıklar: taslak fatura sonradan onaylanamıyor; virman ekranı yok; üst arama/Ctrl+K, F1 ve Ctrl+N bağlı değil (S1'deki 2.3–2.5 işaretlerine rağmen); hızlı satışta 1280 px'te "Stok" sütunu kesiliyor
-- [ ] 5.2 Kurtarma kılavuzu ("bilgisayar bozulursa ne yapılır")
+- [x] 5.1 Kullanım kılavuzu (ekran görüntülü, kısa). **Yapıldı (S9-A5.1, 03.12.2026):** `docs/KULLANIM_KILAVUZU.md` ve `docs/MHT_Kullanim_Kilavuzu.pdf` (12 sayfa; `npm run kilavuz:pdf`), 16 örnek verili ekran görüntüsü (`tests/e2e/kilavuz-goruntu.spec.ts`, yalnızca `MHT_KILAVUZ=1`). Kılavuz yalnızca çalışanı anlatır. Hazırlarken bulunan açıklar: taslak fatura sonradan onaylanamıyor; virman ekranı yok; üst arama/Ctrl+K, F1 ve Ctrl+N bağlı değil (S1'deki 2.3–2.5 işaretlerine rağmen); hızlı satışta 1280 px'te "Stok" sütunu kesiliyor. **Taslak onayı ve virman (03.12.2026):** `invoice:approve` kanalı ve taslak formunda "Kaydet ve onayla"; Kasa/banka sayfasında "Virman" penceresi; `tests/e2e/taslak-virman.spec.ts`
+- [x] 5.2 Kurtarma kılavuzu ("bilgisayar bozulursa ne yapılır"). **Yapıldı (S9-A5.2, 03.12.2026):** `docs/KURTARMA_KILAVUZU.md` ve `docs/MHT_Kurtarma_Kilavuzu.pdf` (4 sayfa; `npm run kilavuz:pdf -- kurtarma`): hazırlık, yeni/sıfırlanmış bilgisayar, lisans, çalınma, bozuk veritabanı, yanlış veri, dönüş sonrası kontrol listesi. Elle tatbikat (S9-A4.4) henüz yapılmadı; kılavuz o sırada sınanmalı
 - [ ] 5.3 Teknik/bakım belgesi
 - [ ] 5.4 Google Cloud proje sahiplik devri
 

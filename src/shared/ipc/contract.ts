@@ -367,6 +367,7 @@ export const ipcContract = {
   'invoice:create-return': { request: invoiceReturnInputSchema, response: invoiceDetailSchema },
   'invoice:create-draft': { request: invoiceInputSchema, response: invoiceDetailSchema },
   'invoice:update-draft': { request: invoiceDraftUpdateSchema, response: invoiceDetailSchema },
+  'invoice:approve': { request: invoiceDraftUpdateSchema, response: invoiceDetailSchema },
   'invoice:cancel': { request: invoiceIdRequestSchema, response: invoiceDetailSchema },
   'cash-movement:create-collection': {
     request: cashMovementInputSchema,

@@ -1,11 +1,12 @@
 /**
- * Geliştirici betiği (S9-A5.1): `docs/KULLANIM_KILAVUZU.md` dosyasını resimleriyle A4 PDF'e çevirir.
+ * Geliştirici betiği (S9-A5.1, S9-A5.2): `docs/` altındaki kılavuzları resimleriyle A4 PDF'e çevirir.
  * Yalnızca kılavuzda kullanılan Markdown öğelerini tanır: başlık, paragraf, liste, alıntı, tablo,
  * kod bloğu, resim, kalın, eğik ve satır içi kod.
  *
- * Kullanım: npm run kilavuz:pdf   (çıktı: docs/MHT_Kullanim_Kilavuzu.pdf)
+ * Kullanım: npm run kilavuz:pdf                 (iki kılavuz da)
+ *          npm run kilavuz:pdf -- kurtarma     (yalnızca biri: kullanim | kurtarma)
  */
-/* global __dirname, console */
+/* global __dirname, console, process */
 const { app, BrowserWindow } = require('electron')
 const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
@@ -13,8 +14,18 @@ const { join, resolve } = require('node:path')
 const { pathToFileURL } = require('node:url')
 
 const docs = resolve(__dirname, '..', 'docs')
-const source = join(docs, 'KULLANIM_KILAVUZU.md')
-const output = join(docs, 'MHT_Kullanim_Kilavuzu.pdf')
+const GUIDES = {
+  kullanim: {
+    source: 'KULLANIM_KILAVUZU.md',
+    output: 'MHT_Kullanim_Kilavuzu.pdf',
+    title: 'MHT Ön Muhasebe kullanım kılavuzu'
+  },
+  kurtarma: {
+    source: 'KURTARMA_KILAVUZU.md',
+    output: 'MHT_Kurtarma_Kilavuzu.pdf',
+    title: 'MHT Ön Muhasebe kurtarma kılavuzu'
+  }
+}
 
 const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -104,28 +115,41 @@ const STYLE = `
   code { background: #eef2fb; padding: 0 2pt; }
 `
 
+async function render(guide, dir) {
+  const markdown = readFileSync(join(docs, guide.source), 'utf8')
+  const page = join(dir, 'kilavuz.html')
+  writeFileSync(
+    page,
+    `<!doctype html><html lang="tr"><meta charset="utf-8"><title>${guide.title}</title><style>${STYLE}</style><body>${toHtml(markdown)}</body></html>`
+  )
+  const window = new BrowserWindow({ show: false, webPreferences: { javascript: false } })
+  await window.loadFile(page)
+  const pdf = await window.webContents.printToPDF({
+    pageSize: 'A4',
+    printBackground: true,
+    margins: { top: 0.6, bottom: 0.7, left: 0.6, right: 0.6 },
+    displayHeaderFooter: true,
+    headerTemplate: '<span></span>',
+    footerTemplate:
+      '<div style="width:100%;text-align:center;font-size:8px;color:#667">' +
+      '<span class="pageNumber"></span> / <span class="totalPages"></span></div>'
+  })
+  const output = join(docs, guide.output)
+  writeFileSync(output, pdf)
+  window.destroy()
+  console.log(`Yazıldı: ${output} (${(pdf.length / 1024 / 1024).toFixed(1)} MB)`)
+}
+
+// Pencereler arasında uygulama kapanmasın.
+app.on('window-all-closed', () => {})
+
 app.whenReady().then(async () => {
   const dir = mkdtempSync(join(tmpdir(), 'mht-kilavuz-'))
   try {
-    const page = join(dir, 'kilavuz.html')
-    writeFileSync(
-      page,
-      `<!doctype html><html lang="tr"><meta charset="utf-8"><title>MHT Ön Muhasebe kullanım kılavuzu</title><style>${STYLE}</style><body>${toHtml(readFileSync(source, 'utf8'))}</body></html>`
-    )
-    const window = new BrowserWindow({ show: false, webPreferences: { javascript: false } })
-    await window.loadFile(page)
-    const pdf = await window.webContents.printToPDF({
-      pageSize: 'A4',
-      printBackground: true,
-      margins: { top: 0.6, bottom: 0.7, left: 0.6, right: 0.6 },
-      displayHeaderFooter: true,
-      headerTemplate: '<span></span>',
-      footerTemplate:
-        '<div style="width:100%;text-align:center;font-size:8px;color:#667">' +
-        '<span class="pageNumber"></span> / <span class="totalPages"></span></div>'
-    })
-    writeFileSync(output, pdf)
-    console.log(`Yazıldı: ${output} (${(pdf.length / 1024 / 1024).toFixed(1)} MB)`)
+    const wanted = process.argv.slice(2).filter((a) => Object.hasOwn(GUIDES, a))
+    for (const name of wanted.length > 0 ? wanted : Object.keys(GUIDES)) {
+      await render(GUIDES[name], dir)
+    }
     app.exit(0)
   } catch (err) {
     console.error(err)

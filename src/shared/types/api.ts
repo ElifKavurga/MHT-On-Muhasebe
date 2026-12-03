@@ -97,6 +97,7 @@ export interface Api {
     readonly createReturn: Call<'invoice:create-return'>
     readonly createDraft: Call<'invoice:create-draft'>
     readonly updateDraft: Call<'invoice:update-draft'>
+    readonly approve: Call<'invoice:approve'>
     readonly cancel: Call<'invoice:cancel'>
   }
   readonly cashflow: {

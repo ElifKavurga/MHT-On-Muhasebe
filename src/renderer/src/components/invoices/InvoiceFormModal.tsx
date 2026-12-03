@@ -91,7 +91,6 @@ function InvoiceForm({
   onClose: () => void
   onSaved: InvoiceFormModalProps['onSaved']
 }): React.JSX.Element {
-  const editing = target.mode === 'edit'
   const locked = isPartyLocked(target)
   const [formError, setFormError] = useState<string | null>(null)
   const [errors, setErrors] = useState<FormErrors>({})
@@ -198,7 +197,7 @@ function InvoiceForm({
 
   /**
    * Kaydeder. `draft` true ise taslak olarak (stok ve cariye dokunmadan), değilse onaylı fatura
-   * olarak yazılır. Taslak düzenlenirken yalnızca taslak olarak kaydedilir.
+   * olarak yazılır; düzenlenen taslak formdaki son hâliyle onaylanır.
    */
   const save = (draft: boolean): Promise<void> =>
     handleSubmit(async (values) => {
@@ -210,15 +209,20 @@ function InvoiceForm({
       }
       setErrors({})
       try {
-        const result = !draft
-          ? await window.api.invoice.create(converted.input)
-          : target.mode === 'edit'
-            ? await window.api.invoice.updateDraft({ ...converted.input, id: target.invoice.id })
-            : await window.api.invoice.createDraft(converted.input)
+        const { invoice } = window.api
+        const result =
+          target.mode === 'edit'
+            ? await (draft ? invoice.updateDraft : invoice.approve)({
+                ...converted.input,
+                id: target.invoice.id
+              })
+            : await (draft ? invoice.createDraft : invoice.create)(converted.input)
         if (result.ok) {
           onSaved(
             result.data,
-            draft ? draftSuccessMessage(target.mode) : successMessage(result.data.invoiceNumber)
+            draft
+              ? draftSuccessMessage(target.mode)
+              : successMessage(result.data.invoiceNumber, target.mode)
           )
           return
         }
@@ -451,14 +455,14 @@ function InvoiceForm({
       layout="vertical"
       noValidate
       onFinish={() => {
-        void save(editing)
+        void save(false)
       }}
       onKeyDown={(e) => {
         // Ctrl+S taslak olarak kaydeder, Ctrl+Enter faturayı onaylı kaydeder; Esc pencere tarafından kapatılır.
         if (e.ctrlKey && e.key.toLowerCase() === 's') {
           e.preventDefault()
           void save(true)
-        } else if (e.ctrlKey && e.key === 'Enter' && !editing) {
+        } else if (e.ctrlKey && e.key === 'Enter') {
           e.preventDefault()
           void save(false)
         }
@@ -655,11 +659,9 @@ function InvoiceForm({
         >
           Taslak olarak kaydet ({SHORTCUTS.save})
         </Button>
-        {editing ? null : (
-          <Button type="primary" htmlType="submit" loading={formState.isSubmitting}>
-            Kaydet ve onayla ({SHORTCUTS.confirm})
-          </Button>
-        )}
+        <Button type="primary" htmlType="submit" loading={formState.isSubmitting}>
+          Kaydet ve onayla ({SHORTCUTS.confirm})
+        </Button>
       </Space>
     </Form>
   )

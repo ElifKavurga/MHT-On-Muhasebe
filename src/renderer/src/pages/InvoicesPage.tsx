@@ -13,6 +13,7 @@ import { ErrorState } from '@renderer/components/common/ErrorState'
 import { AppList } from '@renderer/components/list/AppList'
 import type { RowAction } from '@renderer/components/list/list-model'
 import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
+import { useNewRecordShortcut } from '@renderer/components/shortcuts/useNewRecordShortcut'
 import type { InvoiceDetail, InvoiceListItem } from '@shared/schemas/invoice'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -127,6 +128,10 @@ export function InvoicesPage(): React.JSX.Element {
     },
     [modal, messageApi, reload]
   )
+
+  useNewRecordShortcut(() => {
+    setFormTarget({ mode: 'create' })
+  })
 
   const columns: ColumnsType<InvoiceListItem> = [
     {

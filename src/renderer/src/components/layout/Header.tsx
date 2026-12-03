@@ -19,6 +19,7 @@ interface HeaderProps {
   onOpenBackups: () => void
   collapsed: boolean
   onToggleMenu: () => void
+  onOpenSearch: () => void
 }
 
 /** Üst çubuk: menü düğmesi, arama, yedek durumu (S5-A6.2), bildirim merkezi (S6-A4.4) ve kullanıcı. */
@@ -27,7 +28,8 @@ export function Header({
   onLogout,
   onOpenBackups,
   collapsed,
-  onToggleMenu
+  onToggleMenu,
+  onOpenSearch
 }: HeaderProps): React.JSX.Element {
   const toggleLabel = collapsed ? 'Menüyü aç' : 'Menüyü daralt'
   return (
@@ -42,7 +44,12 @@ export function Header({
             onClick={onToggleMenu}
           />
         </Tooltip>
-        <button type="button" className="mht-search" aria-label={`Ara (${SHORTCUTS.search})`}>
+        <button
+          type="button"
+          className="mht-search"
+          aria-label={`Ara (${SHORTCUTS.search})`}
+          onClick={onOpenSearch}
+        >
           <SearchOutlined />
           <span className="mht-search-label">Cari, fatura veya ürün ara</span>
           <kbd className="mht-kbd">{SHORTCUTS.search}</kbd>

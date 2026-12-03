@@ -28,6 +28,7 @@ import { ErrorState } from '@renderer/components/common/ErrorState'
 import { InitialsBadge } from '@renderer/components/common/InitialsBadge'
 import { AppList } from '@renderer/components/list/AppList'
 import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
+import { useNewRecordShortcut } from '@renderer/components/shortcuts/useNewRecordShortcut'
 import { ACCOUNT_PARTY_TYPE_LABELS, type AccountPartyRecord } from '@shared/types/account-party'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -125,6 +126,10 @@ export function CustomersPage(): React.JSX.Element {
     },
     [reload, messageApi]
   )
+
+  useNewRecordShortcut(() => {
+    setFormTarget({ mode: 'create' })
+  })
 
   const columns: ColumnsType<AccountPartyRecord> = [
     {

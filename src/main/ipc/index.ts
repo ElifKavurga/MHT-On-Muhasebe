@@ -356,6 +356,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('invoice:create-return', (request) => invoices.createReturn(request))
   handleIpc('invoice:create-draft', (request) => invoices.createDraft(request))
   handleIpc('invoice:update-draft', (request) => invoices.updateDraft(request))
+  handleIpc('invoice:approve', (request) => invoices.approve(request))
   handleIpc('invoice:cancel', (request) => invoices.cancel(request))
   handleIpc('stock-movement:list', (request) => stockMovements.list(request))
   handleIpc('account-movement:list', (request) => accountMovements.list(request))

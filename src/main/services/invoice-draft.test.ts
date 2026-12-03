@@ -1,12 +1,14 @@
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ipcContract } from '@shared/ipc/contract'
+import { ALLOW_NEGATIVE_STOCK_KEY } from '@shared/constants/settings'
 import type { InvoiceFormInput } from '@shared/schemas/invoice'
 import { SessionStore } from '../auth/session-store'
 import { runMigrations } from '../db/migration-runner'
 import { loadMigrations } from '../db/migrations-loader'
 import { AppError } from '../errors/app-error'
 import { createIpcHandler } from '../ipc/handler'
+import { SettingRepository } from '../repositories/setting-repository'
 import { InvoiceService } from './invoice-service'
 
 let db: Database.Database
@@ -209,6 +211,139 @@ describe('updateDraft', () => {
     const before = snapshot()
     expect(service.cancel({ id: draft.id }).status).toBe('CANCELLED')
     expect(snapshot()).toEqual(before)
+  })
+})
+
+describe('approve', () => {
+  const ledger = (): unknown => ({
+    ...(snapshot() as object),
+    cost: db.prepare('SELECT id, average_cost FROM Product ORDER BY id').all(),
+    stockRows: db
+      .prepare(
+        'SELECT product_id, type, quantity, unit_price, unit_cost, date, description FROM StockMovement ORDER BY id'
+      )
+      .all(),
+    accountRows: db
+      .prepare(
+        'SELECT account_party_id, movement_type, debit_amount, credit_amount, date, description FROM AccountMovement ORDER BY id'
+      )
+      .all()
+  })
+
+  it.each([
+    ['satış', input()],
+    ['alış', input({ type: 'PURCHASE', accountPartyId: SUPPLIER })]
+  ])('%s taslağının onayı yeni onaylı faturayla aynı etkiyi yapar', (_, request) => {
+    db.prepare('UPDATE Product SET average_cost = 7000').run()
+    let expected: unknown
+    let direct: unknown
+    // Doğrudan onayın etkisi ölçülür ve geri alınır.
+    expect(() =>
+      db.transaction(() => {
+        direct = service.create(request)
+        expected = ledger()
+        throw new Error('geri al')
+      })()
+    ).toThrow('geri al')
+    const draft = service.createDraft(request)
+    const approved = service.approve({ ...request, id: draft.id })
+    expect(approved).toMatchObject({
+      id: draft.id,
+      status: 'ISSUED',
+      invoiceNumber: (direct as { invoiceNumber: string }).invoiceNumber,
+      grandTotal: 24_000,
+      remainingAmount: 24_000
+    })
+    expect(ledger()).toEqual(expected)
+    expect(count('Invoice')).toBe(1)
+  })
+
+  it('formdaki son hâl onaylanır', () => {
+    const draft = service.createDraft(input())
+    const approved = service.approve({
+      ...input({ items: [{ productId: 2, quantity: 4, unitPrice: 1_000, vatRate: 10 }] }),
+      id: draft.id
+    })
+    expect(approved.grandTotal).toBe(4_400)
+    expect(approved.items.map((i) => i.productId)).toEqual([2])
+    expect(db.prepare('SELECT stock_quantity AS q FROM Product WHERE id = 2').get()).toEqual({
+      q: 46
+    })
+  })
+
+  it('numara sırayı sürdürür; elle girilen korunur, silinen numara boşluk bırakmaz', () => {
+    service.create(input({ items: [{ productId: 2, quantity: 1, unitPrice: 100, vatRate: 20 }] }))
+    const manual = service.createDraft(input({ invoiceNumber: 'tas-1' }))
+    expect(service.approve({ ...input({ invoiceNumber: 'TAS-1' }), id: manual.id })).toMatchObject({
+      invoiceNumber: 'TAS-1'
+    })
+    const cleared = service.createDraft(input({ invoiceNumber: 'SAT-2026-0009' }))
+    expect(service.approve({ ...input(), id: cleared.id }).invoiceNumber).toBe('SAT-2026-0002')
+  })
+
+  it('stok yetersizse onaylanmaz; taslak ve tüm kayıtlar olduğu gibi kalır', () => {
+    const draft = service.createDraft(input())
+    const before = ledger()
+    expect(() =>
+      service.approve({
+        ...input({ items: [{ productId: 1, quantity: 6, unitPrice: 100, vatRate: 20 }] }),
+        id: draft.id
+      })
+    ).toThrow(/Stok yetersiz/)
+    expect(ledger()).toEqual(before)
+    expect(service.getById({ id: draft.id })).toEqual(draft)
+  })
+
+  it('negatif stoka izin verilirse onaylanır ve denetim kaydına işlenir', () => {
+    new SettingRepository(db).set(ALLOW_NEGATIVE_STOCK_KEY, '1')
+    const request = input({ items: [{ productId: 1, quantity: 6, unitPrice: 100, vatRate: 20 }] })
+    const draft = service.createDraft(request)
+    service.approve({ ...request, id: draft.id })
+    expect(db.prepare('SELECT stock_quantity AS q FROM Product WHERE id = 1').get()).toEqual({
+      q: -1
+    })
+    const row = db
+      .prepare("SELECT details FROM AuditLog WHERE action = 'INVOICE_APPROVE'")
+      .get() as { details: string }
+    expect(row.details).toBe('SAT-2026-0001 (satış) - stok eksiye düşerek satıldı')
+  })
+
+  it('yazma ortasında hata olursa her şey geri alınır', () => {
+    const draft = service.createDraft(input())
+    const before = ledger()
+    db.exec(
+      "CREATE TRIGGER fail BEFORE INSERT ON AccountMovement BEGIN SELECT RAISE(ABORT, 'disk'); END"
+    )
+    expect(() => service.approve({ ...input(), id: draft.id })).toThrow('disk')
+    expect(ledger()).toEqual(before)
+    expect(service.getById({ id: draft.id })).toEqual(draft)
+  })
+
+  it('onaylı, iptal edilmiş ve olmayan fatura onaylanamaz; iki kez onay etkiyi ikilemez', () => {
+    const draft = service.createDraft(input())
+    service.approve({ ...input(), id: draft.id })
+    const before = ledger()
+    expect(() => service.approve({ ...input(), id: draft.id })).toThrow(/Yalnızca taslak/)
+    service.cancel({ id: draft.id })
+    expect(() => service.approve({ ...input(), id: draft.id })).toThrow(/Yalnızca taslak/)
+    expect(() => service.approve({ ...input(), id: 999 })).toThrow(/Fatura bulunamadı/)
+    expect(ledger()).not.toEqual(before)
+  })
+
+  it('oturum yoksa reddedilir', () => {
+    const draft = service.createDraft(input())
+    session.end()
+    expect(() => service.approve({ ...input(), id: draft.id })).toThrow()
+  })
+
+  it('kanal sözleşmede tanımlıdır, doğrulanır ve yanıt verir', async () => {
+    expect(ipcContract).toHaveProperty('invoice:approve')
+    const approve = createIpcHandler('invoice:approve', (r) => service.approve(r))
+    const draft = service.createDraft(input())
+    expect((await approve(input())).ok).toBe(false)
+    expect((await approve({ ...input(), id: draft.id, status: 'ISSUED' })).ok).toBe(false)
+    const result = await approve({ ...input(), id: draft.id })
+    expect(result.ok && result.data.status).toBe('ISSUED')
   })
 })
 

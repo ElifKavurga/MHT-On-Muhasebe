@@ -1,4 +1,4 @@
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { PlusOutlined, SearchOutlined, SwapOutlined } from '@ant-design/icons'
 import { Button, Input, Select, Space, Tabs, Tag, Typography, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useCallback, useEffect, useState } from 'react'
@@ -6,11 +6,13 @@ import { AppTableCard } from '@renderer/components/AppTableCard'
 import { CashAccountFormModal } from '@renderer/components/cash-accounts/CashAccountFormModal'
 import type { CashAccountFormMode } from '@renderer/components/cash-accounts/cash-account-form-model'
 import { CashMovementsModal } from '@renderer/components/cash-accounts/CashMovementsModal'
+import { CashTransferModal } from '@renderer/components/cash-accounts/CashTransferModal'
 import { TableSurface } from '@renderer/components/TableSurface'
 import { ErrorState } from '@renderer/components/common/ErrorState'
 import { AppList } from '@renderer/components/list/AppList'
 import type { RowAction } from '@renderer/components/list/list-model'
 import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
+import { useNewRecordShortcut } from '@renderer/components/shortcuts/useNewRecordShortcut'
 import type { CashAccountRecord } from '@shared/types/cash-account'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -49,6 +51,7 @@ export function CashAccountsPage(): React.JSX.Element {
   const [actionError, setActionError] = useState<string | null>(null)
   const [formTarget, setFormTarget] = useState<CashAccountFormMode | null>(null)
   const [movementsOf, setMovementsOf] = useState<CashAccountRecord | null>(null)
+  const [transferOpen, setTransferOpen] = useState(false)
   const [messageApi, messageHolder] = message.useMessage()
 
   // Arama kutusu yazıldıkça her tuşta değil, kısa bir beklemeden sonra süzgece işlenir.
@@ -95,6 +98,10 @@ export function CashAccountsPage(): React.JSX.Element {
     },
     [reload]
   )
+
+  useNewRecordShortcut(() => {
+    setFormTarget({ mode: 'create' })
+  }, tab === 'accounts')
 
   const columns: ColumnsType<CashAccountRecord> = [
     {
@@ -202,6 +209,14 @@ export function CashAccountsPage(): React.JSX.Element {
       />
       <div style={{ flex: '1 1 0' }} />
       <Button
+        icon={<SwapOutlined />}
+        onClick={() => {
+          setTransferOpen(true)
+        }}
+      >
+        Virman
+      </Button>
+      <Button
         type="primary"
         icon={<PlusOutlined />}
         onClick={() => {
@@ -254,6 +269,17 @@ export function CashAccountsPage(): React.JSX.Element {
         account={movementsOf}
         onClose={() => {
           setMovementsOf(null)
+        }}
+      />
+      <CashTransferModal
+        open={transferOpen}
+        onClose={() => {
+          setTransferOpen(false)
+        }}
+        onSaved={(notice) => {
+          setTransferOpen(false)
+          void messageApi.success(notice)
+          reload()
         }}
       />
       <CashAccountFormModal

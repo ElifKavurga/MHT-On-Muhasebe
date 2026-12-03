@@ -71,7 +71,7 @@ işaretlenerek kullanılır. Gerçek müşteri, vergi no, parola ve kurtarma kod
 ## 8. Teslim
 
 - [ ] Dükkân sahibine kısa gösterim: hızlı satış, fatura, tahsilat, gün sonu kasa raporu, yedek.
-- [ ] Kısayollar gösterildi (`docs/KULLANIM_KILAVUZU.md` bölüm 12; Ctrl+K arama ve F1 yardım henüz yok).
+- [ ] Kısayollar gösterildi (`docs/KULLANIM_KILAVUZU.md` bölüm 12; Ctrl+K arama, Ctrl+N yeni kayıt, F1 yardım).
 - [ ] Sorun olursa: yedekten geri yükleme (Yedekleme sayfası) ve kurtarma kodu yeri hatırlatıldı.
 - [ ] İletişim ve ilk hafta kontrol günü belirlendi.
 

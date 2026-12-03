@@ -18,6 +18,7 @@ import { ErrorState } from '@renderer/components/common/ErrorState'
 import { AppList } from '@renderer/components/list/AppList'
 import type { RowAction } from '@renderer/components/list/list-model'
 import { LIST_COLUMN_WIDTH, MONEY_COLUMN } from '@renderer/utils/table'
+import { useNewRecordShortcut } from '@renderer/components/shortcuts/useNewRecordShortcut'
 import type { ProductRecord } from '@shared/types/product'
 import { formatTL } from '@shared/utils/currency'
 import {
@@ -96,6 +97,10 @@ export function ProductsPage(): React.JSX.Element {
     },
     [reload]
   )
+
+  useNewRecordShortcut(() => {
+    setFormTarget({ mode: 'create' })
+  })
 
   const columns: ColumnsType<ProductRecord> = [
     {

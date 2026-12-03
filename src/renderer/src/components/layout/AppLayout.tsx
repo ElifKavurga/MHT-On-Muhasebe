@@ -10,6 +10,7 @@ interface AppLayoutProps {
   activeKey: NavKey
   onNavigate: (key: NavKey) => void
   onNewInvoice: () => void
+  onOpenSearch: () => void
   userName: string
   onLogout: () => void
   children: ReactNode
@@ -20,6 +21,7 @@ export function AppLayout({
   activeKey,
   onNavigate,
   onNewInvoice,
+  onOpenSearch,
   userName,
   onLogout,
   children
@@ -58,6 +60,7 @@ export function AppLayout({
         <Header
           collapsed={collapsed}
           onToggleMenu={toggleMenu}
+          onOpenSearch={onOpenSearch}
           userName={userName}
           onLogout={onLogout}
           onOpenBackups={() => {

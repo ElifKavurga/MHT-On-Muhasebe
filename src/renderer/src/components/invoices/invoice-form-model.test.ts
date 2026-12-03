@@ -290,6 +290,7 @@ describe('successMessage', () => {
   it('numara varsa numarayla, yoksa genel', () => {
     expect(successMessage('SAT-2026-0001')).toBe('SAT-2026-0001 numaralı fatura oluşturuldu')
     expect(successMessage(null)).toBe('Fatura oluşturuldu')
+    expect(successMessage('SAT-2026-0001', 'edit')).toBe('SAT-2026-0001 numaralı fatura onaylandı')
   })
 })
 

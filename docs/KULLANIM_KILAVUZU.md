@@ -59,13 +59,17 @@ bir klasöre veya USB'ye kopyalayabilir, örnek verili demoyu açabilirsiniz.
 
 ![Özet](kilavuz/img/03-ozet.png)
 
-- **Sol menü:** sayfalar. **Ctrl+B** menüyü daraltır. En alttaki **Yeni fatura** her sayfadan fatura açar.
-- **Üst çubuk:** son yedeğin durumu, bildirimler (zil), hatayı bildir (böcek simgesi), çıkış.
+- **Sol menü:** sayfalar. **Ctrl+B** menüyü daraltır. En alttaki **Yeni fatura** Faturalar sayfasına götürür; formu
+  oradaki **Yeni fatura** düğmesiyle veya **Ctrl+N** ile açın.
+- **Üst çubuk:** arama, son yedeğin durumu, bildirimler (zil), hatayı bildir (böcek simgesi), çıkış.
 - **Listeler:** satıra tıklayınca ayrıntı açılır. Düzenle, yazdır, iptal gibi işlemler satırın
   sağındaki **⋯** menüsündedir. Cariler sayfasında işlemler ayrıntı penceresinin üstündeki
   düğmelerdedir.
-- Aramak için her listenin kendi arama kutusunu kullanın. Üst çubuktaki genel arama kutusu bu sürümde
-  çalışmaz.
+- **Genel arama (Ctrl+K):** üst çubuktaki arama kutusuna tıklayın ya da Ctrl+K'ye basın; cari adı,
+  fatura numarası, ürün adı veya barkod yazın (en az 2 karakter). **↑ ↓** ile seçip **Enter** deyince
+  kaydın ayrıntısı açılır. Aynı pencereden bir sayfaya da geçebilirsiniz. Listeyi süzmek için her
+  sayfanın kendi arama kutusunu kullanın.
+- **F1** kısayol ve yardım penceresini açar.
 
 ## 6. İlk bilgileri girme
 
@@ -106,9 +110,9 @@ yükleyin. Uygulama kaydetmeden önce hatalı satırları gösterir.
 3. **Kaydet ve onayla (Ctrl+Enter):** stok ve cari bakiye güncellenir. Fatura numarasını boş
    bırakırsanız sırayla verilir.
 
-> **Dikkat:** **Taslak olarak kaydet** stok ve bakiyeyi etkilemez ve bu sürümde taslak sonradan
-> onaylanamaz. Kesinleşecek faturayı doğrudan **Kaydet ve onayla** ile kaydedin; gereksiz taslağı
-> **⋯ → İptal et** ile kapatın.
+**Taslak olarak kaydet** stok ve bakiyeyi etkilemez. Sonra tamamlamak için listede taslağa tıklayın,
+gerekiyorsa düzeltin ve **Kaydet ve onayla (Ctrl+Enter)** deyin; numara, stok ve cari bakiye o anda
+işlenir. Gereksiz taslağı **⋯ → İptal et** ile kapatın.
 
 Stok yetmiyorsa uygulama uyarır. **Ayarlar → Stok** bölümünden eksiye düşmeye izin verebilir veya
 engelleyebilirsiniz.
@@ -149,7 +153,9 @@ gösterir. Fiyatları topluca değiştirmek için **Toplu fiyat güncelle**, mü
 - **Hesaplar:** bakiyeler hareketlerden hesaplanır. **⋯ → Kasa/banka hareketleri** dökümü açar.
 - **Gelir/gider:** faturasız gelir ve giderler (kira, elektrik gibi).
 - **Gün sonu raporu:** günün kasa giriş ve çıkışları; akşam kasadaki parayla karşılaştırın.
-- Hesaplar arası para aktarımı (virman) için bu sürümde ekran yoktur.
+- **Virman:** bir hesaptan diğerine para aktarmak (örneğin kasadaki parayı bankaya yatırmak) için
+  **Virman** deyin; kaynak ve hedef hesabı, tutarı ve tarihi girip kaydedin. Cari bakiyeler değişmez.
+  Yanlış virmanı, aynı tutarla ters yönde yeni bir virman yaparak düzeltin.
 
 ![Çek/senet](kilavuz/img/13-cek-senet.png)
 
@@ -210,11 +216,17 @@ Uygulamayı kaldırmak verilerinizi silmez; veriler `%APPDATA%\MHT Ön Muhasebe`
 
 | Tuş | İşlev |
 |---|---|
+| Ctrl+K | Genel arama: cari, fatura, ürün veya sayfa |
+| Ctrl+N | Açık listede yeni kayıt (cari, fatura, ürün, kasa/banka, gelir/gider, çek/senet) |
+| Ctrl+1 … 9 | Menü sırasıyla sayfaya geç: 1 Özet, 2 Cariler, 3 Faturalar, 4 Hızlı satış, 5 Ürün/stok, 6 Kasa/banka, 7 Çek/senet, 8 Raporlar, 9 Yedekleme |
+| F1 | Kısayol ve yardım penceresi |
 | Ctrl+S | Açık formu kaydet (faturada taslak olarak) |
-| Ctrl+Enter | Yeni faturayı kaydet ve onayla |
+| Ctrl+Enter | Faturayı (yeni veya taslak) kaydet ve onayla |
 | Esc | Pencereyi kapat |
 | Enter | Seçili satırın ayrıntısını aç; barkod alanında ürünü ekle |
 | Ctrl+P | Yazdırma önizlemesi |
 | Ctrl+Shift+P | PDF olarak kaydet |
 | Ctrl+B | Sol menüyü daralt veya aç |
 | Alt+↑ / Alt+↓ | Denetim kaydı ayrıntısında önceki / sonraki kayıt |
+
+Bir pencere açıkken Ctrl+K, Ctrl+N ve Ctrl+1 … 9 çalışmaz; önce pencereyi kapatın.
