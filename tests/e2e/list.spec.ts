@@ -93,13 +93,14 @@ test('ortak liste: satır tıklaması, ⋯ menüsü, kaydırma yok', async () =>
   })
 
   const closeAllDialogs = async (): Promise<void> => {
-    for (let i = 0; i < 6; i++) {
-      if ((await page.getByRole('dialog').count()) === 0) return
+    // Kapanmakta olan pencerenin düğmesi tıklanırken kaybolabilir: pencere kalmayana dek denenir.
+    await expect(async () => {
       // Odak pencere dışındaysa Esc ulaşmaz; kapatma düğmesi her durumda çalışır.
-      await page.locator('.ant-modal-close').last().click()
-      await page.waitForTimeout(300)
-    }
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+      if ((await page.getByRole('dialog').count()) > 0) {
+        await page.locator('.ant-modal-close:visible').last().click({ timeout: 1_000 })
+      }
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1_000 })
+    }).toPass({ timeout: 15_000 })
   }
 
   const row = (): Locator => page.getByRole('row', { name: new RegExp(NAME) })

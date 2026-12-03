@@ -63,12 +63,13 @@ async function selectByAria(trigger: Locator, option: string): Promise<void> {
 
 /** Açık pencereleri Esc ile tek tek kapatır (üst üste açılanlar ve kapanış animasyonu dahil). */
 async function closeAllDialogs(): Promise<void> {
-  for (let i = 0; i < 6; i++) {
-    if ((await page.getByRole('dialog').count()) === 0) return
-    await page.locator('.ant-modal-close').last().click()
-    await page.waitForTimeout(300)
-  }
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // Kapanmakta olan pencerenin düğmesi tıklanırken kaybolabilir: pencere kalmayana dek denenir.
+  await expect(async () => {
+    if ((await page.getByRole('dialog').count()) > 0) {
+      await page.locator('.ant-modal-close:visible').last().click({ timeout: 1_000 })
+    }
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
 }
 
 async function goTo(label: string): Promise<void> {
