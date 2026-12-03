@@ -211,11 +211,13 @@ export const api: Api = Object.freeze({
     saveBackup: () => invoke('license:save-backup')
   }),
   errorReport: Object.freeze({
-    getContext: () => invoke('error-report:get-context')
+    getContext: () => invoke('error-report:get-context'),
+    send: (request: IpcRequest<'error-report:send'>) => invoke('error-report:send', request)
   }),
   google: Object.freeze({
     getStatus: () => invoke('google:get-status'),
     connect: () => invoke('google:connect'),
+    enableMail: () => invoke('google:enable-mail'),
     cancelConnect: () => invoke('google:cancel-connect'),
     disconnect: () => invoke('google:disconnect')
   }),

@@ -1,5 +1,7 @@
+import { DEVELOPER_EMAIL } from '@shared/constants/app'
+
 /** Lisans isteklerinin gittiği geliştirici adresi (gizli değil; CLAUDE.md kural 7). */
-export const LICENSE_REQUEST_EMAIL = 'mht.on.muhasebe@gmail.com'
+export const LICENSE_REQUEST_EMAIL = DEVELOPER_EMAIL
 export const LICENSE_REQUEST_SUBJECT = 'MHT Ön Muhasebe lisans isteği'
 const MAX_TITLE_LENGTH = 120
 

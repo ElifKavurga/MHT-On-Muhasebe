@@ -1,6 +1,12 @@
 /** Yalnızca uygulamanın oluşturduğu dosyalara erişim (hassas olmayan kapsam). */
 export const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
 
+/**
+ * Yalnızca e-posta göndermek; posta okunamaz (hassas kapsam, S9-A2.2). Girişte kendiliğinden
+ * istenmez: kullanıcı "Hatayı bildir" penceresinde izin verirse eklenir.
+ */
+export const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
+
 /** Google OAuth Desktop istemci kimliği biçimi: `<proje numarası>-<kod>.apps.googleusercontent.com`. */
 const CLIENT_ID_PATTERN = /^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$/
 /** Masaüstü istemci sırrı (ör. `GOCSPX-…`): boşluksuz, makul uzunlukta. */

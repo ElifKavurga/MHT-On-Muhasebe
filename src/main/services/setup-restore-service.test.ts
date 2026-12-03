@@ -52,7 +52,9 @@ const auth: DriveAuth = {
 /** Yalnızca kurulumda kullanılan Google yöntemleri. */
 function fakeGoogle() {
   return {
-    getStatusUnchecked: vi.fn(() => Promise.resolve({ state: googleState, connectedAt: null })),
+    getStatusUnchecked: vi.fn(() =>
+      Promise.resolve({ state: googleState, connectedAt: null, mailAllowed: false })
+    ),
     connectUnchecked: vi.fn(() =>
       Promise.resolve({ status: 'connected' as const, hasRefreshToken: true })
     ),

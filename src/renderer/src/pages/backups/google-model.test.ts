@@ -14,7 +14,8 @@ import {
 const fmt = (iso: string): string => `T(${iso})`
 const status = (state: GoogleStatus['state'], connectedAt: string | null = null): GoogleStatus => ({
   state,
-  connectedAt
+  connectedAt,
+  mailAllowed: false
 })
 
 describe('describeGoogle', () => {

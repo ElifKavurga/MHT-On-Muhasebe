@@ -71,7 +71,20 @@ Konsol: <https://console.cloud.google.com>. Google arayüz adlarını zaman zama
 2. Yalnızca `.../auth/drive.file` seç ("See, edit, create, and delete only the specific Google Drive files you use with this app").
 3. **Update → Save**.
 
-Başka kapsam ekleme. `gmail.send` Sprint 9'da (S9-A2.2) eklenecek.
+Başka kapsam ekleme.
+
+### 4b. `gmail.send` (hata bildirimi, S9-A2.2)
+
+Uygulama bu izni Google hesabı bağlanırken **istemez**; yalnızca kullanıcı "Hatayı bildir" penceresinde "Gmail izni ver" derse aynı girişi `drive.file` + `gmail.send` ile yeniden açar. Böylece yalnızca yedek kullananlar uyarı görmez.
+
+Konsolda yapılacaklar (bir kez):
+
+1. **APIs & Services → Library → Gmail API → Enable**.
+2. **Google Auth Platform → Data Access → Add or remove scopes** → `https://www.googleapis.com/auth/gmail.send` ekle → **Update → Save**.
+
+Google bu kapsamı **hassas** sayar (kısıtlı değil). Doğrulama yapılmadıkça izin isteyen kullanıcı "Google bu uygulamayı doğrulamadı" ekranını görür (Gelişmiş → devam) ve uygulama toplam 100 yeni kullanıcıyla sınırlıdır ([doğrulanmamış uygulamalar](https://support.google.com/cloud/answer/7454865)). Pilot için doğrulamaya başvurulmaz; Drive yedeği (`drive.file`) bundan etkilenmez.
+
+Denenecekler (gerçek hesapla): Drive bağlıyken "Gmail izni ver" → uyarı ve iki izin görünür → pencerede "izin verilmiş" yazar; e-posta kutusu işaretlenmezse açık hata ve Drive bağlı kalır; yalnızca Drive bağlayan yeni girişte uyarı çıkmaz. Gönderim (S9-A2.3): açıklama yazıp onaylayın, "Gönder" → "Rapor geliştiriciye gönderildi"; `mht.on.muhasebe@gmail.com` gelen kutusunda (yoksa spam) Türkçe karakterleri bozulmamış ileti, gönderenin "Gönderilmiş" klasöründe kopyası görünür.
 
 ### 5. Masaüstü OAuth istemcisi
 

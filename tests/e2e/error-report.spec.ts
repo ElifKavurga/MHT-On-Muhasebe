@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-/** S9-A2.1: “Hatayı bildir” penceresi; açıklama, birebir önizleme, onay. Hiçbir şey gönderilmez. */
+/** S9-A2.1: “Hatayı bildir” penceresi; açıklama, birebir önizleme, onay; Gmail izni yokken gönderilmez (S9-A2.3). */
 
 const USERNAME = 'zeta.kullanici'
 const PASSWORD = 'Rapor-Parola-2026'
@@ -59,7 +59,7 @@ test.afterAll(() => {
   rmSync(userDataDir, { recursive: true, force: true })
 })
 
-test('hata bildirme penceresi önizleme gösterir ve onay ister', async () => {
+test('hata bildirme penceresi önizleme gösterir, onay ister, izinsiz göndermez', async () => {
   await launch()
   await page.getByRole('button', { name: 'Yeni kurulum' }).click()
   await fillField('Unvan', 'Rapor Deneme Ltd.')
@@ -82,7 +82,11 @@ test('hata bildirme penceresi önizleme gösterir ve onay ister', async () => {
   await expect(preview).not.toContainText('Rapor Deneme')
   await expect(preview).not.toContainText(USERNAME)
 
-  await dialog.getByRole('button', { name: 'Onayla' }).click()
+  // Google hesabı bağlı değil (ya da kurulumda kapalı): izin düğmesi çıkmaz, Google'a gidilmez.
+  await expect(dialog.getByText(/Gmail ile (göndermek|gönderme)/)).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Gmail izni ver' })).toHaveCount(0)
+
+  await dialog.getByRole('button', { name: 'Gönder' }).click()
   await expect(dialog.getByText('en az 10 karakterle')).toBeVisible()
   await expect(dialog.getByText('onay kutusunu işaretleyin')).toBeVisible()
 
@@ -90,7 +94,8 @@ test('hata bildirme penceresi önizleme gösterir ve onay ister', async () => {
   await expect(preview).toContainText('Yazdırma penceresi açılmadı')
   await dialog.getByRole('checkbox').check()
   await dialog.getByLabel('Ne oldu?').press('Control+Enter')
-  await expect(dialog.getByText('hiçbir şey gönderilmedi')).toBeVisible()
+  await expect(dialog.getByText('Rapor gönderilemedi')).toBeVisible()
+  await expect(dialog.getByText('Gmail gönderme izni yok')).toBeVisible()
   await expect(dialog.locator('form').getByRole('button', { name: 'Kapat' })).toBeInViewport()
   await page.screenshot({ path: process.env.MHT_E2E_SHOT ?? join(userDataDir, 'rapor.png') })
 

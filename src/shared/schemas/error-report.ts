@@ -30,3 +30,14 @@ export const errorReportFormSchema = z.object({
 })
 
 export type ErrorReportForm = z.infer<typeof errorReportFormSchema>
+
+/**
+ * Gönderim isteği. Rapor içeriği arayüzden alınmaz: ana süreç, önizlemede gösterdiği içeriği
+ * `createdAt` ile bulur ve yalnızca açıklamayı ekler.
+ */
+export const errorReportSendRequestSchema = z.strictObject({
+  ...errorReportFormSchema.shape,
+  createdAt: z.string().max(40)
+})
+
+export const errorReportSendResponseSchema = z.object({ sent: z.literal(true) })

@@ -1,5 +1,9 @@
 import { z } from 'zod'
-import { errorReportContextSchema } from '../schemas/error-report'
+import {
+  errorReportContextSchema,
+  errorReportSendRequestSchema,
+  errorReportSendResponseSchema
+} from '../schemas/error-report'
 import {
   categoryInputSchema,
   categoryUpdateRequestSchema,
@@ -42,6 +46,7 @@ import {
   googleCancelConnectResponseSchema,
   googleConnectResponseSchema,
   googleDisconnectResponseSchema,
+  googleEnableMailResponseSchema,
   googleStatusResponseSchema
 } from '../schemas/google'
 import {
@@ -518,8 +523,15 @@ export const ipcContract = {
   'license:save-backup': { request: z.undefined(), response: licenseSaveBackupResponseSchema },
   /** “Hatayı bildir” içeriği: sürüm, işletim sistemi, kurulum kimliği, son günlük satırları. */
   'error-report:get-context': { request: z.undefined(), response: errorReportContextSchema },
+  /** Önizlemede gösterilen raporu, kullanıcının onayıyla geliştiriciye e-postayla gönderir. */
+  'error-report:send': {
+    request: errorReportSendRequestSchema,
+    response: errorReportSendResponseSchema
+  },
   /** Google hesabını bağlar: sistem tarayıcısında giriş (loopback + PKCE). */
   'google:connect': { request: z.undefined(), response: googleConnectResponseSchema },
+  /** Bağlı hesaptan e-posta gönderme izni ister (`gmail.send`); tarayıcıda yeniden onay. */
+  'google:enable-mail': { request: z.undefined(), response: googleEnableMailResponseSchema },
   /** Google bağlantısının durumu (bağlı, kapalı, yeniden bağlanmak gerekiyor…). */
   'google:get-status': { request: z.undefined(), response: googleStatusResponseSchema },
   /** Google bağlantısını keser; Drive'daki yedeklere dokunmaz. */

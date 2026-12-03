@@ -317,5 +317,6 @@ describe('uyarı kurallarının değişmezleri (rastgele bir yıl)', () => {
       'UNUSUAL_EXPENSE'
     ])
     expect(resolvedSeen.size).toBeGreaterThan(10)
-  })
+    // Tek başına ~1,5 sn; tüm testler paralel koşarken 5 sn sınırını aşabiliyor.
+  }, 30_000)
 })

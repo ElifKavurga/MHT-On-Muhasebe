@@ -4,7 +4,7 @@ import { AppErrorCode } from '@shared/constants/error-codes'
 import type { IpcResponse } from '@shared/ipc/contract'
 import type { SessionStore } from '../auth/session-store'
 import { AppError } from '../errors/app-error'
-import { DRIVE_FILE_SCOPE, type GoogleConfig } from '../google/google-config'
+import { DRIVE_FILE_SCOPE, GMAIL_SEND_SCOPE, type GoogleConfig } from '../google/google-config'
 import {
   type FetchLike,
   OAuthFailure,
@@ -36,6 +36,11 @@ export const GOOGLE_NOT_CONNECTED_MESSAGE =
   'Google hesabı bağlı değil. Yedekleme sayfasından Google hesabını bağlayın.'
 export const GOOGLE_RECONNECT_MESSAGE =
   'Google bağlantısının süresi doldu veya izin geri alındı. Yedekleme sayfasından yeniden bağlanın.'
+
+export const GMAIL_NEEDS_CONNECTION_MESSAGE =
+  'Önce Yedekleme sayfasından Google hesabını bağlayın, sonra e-posta izni verin.'
+export const GMAIL_NOT_GRANTED_MESSAGE =
+  'Gmail ile gönderme izni verilmedi. Yeniden deneyip izin ekranında e-posta gönderme kutusunu işaretleyin. Drive bağlantınız çalışmaya devam eder.'
 
 const FAILURE_MESSAGES: Record<OAuthFailure, string> = {
   TIMEOUT: 'Google girişi zaman aşımına uğradı. Tekrar deneyin.',
@@ -141,12 +146,37 @@ export class GoogleAuthService {
   /** Oturumsuz durum; yalnızca kurulum sihirbazı (kullanıcı yokken) çağırır. */
   async getStatusUnchecked(): Promise<IpcResponse<'google:get-status'>> {
     await this.ready
-    return { state: this.getState(), connectedAt: this.credentials?.connectedAt ?? null }
+    return {
+      state: this.getState(),
+      connectedAt: this.credentials?.connectedAt ?? null,
+      mailAllowed: this.hasMailScope()
+    }
   }
 
   async connect(): Promise<IpcResponse<'google:connect'>> {
     const user = this.session.require()
     return this.connectAs(user.userId)
+  }
+
+  /**
+   * Bağlı hesaptan e-posta gönderme izni ister (S9-A2.2): aynı Google girişi, `drive.file` yanında
+   * `gmail.send` ile yeniden açılır. Kullanıcı yalnızca Drive'ı onaylarsa bağlantı korunur.
+   */
+  async enableMail(): Promise<IpcResponse<'google:enable-mail'>> {
+    const user = this.session.require()
+    await this.ready
+    if (this.config.enabled && this.storageAvailable && !this.credentials) {
+      throw AppError.businessRule(GMAIL_NEEDS_CONNECTION_MESSAGE)
+    }
+    await this.connectAs(user.userId, true)
+    if (!this.hasMailScope()) {
+      throw new AppError(AppErrorCode.GOOGLE_AUTH_FAILED, GMAIL_NOT_GRANTED_MESSAGE)
+    }
+    return { mailAllowed: true }
+  }
+
+  private hasMailScope(): boolean {
+    return this.credentials?.scopes.includes(GMAIL_SEND_SCOPE) ?? false
   }
 
   /**
@@ -157,12 +187,20 @@ export class GoogleAuthService {
     return this.connectAs(null)
   }
 
-  private async connectAs(userId: number | null): Promise<IpcResponse<'google:connect'>> {
+  private async connectAs(
+    userId: number | null,
+    withMail = false
+  ): Promise<IpcResponse<'google:connect'>> {
     if (!this.config.enabled) throw AppError.businessRule(GOOGLE_DISABLED_MESSAGE)
     await this.ready
     if (!this.storageAvailable) throw AppError.businessRule(GOOGLE_STORAGE_UNAVAILABLE_MESSAGE)
     if (this.pending) throw AppError.businessRule(GOOGLE_BUSY_MESSAGE)
-    const { clientId, clientSecret, scopes } = this.config
+    const { clientId, clientSecret } = this.config
+    // Daha önce verilmiş e-posta izni yeniden bağlanınca kaybolmasın.
+    const scopes =
+      withMail || this.hasMailScope()
+        ? [...this.config.scopes, GMAIL_SEND_SCOPE]
+        : this.config.scopes
     const abort = new AbortController()
     this.pending = abort
     try {
@@ -237,7 +275,9 @@ export class GoogleAuthService {
         action: AUDIT_ACTIONS.GOOGLE_CONNECT,
         userId,
         entityType: 'Google',
-        details: { kapsam: 'drive.file' }
+        details: {
+          kapsam: this.hasMailScope() ? 'drive.file, gmail.send' : 'drive.file'
+        }
       })
       this.log.info('Google hesabı bağlandı')
       try {

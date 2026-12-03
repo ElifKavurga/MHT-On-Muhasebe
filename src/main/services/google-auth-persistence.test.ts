@@ -107,7 +107,8 @@ describe('kalıcı bağlantı', () => {
     expect(raw).not.toContain('ILK_ERISIM')
     expect(await s.getStatus()).toEqual({
       state: 'connected',
-      connectedAt: new Date(clock).toISOString()
+      connectedAt: new Date(clock).toISOString(),
+      mailAllowed: false
     })
   })
 

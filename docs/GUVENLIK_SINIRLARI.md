@@ -26,8 +26,8 @@ CLAUDE.md kural 7'nin tek istisnasıdır. Depoya, günlüğe ve belgelere yazıl
 
 | Yapabilir | Yapamaz |
 | --- | --- |
-| Aynı istemci kimliğiyle kendi programında "MHT Ön Muhasebe" adıyla izin ekranı gösterip bir kullanıcıdan `drive.file` izni almaya çalışabilir (kimlik taklidi). Kullanıcı kandırılıp onaylarsa, bu istemcinin oluşturduğu dosyalara, yani **MHT yedeklerine** erişebilir. | Kullanıcı onay vermeden hiçbir Drive'a erişemez; her kullanıcı kendi Google hesabıyla girer. |
-| Google API kotasını tüketebilir ya da projeyi kötüye kullanarak Google'ın projeyi kısıtlamasına yol açabilir. | Kullanıcının Drive'ındaki diğer dosyalara erişemez: kapsam yalnızca `drive.file`. |
+| Aynı istemci kimliğiyle kendi programında "MHT Ön Muhasebe" adıyla izin ekranı gösterip bir kullanıcıdan `drive.file` izni almaya çalışabilir (kimlik taklidi). Kullanıcı kandırılıp onaylarsa, bu istemcinin oluşturduğu dosyalara, yani **MHT yedeklerine** erişebilir. Aynı yolla `gmail.send` de isteyebilir; kandırılan kullanıcı adına e-posta gönderebilir (posta okuyamaz). | Kullanıcı onay vermeden hiçbir Drive'a erişemez; her kullanıcı kendi Google hesabıyla girer. |
+| Google API kotasını tüketebilir ya da projeyi kötüye kullanarak Google'ın projeyi kısıtlamasına yol açabilir. | Kullanıcının Drive'ındaki diğer dosyalara ve postalarına erişemez: uygulamanın kapsamları `drive.file` ve isteğe bağlı `gmail.send`. |
 | | Kullanıcının Google parolasını görmez; giriş Google'ın kendi sayfasında yapılır. |
 
 Önemli ek bilgi: **Drive'daki yedek dosyaları şifrelenmez** (gzip + SHA-256; yalnızca Google belirteçleri DPAPI ile
@@ -47,7 +47,7 @@ kapsam dardır. Alternatifler uygulanmadı:
 
 ### Önlemler ve olay müdahalesi
 
-- Kapsam yalnızca `drive.file`; izin ekranı "In production" ve uygulama adı doğru (taklit eden uygulamanın adı
+- Kapsam dar (`drive.file`, yalnızca istenirse `gmail.send`); izin ekranı "In production" ve uygulama adı doğru (taklit eden uygulamanın adı
   farklı görünür).
 - `.env` ve değerleri depoya, günlüğe, hata raporuna girmez; dağıtım dosyası yalnızca geliştiricinin bilgisayarında
   derlenir.

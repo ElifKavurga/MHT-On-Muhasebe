@@ -6,6 +6,8 @@ export const googleConnectResponseSchema = z.object({
   hasRefreshToken: z.boolean()
 })
 
+export const googleEnableMailResponseSchema = z.object({ mailAllowed: z.literal(true) })
+
 export const googleCancelConnectResponseSchema = z.object({ cancelled: z.boolean() })
 
 export const GOOGLE_CONNECTION_STATES = [
@@ -23,7 +25,9 @@ export const googleStatusResponseSchema = z.object({
    */
   state: z.enum(GOOGLE_CONNECTION_STATES),
   /** Bağlantının kurulduğu an (UTC ISO); bağlı değilse null. */
-  connectedAt: z.string().nullable()
+  connectedAt: z.string().nullable(),
+  /** Bağlı hesaptan e-posta gönderme (`gmail.send`) izni verilmiş mi. */
+  mailAllowed: z.boolean()
 })
 
 export const googleDisconnectResponseSchema = z.object({

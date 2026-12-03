@@ -107,12 +107,6 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
 
   const accountParties = new AccountPartyService(db, session)
   const auditLogs = new AuditLogService(db, session)
-  const errorReports = new ErrorReportService(session, {
-    appVersion: app.getVersion(),
-    os: `${type()} ${release()} (${arch()})`,
-    logDir: getLogDir(),
-    getInstallationId: getMachineId
-  })
   const products = new ProductService(db, session)
   const cashAccounts = new CashAccountService(db, session)
   const categories = new CategoryService(db, session)
@@ -147,6 +141,15 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     store: deps.googleTokens,
     log: getLogger('google'),
     onConnected: () => driveUploads?.onConnected()
+  })
+  const errorReports = new ErrorReportService(session, {
+    appVersion: app.getVersion(),
+    os: `${type()} ${release()} (${arch()})`,
+    logDir: getLogDir(),
+    getInstallationId: getMachineId,
+    mail: googleAuth,
+    isOnline: deps.isOnline,
+    log: getLogger('error-report')
   })
   const driveLog = getLogger('drive')
   const users = new UserRepository(db)
@@ -379,8 +382,10 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('dashboard:get-upcoming-dues', () => dashboard.getUpcomingDues())
   handleIpc('dashboard:get-critical-stock', () => dashboard.getCriticalStock())
   handleIpc('error-report:get-context', () => errorReports.getContext())
+  handleIpc('error-report:send', (request) => errorReports.send(request))
   handleIpc('google:get-status', () => googleAuth.getStatus())
   handleIpc('google:connect', () => googleAuth.connect())
+  handleIpc('google:enable-mail', () => googleAuth.enableMail())
   handleIpc('google:cancel-connect', () => googleAuth.cancel())
   handleIpc('google:disconnect', () => googleAuth.disconnect())
   handleIpc('backup:list', (request) => backupQueries.list(request))

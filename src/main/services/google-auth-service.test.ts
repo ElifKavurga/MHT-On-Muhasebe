@@ -8,12 +8,19 @@ import { AppErrorCode } from '@shared/constants/error-codes'
 import { SessionStore } from '../auth/session-store'
 import { runMigrations } from '../db/migration-runner'
 import { loadMigrations } from '../db/migrations-loader'
-import { DRIVE_FILE_SCOPE, type GoogleConfig, parseGoogleConfig } from '../google/google-config'
+import {
+  DRIVE_FILE_SCOPE,
+  GMAIL_SEND_SCOPE,
+  type GoogleConfig,
+  parseGoogleConfig
+} from '../google/google-config'
 import { fakeSecretBox } from '../google/fake-secret-box'
 import { GoogleTokenStore } from '../google/token-store'
 import { createIpcHandler } from '../ipc/handler'
 import {
   GOOGLE_BUSY_MESSAGE,
+  GMAIL_NEEDS_CONNECTION_MESSAGE,
+  GMAIL_NOT_GRANTED_MESSAGE,
   GOOGLE_DISABLED_MESSAGE,
   GoogleAuthService
 } from './google-auth-service'
@@ -213,5 +220,48 @@ describe('google:connect IPC', () => {
       code: AppErrorCode.VALIDATION_ERROR
     })
     expect(await handler(undefined)).toMatchObject({ ok: false, code: AppErrorCode.UNAUTHORIZED })
+  })
+})
+
+describe('GoogleAuthService.enableMail (gmail.send, S9-A2.2)', () => {
+  const BOTH = `${DRIVE_FILE_SCOPE} ${GMAIL_SEND_SCOPE}`
+  const scopeOf = (open: ReturnType<typeof browserThatApproves>, call: number) =>
+    new URL(open.mock.calls[call]?.[0] as string).searchParams.get('scope')
+
+  it('normal bağlanmada istenmez; izin istenince iki kapsam birlikte istenir ve saklanır', async () => {
+    session.start(1, 'elif')
+    const open = browserThatApproves()
+    const token = tokenEndpoint()
+    const s = service(ENABLED, open, token)
+    await s.connect()
+    expect(scopeOf(open, 0)).toBe(DRIVE_FILE_SCOPE)
+    expect((await s.getStatus()).mailAllowed).toBe(false)
+
+    token.mockImplementation(tokenEndpoint(BOTH))
+    expect(await s.enableMail()).toEqual({ mailAllowed: true })
+    expect(scopeOf(open, 1)).toBe(BOTH)
+    expect((await s.getStatus()).mailAllowed).toBe(true)
+    expect(JSON.stringify(audit())).toContain('drive.file, gmail.send')
+
+    // Yeniden bağlanınca verilmiş izin yine istenir.
+    await s.connect()
+    expect(scopeOf(open, 2)).toBe(BOTH)
+  })
+
+  it('kullanıcı e-posta kutusunu işaretlemezse hata verir, Drive bağlantısı sürer', async () => {
+    session.start(1, 'elif')
+    const s = service()
+    await s.connect()
+    await expect(s.enableMail()).rejects.toMatchObject({ message: GMAIL_NOT_GRANTED_MESSAGE })
+    expect(await s.getStatus()).toMatchObject({ state: 'connected', mailAllowed: false })
+  })
+
+  it('Google hesabı bağlı değilken ve oturumsuzken tarayıcı açılmaz', async () => {
+    const open = browserThatApproves()
+    const s = service(ENABLED, open)
+    await expect(s.enableMail()).rejects.toMatchObject({ code: AppErrorCode.UNAUTHORIZED })
+    session.start(1, 'elif')
+    await expect(s.enableMail()).rejects.toMatchObject({ message: GMAIL_NEEDS_CONNECTION_MESSAGE })
+    expect(open).not.toHaveBeenCalled()
   })
 })

@@ -146,10 +146,12 @@ export interface Api {
   }
   readonly errorReport: {
     readonly getContext: Call<'error-report:get-context'>
+    readonly send: Call<'error-report:send'>
   }
   readonly google: {
     readonly getStatus: Call<'google:get-status'>
     readonly connect: Call<'google:connect'>
+    readonly enableMail: Call<'google:enable-mail'>
     readonly cancelConnect: Call<'google:cancel-connect'>
     readonly disconnect: Call<'google:disconnect'>
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AppErrorCode } from '@shared/constants/error-codes'
-import { loadErrorReport } from './error-report-model'
+import { loadErrorReport, sendErrorReport } from './error-report-model'
 
 const context = {
   createdAt: '2026-12-03T12:00:00.000Z',
@@ -24,5 +24,27 @@ describe('loadErrorReport', () => {
     await expect(
       loadErrorReport({ getContext: () => Promise.reject(new Error('x')) })
     ).resolves.toMatchObject({ status: 'error' })
+  })
+})
+
+describe('sendErrorReport', () => {
+  const request = { description: 'Yazdırma açılmadı', consent: true, createdAt: 'x' }
+
+  it('sonucu, servis hatasını ve iletişim hatasını ayırır', async () => {
+    await expect(
+      sendErrorReport({ send: () => Promise.resolve({ ok: true, data: { sent: true } }) }, request)
+    ).resolves.toEqual({ ok: true })
+    await expect(
+      sendErrorReport(
+        {
+          send: () =>
+            Promise.resolve({ ok: false, code: AppErrorCode.BUSINESS_RULE, message: 'İzin yok.' })
+        },
+        request
+      )
+    ).resolves.toEqual({ ok: false, message: 'İzin yok.' })
+    await expect(
+      sendErrorReport({ send: () => Promise.reject(new Error('x')) }, request)
+    ).resolves.toMatchObject({ ok: false })
   })
 })

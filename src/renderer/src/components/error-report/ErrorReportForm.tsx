@@ -11,6 +11,8 @@ import {
   errorReportFormSchema
 } from '@shared/schemas/error-report'
 import './error-report.css'
+import { sendErrorReport } from './error-report-model'
+import { MailPermission } from './MailPermission'
 
 interface ErrorReportFormProps {
   context: ErrorReportContext
@@ -18,33 +20,45 @@ interface ErrorReportFormProps {
 }
 
 /**
- * Açıklama, gönderilecek içeriğin birebir önizlemesi ve onay (S9-A2.1). Gönderme (2.3) ve dosyaya
- * kaydetme (2.4) henüz yok; onaylansa da hiçbir şey bilgisayardan çıkmaz.
+ * Açıklama, gönderilecek içeriğin birebir önizlemesi, onay ve gönderme (S9-A2.1, 2.3). Yalnızca
+ * onay kutusu işaretliyken “Gönder”e basılınca gider. Dosyaya kaydetme (2.4) henüz yok.
  */
 export function ErrorReportForm({ context, onClose }: ErrorReportFormProps): React.JSX.Element {
-  const [approved, setApproved] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
   const {
     control,
     handleSubmit,
-    formState: { errors }
+    formState: { errors, isSubmitting }
   } = useForm<ErrorReportValues>({
     resolver: zodResolver(errorReportFormSchema),
     defaultValues: { description: '', consent: false }
   })
   const description = useWatch({ control, name: 'description' })
 
-  const submit = handleSubmit(() => {
-    setApproved(true)
+  const submit = handleSubmit(async (values) => {
+    setSendError(null)
+    const result = await sendErrorReport(window.api.errorReport, {
+      ...values,
+      createdAt: context.createdAt
+    })
+    if (result.ok) setSent(true)
+    else setSendError(result.message)
   })
+  // Gönderilirken ve gönderildikten sonra yeniden gönderilemez.
+  const locked = isSubmitting || sent
+  const trySubmit = (): void => {
+    if (!locked) void submit()
+  }
 
   return (
     <Form
       layout="vertical"
-      onFinish={() => void submit()}
+      onFinish={trySubmit}
       onKeyDown={(e) => {
         if (e.ctrlKey && e.key === 'Enter') {
           e.preventDefault()
-          void submit()
+          trySubmit()
         }
       }}
     >
@@ -63,10 +77,7 @@ export function ErrorReportForm({ context, onClose }: ErrorReportFormProps): Rea
             <Input.TextArea
               {...field}
               id={`error-report-${field.name}`}
-              onChange={(e) => {
-                setApproved(false)
-                field.onChange(e)
-              }}
+              disabled={locked}
               rows={3}
               maxLength={ERROR_REPORT_DESCRIPTION_MAX}
               autoFocus
@@ -92,8 +103,8 @@ export function ErrorReportForm({ context, onClose }: ErrorReportFormProps): Rea
           >
             <Checkbox
               checked={field.value}
+              disabled={locked}
               onChange={(e) => {
-                setApproved(false)
                 field.onChange(e.target.checked)
               }}
             >
@@ -102,19 +113,27 @@ export function ErrorReportForm({ context, onClose }: ErrorReportFormProps): Rea
           </Form.Item>
         )}
       />
-      {approved ? (
+      {sent ? null : <MailPermission />}
+      {sent ? (
         <Form.Item>
-          <Alert
-            type="info"
-            showIcon
-            title="Onaylandı. Gönderme henüz eklenmedi; hiçbir şey gönderilmedi."
-          />
+          <Alert type="success" showIcon title="Rapor geliştiriciye gönderildi." />
+        </Form.Item>
+      ) : null}
+      {sendError ? (
+        <Form.Item>
+          <Alert type="error" showIcon title="Rapor gönderilemedi" description={sendError} />
         </Form.Item>
       ) : null}
       <Flex justify="flex-end" gap={8}>
         <Button onClick={onClose}>Kapat</Button>
-        <Button type="primary" htmlType="submit" title={SHORTCUTS.confirm}>
-          Onayla
+        <Button
+          type="primary"
+          htmlType="submit"
+          loading={isSubmitting}
+          disabled={sent}
+          title={SHORTCUTS.confirm}
+        >
+          Gönder
         </Button>
       </Flex>
     </Form>

@@ -39,7 +39,7 @@ describe('Google bölümü', () => {
   it('yapılandırılmamış veya güvenli saklama yoksa gösterilmez', () => {
     const ready = (state: 'disabled' | 'unavailable' | 'disconnected' | 'connected') => ({
       status: 'ready' as const,
-      data: { state, connectedAt: null }
+      data: { state, connectedAt: null, mailAllowed: false }
     })
     expect(googleUsable(ready('disabled'))).toBe(false)
     expect(googleUsable(ready('unavailable'))).toBe(false)

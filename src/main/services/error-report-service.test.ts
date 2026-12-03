@@ -1,12 +1,18 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { composeErrorReport } from '@shared/error-report-text'
 import { ipcContract } from '@shared/ipc/contract'
 import { errorReportContextSchema, errorReportFormSchema } from '@shared/schemas/error-report'
 import { SessionStore } from '../auth/session-store'
-import { ErrorReportService } from './error-report-service'
+import {
+  type ErrorReportDependencies,
+  ErrorReportService,
+  REPORT_NO_PERMISSION_MESSAGE,
+  REPORT_OFFLINE_MESSAGE,
+  REPORT_STALE_MESSAGE
+} from './error-report-service'
 
 let dir: string
 let session: SessionStore
@@ -20,13 +26,23 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-function service(getInstallationId = () => Promise.resolve('MHT-AAAAA-BBBBB-CCCCC-DDDDD')) {
+function mailAccess(mailAllowed = true) {
+  return {
+    getStatus: vi.fn(() => Promise.resolve({ mailAllowed })),
+    getAccessToken: vi.fn(() => Promise.resolve('ERISIM')),
+    invalidateAccessToken: vi.fn()
+  }
+}
+
+function service(overrides: Partial<ErrorReportDependencies> = {}) {
   return new ErrorReportService(session, {
     appVersion: '1.0.0',
     os: 'Windows_NT 10.0 (x64)',
     logDir: dir,
-    getInstallationId,
-    now: () => new Date('2026-12-03T12:00:00.000Z')
+    getInstallationId: () => Promise.resolve('MHT-AAAAA-BBBBB-CCCCC-DDDDD'),
+    now: () => new Date('2026-12-03T12:00:00.000Z'),
+    mail: mailAccess(),
+    ...overrides
   })
 }
 
@@ -59,7 +75,9 @@ describe('ErrorReportService', () => {
 
   it('kurulum kimliği okunamazsa rapor yine hazırlanır', async () => {
     session.start(1, 'deneme')
-    const context = await service(() => Promise.reject(new Error('reg yok'))).getContext()
+    const context = await service({
+      getInstallationId: () => Promise.reject(new Error('reg yok'))
+    }).getContext()
     expect(context.installationId).toBeNull()
     const text = composeErrorReport('  Fatura onaylanmadı  ', context)
     expect(text).toContain('Açıklama:\nFatura onaylanmadı\n')
@@ -76,5 +94,96 @@ describe('hata raporu formu', () => {
       errorReportFormSchema.safeParse({ description: 'Yazdırma penceresi açılmadı', consent: true })
         .success
     ).toBe(true)
+  })
+})
+
+describe('ErrorReportService.send', () => {
+  const REQUEST = {
+    description: 'Yazdırma penceresi açılmadı',
+    consent: true,
+    createdAt: '2026-12-03T12:00:00.000Z'
+  }
+  const reply = (...statuses: number[]) => {
+    const fn = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
+    for (const status of statuses) fn.mockResolvedValueOnce(new Response('{}', { status }))
+    return fn
+  }
+  const sentText = (fetchImpl: ReturnType<typeof reply>) => {
+    const { raw } = JSON.parse(fetchImpl.mock.calls[0]?.[1].body as string) as { raw: string }
+    const mime = Buffer.from(raw, 'base64url').toString('utf8')
+    const [headers = '', body = ''] = mime.split('\r\n\r\n')
+    return { headers, text: Buffer.from(body, 'base64').toString('utf8') }
+  }
+
+  beforeEach(() => {
+    session.start(1, 'deneme')
+  })
+
+  it('önizlemedeki içeriğin aynısını geliştiriciye bir kez gönderir', async () => {
+    const fetchImpl = reply(200)
+    const s = service({ fetchImpl })
+    const context = await s.getContext()
+    // Önizlemeden sonra yazılan günlük satırı gönderime girmez.
+    writeFileSync(
+      join(dir, 'mht-2026-12-03.log'),
+      JSON.stringify({ ts: REQUEST.createdAt, level: 'INFO', module: 'app', message: 'sonradan' })
+    )
+    expect(await s.send(REQUEST)).toEqual({ sent: true })
+    const { headers, text } = sentText(fetchImpl)
+    expect(headers).toContain('To: mht.on.muhasebe@gmail.com')
+    expect(text).toBe(composeErrorReport(REQUEST.description, context))
+    expect(text).not.toContain('sonradan')
+    expect(fetchImpl.mock.calls[0]?.[1].headers).toMatchObject({ authorization: 'Bearer ERISIM' })
+    await expect(s.send(REQUEST)).rejects.toMatchObject({ message: REPORT_STALE_MESSAGE })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('onaysız, oturumsuz ya da gösterilmemiş içeriği göndermez', async () => {
+    const fetchImpl = reply(200)
+    const s = service({ fetchImpl })
+    await expect(s.send(REQUEST)).rejects.toMatchObject({ message: REPORT_STALE_MESSAGE })
+    await s.getContext()
+    await expect(s.send({ ...REQUEST, consent: false })).rejects.toThrow()
+    session.end()
+    await expect(s.send(REQUEST)).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it("Gmail izni ya da internet yoksa Google'a gitmez", async () => {
+    const fetchImpl = reply(200)
+    const noPermission = service({ fetchImpl, mail: mailAccess(false) })
+    await noPermission.getContext()
+    await expect(noPermission.send(REQUEST)).rejects.toMatchObject({
+      message: REPORT_NO_PERMISSION_MESSAGE
+    })
+    const offline = service({ fetchImpl, isOnline: () => false })
+    await offline.getContext()
+    await expect(offline.send(REQUEST)).rejects.toMatchObject({ message: REPORT_OFFLINE_MESSAGE })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('reddedilen belirteci bir kez yeniler', async () => {
+    const mail = mailAccess()
+    const fetchImpl = reply(401, 200)
+    const s = service({ fetchImpl, mail })
+    await s.getContext()
+    expect(await s.send(REQUEST)).toEqual({ sent: true })
+    expect(mail.invalidateAccessToken).toHaveBeenCalledTimes(1)
+  })
+
+  it('hatada ne yapılacağını söyler ve rapor yeniden gönderilebilir', async () => {
+    const warn = vi.fn()
+    const fetchImpl = reply(403)
+    fetchImpl.mockRejectedValueOnce(new TypeError('ağ')).mockResolvedValueOnce(new Response('{}'))
+    const s = service({ fetchImpl, log: { info: vi.fn(), warn, error: vi.fn() } })
+    await s.getContext()
+    await expect(s.send(REQUEST)).rejects.toThrow(/gönderime izin vermedi/)
+    await expect(s.send(REQUEST)).rejects.toThrow(/yanıt alınamadı/)
+    expect(await s.send(REQUEST)).toEqual({ sent: true })
+    expect(warn.mock.calls.map((c) => (c[1] as { code: string }).code)).toEqual([
+      'GMAIL_403',
+      'GMAIL_NETWORK'
+    ])
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('Yazdırma')
   })
 })
