@@ -1,5 +1,7 @@
 import { message } from 'antd'
 import { useEffect, useState } from 'react'
+import { InvoiceFormModal } from '@renderer/components/invoices/InvoiceFormModal'
+import type { InvoiceFormTarget } from '@renderer/components/invoices/invoice-form-model'
 import { AppLayout } from '@renderer/components/layout/AppLayout'
 import { DEFAULT_NAV_KEY, type NavKey } from '@renderer/components/layout/nav-items'
 import { NOTIFICATIONS_CHANGED_EVENT } from '@renderer/components/notifications/notification-model'
@@ -26,9 +28,11 @@ export function MainApp({ username, onLogout }: MainAppProps): React.JSX.Element
   const [searchOpen, setSearchOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [opened, setOpened] = useState<OpenedRecord | null>(null)
-  // Aramadan açılan kayıtta işlem yapılınca alttaki sayfa yeniden yüklensin.
+  // Aramadan açılan kayıtta ya da yan menüden kesilen faturada alttaki sayfa yeniden yüklensin.
   const [pageVersion, setPageVersion] = useState(0)
   const [messageApi, messageHolder] = message.useMessage()
+  // Yan menüdeki "Yeni fatura": Faturalar sayfasına geçer ve formu hemen açar.
+  const [invoiceForm, setInvoiceForm] = useState<InvoiceFormTarget | null>(null)
   const openSearch = (): void => {
     setSearchOpen(true)
   }
@@ -68,6 +72,7 @@ export function MainApp({ username, onLogout }: MainAppProps): React.JSX.Element
         onNavigate={setActiveKey}
         onNewInvoice={() => {
           setActiveKey('faturalar')
+          setInvoiceForm({ mode: 'create' })
         }}
         onOpenSearch={openSearch}
         userName={username}
@@ -75,6 +80,17 @@ export function MainApp({ username, onLogout }: MainAppProps): React.JSX.Element
       >
         <Page key={pageVersion} onNavigate={setActiveKey} />
       </AppLayout>
+      <InvoiceFormModal
+        target={invoiceForm}
+        onClose={() => {
+          setInvoiceForm(null)
+        }}
+        onSaved={(_invoice, notice) => {
+          setInvoiceForm(null)
+          void messageApi.success(notice)
+          setPageVersion((n) => n + 1)
+        }}
+      />
       <SearchPalette
         open={searchOpen}
         onClose={() => {

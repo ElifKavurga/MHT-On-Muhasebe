@@ -59,8 +59,8 @@ bir klasöre veya USB'ye kopyalayabilir, örnek verili demoyu açabilirsiniz.
 
 ![Özet](kilavuz/img/03-ozet.png)
 
-- **Sol menü:** sayfalar. **Ctrl+B** menüyü daraltır. En alttaki **Yeni fatura** Faturalar sayfasına götürür; formu
-  oradaki **Yeni fatura** düğmesiyle veya **Ctrl+N** ile açın.
+- **Sol menü:** sayfalar. **Ctrl+B** menüyü daraltır. En alttaki **Yeni fatura** her sayfadan Faturalar sayfasına geçip
+  boş fatura formunu açar.
 - **Üst çubuk:** arama, son yedeğin durumu, bildirimler (zil), hatayı bildir (böcek simgesi), çıkış.
 - **Listeler:** satıra tıklayınca ayrıntı açılır. Düzenle, yazdır, iptal gibi işlemler satırın
   sağındaki **⋯** menüsündedir. Cariler sayfasında işlemler ayrıntı penceresinin üstündeki

@@ -92,7 +92,7 @@ Sprint 1–7 bitti ve doğrulandı (son migration 020). Sprint 8 (tasarım günc
 Bilinmesi gerekenler:
 - Geçmiş ve S1–S7 ayrıntılı notları `docs/arsiv/` altında; gerekmedikçe okuma.
 - Kullanıcıda bekleyen: dükkânda pilot kurulum (`docs/PILOT_KURULUM.md`), S5-A6.3 kurtarma tatbikatı (`docs/KURTARMA_TATBIKATI.md`), .xlsx dosyalarının gerçek Excel'de açılması, Drive temizliği ve Wi-Fi kesinti elle testi.
-- Açık: yan menüdeki "Yeni fatura" yalnızca Faturalar sayfasına geçiyor, formu açmıyor.
+- Açık: Özet'teki hızlı işlem düğmeleri yalnızca ilgili sayfaya geçiyor, formu açmıyor.
 - Açık: S2-A1.4, S2-A2.1; migration öncesi otomatik yedek yok; uyarı ayar ekranı yok; ürün/stok hareketleri depo/kategori/birim kartlarına bağlı değil.
 - Gerçek DB'deki eski çek şeması 02.12.2026'da onarıldı (yedek `mht_local_cek-onarim-oncesi_2026-12-02.db`; betik `docs/onarim/`).
 - Google: OAuth istemcisi In production; `drive.file`, isteğe bağlı `gmail.send` (yalnızca "Hatayı bildir"den istenir); `client_secret` `.env`'den pakete gömülür (kural 7 istisnası).

@@ -116,11 +116,31 @@ test('kısayollar, genel arama, yardım ve 1280 px hızlı satış', async () =>
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
+  await test.step('yan menüdeki "Yeni fatura" formu açar; kayıt listeye düşer', async () => {
+    const choose = (text: string): Promise<void> =>
+      page
+        .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')
+        .filter({ hasText: text })
+        .first()
+        .click()
+    await page.getByRole('complementary').getByRole('button', { name: 'Yeni fatura' }).click()
+    await expect(dialog('Yeni fatura')).toBeVisible()
+    await page.getByLabel('Cari', { exact: true }).click()
+    await choose(PARTY)
+    await page.getByLabel('Ürün', { exact: true }).first().click()
+    await choose(PRODUCT)
+    await page.keyboard.press('Control+s')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(heading('Faturalar')).toBeVisible()
+    await expect(page.getByRole('row', { name: new RegExp(PARTY) })).toContainText('Taslak')
+  })
+
   await test.step('Ctrl+K cariyi bulur, Enter ayrıntıyı açar', async () => {
     await page.keyboard.press('Control+k')
     await expect(dialog('Ara')).toBeVisible()
     await page.keyboard.type('zeynep')
-    await expect(page.getByRole('option', { name: PARTY })).toBeVisible()
+    // Taslak faturanın sonucu da cari adını taşır; cari sonucu türüyle ayrılır ve ilk sıradadır.
+    await expect(page.getByRole('option', { name: `${PARTY} Müşteri` })).toBeVisible()
     await page.keyboard.press('Enter')
     await expect(dialog(`Cari detayı: ${PARTY}`)).toBeVisible()
     await page.keyboard.press('Escape')
