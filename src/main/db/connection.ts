@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3'
 import { app } from 'electron'
 import { join } from 'node:path'
 import { getLogger } from '../logging'
+import { countForeignKeyViolations } from './integrity'
 import { loadMigrations } from './migrations-loader'
 import { openDatabase } from './open-database'
 
@@ -21,6 +22,11 @@ export function openDb(): Database.Database {
   } catch (err) {
     getLogger('db').error('Veritabanı açılamadı', { error: err })
     throw err
+  }
+  if (countForeignKeyViolations(instance) > 0) {
+    getLogger('db').warn('Karşılığı olmayan kayıt bağlantısı var', {
+      code: 'FOREIGN_KEY_VIOLATION'
+    })
   }
   return instance
 }

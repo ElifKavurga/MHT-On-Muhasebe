@@ -120,3 +120,17 @@ Ek elle kontrol (ekranda):
 - Tüm değerler aynı mı: Evet / Hayır
 - Toplam kurtarma süresi:
 - Açık kalan:
+
+## Veritabanı bozulursa (S9-A3.4)
+
+Uygulama her açılışta veritabanını denetler. Dosya bozuksa uygulama açılmaz ve "Veritabanı bozuk görünüyor" penceresi gelir:
+
+| Düğme | Ne olur |
+| --- | --- |
+| Son sağlam yedeği geri yükle | Bu bilgisayardaki denetimden geçen en yeni yedek yüklenir, uygulama yeniden başlar. Pencerede yazan saatten sonraki kayıtlar gelmez. |
+| Yedek dosyası seç | USB'deki ya da Google Drive'dan elle indirilen `.db.gz` yedek yüklenir. |
+| Kapat | Hiçbir şey değişmez. |
+
+Bozuk dosya silinmez: veri klasöründe (`%APPDATA%\MHT Ön Muhasebe`) `mht_local-bozuk-<zaman>.db` adıyla kalır; geliştirici inceleyebilir. Zaman damgası UTC'dir.
+
+Veritabanı dosyası tamamen silinmişse ya da boşsa uygulama bunu yeni kurulum sayar; kurulum sihirbazındaki "Yedekten geri dön" kullanılır.

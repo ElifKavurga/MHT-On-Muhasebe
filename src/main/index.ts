@@ -7,12 +7,15 @@ import { APP_INFO } from '@shared/constants/app'
 import { BACKUP_DIR_NAME, removeStaleTempFiles } from '@main/backup/backup-engine'
 import { BackupScheduler } from '@main/backup/backup-scheduler'
 import { removeStaleVerifyFiles } from '@main/backup/backup-verify'
+import { CHOICE_LATEST, runCorruptionRecovery } from '@main/backup/corruption-recovery'
 import { completePendingRestore } from '@main/backup/restore-complete'
 import { registerShutdownBackup } from '@main/backup/shutdown-backup'
 import { BackupService } from '@main/services/backup-service'
 import { DOWNLOAD_DIR_NAME } from '@main/services/setup-restore-service'
 import { checkSqlite } from '@main/db/sqlite-check'
 import { closeDb, getDbPath, openDb } from '@main/db'
+import { DatabaseCorruptError } from '@main/db/integrity'
+import { loadMigrations } from '@main/db/migrations-loader'
 import { describeGoogleConfig, getGoogleConfig } from '@main/google/google-config'
 import { GoogleTokenStore, TOKEN_FILE_NAME } from '@main/google/token-store'
 import { registerIpcHandlers } from '@main/ipc'
@@ -241,6 +244,50 @@ function removeSensitiveLeftovers(): void {
   }
 }
 
+/**
+ * Veritabanı bozuk: yedekten dönüş pencereleri. Geri yüklenirse uygulama yeniden başlar, yoksa
+ * kapanır. Paketsiz sürümde uçtan uca test seçimi ortam değişkeniyle verir (pencere beklemez).
+ */
+async function recoverCorruptDatabase(): Promise<void> {
+  const log = getLogger('backup')
+  const testChoice = app.isPackaged ? undefined : process.env['MHT_TEST_RECOVERY_CHOICE']
+  try {
+    const result = await runCorruptionRecovery({
+      dbPath: getDbPath(),
+      backupDir: join(app.getPath('userData'), BACKUP_DIR_NAME),
+      appSchemaVersion: Math.max(0, ...loadMigrations().map((m) => m.version)),
+      ask: async (message, detail, buttons) => {
+        if (testChoice) return testChoice === 'latest' ? CHOICE_LATEST : ''
+        const answer = await dialog.showMessageBox({
+          type: 'error',
+          title: APP_INFO.name,
+          message,
+          detail,
+          buttons,
+          defaultId: 0,
+          cancelId: buttons.length - 1,
+          noLink: true
+        })
+        return buttons[answer.response] ?? ''
+      },
+      pickFile: chooseRestoreFile,
+      showError: async (message) => {
+        await dialog.showMessageBox({ type: 'error', title: APP_INFO.name, message })
+      },
+      log
+    })
+    if (result === 'restored') relaunchSoon()
+    else app.quit()
+  } catch (err) {
+    log.error('Bozuk veritabanı için kurtarma çalışmadı', { error: err })
+    dialog.showErrorBox(
+      APP_INFO.name,
+      'Veritabanı bozuk ve yedekten dönüş başlatılamadı. Günlük dosyasına bakın.'
+    )
+    app.quit()
+  }
+}
+
 /** Saatlik yerel yedeği başlatır; yedek kurulamazsa uygulama çalışmaya devam eder. */
 function startBackupScheduler(db: Database.Database): void {
   const log = getLogger('backup')
@@ -396,7 +443,11 @@ if (ensureSingleInstance(app, () => mainWindow)) {
     let db: ReturnType<typeof openDb>
     try {
       db = openDb()
-    } catch {
+    } catch (err) {
+      if (err instanceof DatabaseCorruptError) {
+        await recoverCorruptDatabase()
+        return
+      }
       dialog.showErrorBox(
         APP_INFO.name,
         'Veritabanı açılamadı. Uygulamayı kapatıp yeniden açın; sorun sürerse günlük dosyasına bakın.'

@@ -37,10 +37,12 @@ export function completePendingRestore(
     marker.userId !== null &&
     db.prepare('SELECT 1 FROM User WHERE id = ?').get(marker.userId) !== undefined
   db.transaction(() => {
-    driveQueue.deleteAll()
-    repo.deleteAll()
-    for (const record of marker.backupLog) repo.insertWithId(record)
-    for (const item of marker.driveQueue ?? []) driveQueue.insertWithId(item)
+    if (!marker.keepExistingRecords) {
+      driveQueue.deleteAll()
+      repo.deleteAll()
+      for (const record of marker.backupLog) repo.insertWithId(record)
+      for (const item of marker.driveQueue ?? []) driveQueue.insertWithId(item)
+    }
     audit.recordAction({
       action: AUDIT_ACTIONS.BACKUP_RESTORE,
       userId: userExists ? marker.userId : null,

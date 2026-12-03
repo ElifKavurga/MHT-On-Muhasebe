@@ -54,6 +54,11 @@ export interface RestoreMarker {
   source: { sha256: string; kind: string | null; checksumKnown: boolean }
   /** Bu bilgisayardaki yedek dosyalarının güncel kaydı; yeni veritabanına aktarılır. */
   backupLog: BackupLogRecord[]
+  /**
+   * Bozuk veritabanından dönüşte (S9-A3.4) güncel kayıt okunamaz; yedeğin içindeki yedek kayıtları
+   * ve Drive kuyruğu olduğu gibi kalır.
+   */
+  keepExistingRecords?: boolean
   /** Drive yükleme kuyruğu (S5-A5.2); eski işaret dosyalarında yoktur. */
   driveQueue?: DriveUploadRecord[]
 }
