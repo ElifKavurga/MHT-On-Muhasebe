@@ -99,6 +99,7 @@ export const ONLINE_POLL_MS = 30 * 1000
  * - Her başarılı yerel yedek, Google bağlıysa kuyruğa girer; kuyruk veritabanında tutulur, uygulama
  *   kapanıp açılınca kaldığı yerden devam eder.
  * - Aynı anda tek yükleme; zamanı gelmiş bekleyenlerden en yeni yedek önce gider.
+ * - Yüklemeden önce yerel dosyanın sha256'sı yedek kaydıyla karşılaştırılır; tutmuyorsa gönderilmez.
  * - Yüklemeden sonra Drive'daki boyut ve md5 yerel dosyayla karşılaştırılır; sha256 dosyanın
  *   appProperties'ine yazılır (yarıda kalan işlemden sonra aynı dosya ikinci kez gönderilmez).
  * - Geçici hatalar 1, 2, 4 ... 60 dk arayla süresiz denenir; diğer hatalar 3 denemede kalıcı hata.
@@ -275,6 +276,10 @@ export class DriveUploadService {
     path: string
   ): Promise<string> {
     const content = await readFile(path)
+    // Bilgisayardaki dosya sonradan bozulduysa gönderilmez: Drive'da sağlam sanılan bozuk kopya olmaz.
+    if (createHash('sha256').update(content).digest('hex') !== record.sha256) {
+      throw new UploadCheckError()
+    }
     const md5 = createHash('md5').update(content).digest('hex')
     const file = await this.deps.client.uploadFile({
       folderId,
@@ -282,7 +287,7 @@ export class DriveUploadService {
       mimeType: BACKUP_MIME,
       content,
       appProperties: {
-        [SHA256_PROPERTY]: record.sha256 ?? '',
+        [SHA256_PROPERTY]: record.sha256,
         kind: record.kind,
         appVersion: record.appVersion
       }

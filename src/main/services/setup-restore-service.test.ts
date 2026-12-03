@@ -18,6 +18,8 @@ import { DRIVE_FOLDER_NAME, DriveFolderService } from './drive-folder-service'
 import type { GoogleAuthService } from './google-auth-service'
 import { type DatabaseHandle, RestoreService } from './restore-service'
 import {
+  DOWNLOAD_DISK_FULL_MESSAGE,
+  DOWNLOAD_NO_ACCESS_MESSAGE,
   DRIVE_BACKUP_GONE_MESSAGE,
   DRIVE_DOWNLOAD_CORRUPT_MESSAGE,
   DRIVE_UNREACHABLE_MESSAGE,
@@ -306,5 +308,34 @@ describe('SetupRestoreService: indirme ve geri yükleme', () => {
     })
     expect(relaunch).not.toHaveBeenCalled()
     expect(new SettingRepository(db).get('company.title')).toBe('Değişmemeli')
+  })
+})
+
+describe('SetupRestoreService: indirirken disk sorunu (S9-A4.3)', () => {
+  it.each([
+    ['ENOSPC', DOWNLOAD_DISK_FULL_MESSAGE],
+    ['EPERM', DOWNLOAD_NO_ACCESS_MESSAGE]
+  ])('%s internet hatası sayılmaz, yarım dosya kalmaz', async (code, message) => {
+    const file = await sourceBackupInDrive(folder().id)
+    const real = drive.fetch
+    const s = service({
+      fetchImpl: (url, init) =>
+        url.includes('alt=media')
+          ? Promise.resolve(
+              new Response(
+                new ReadableStream({
+                  start: (c) => {
+                    c.error(Object.assign(new Error('yazılamadı'), { code }))
+                  }
+                })
+              )
+            )
+          : real(url, init)
+    })
+    await expect(s.downloadDriveBackup({ fileId: file.id })).rejects.toMatchObject({
+      code: AppErrorCode.BACKUP_FAILED,
+      message
+    })
+    expect(readdirSync(join(dir, 'Indirilenler'))).toEqual([])
   })
 })

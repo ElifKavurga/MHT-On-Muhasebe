@@ -2,6 +2,7 @@ import Database from 'better-sqlite3'
 import {
   closeSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readdirSync,
@@ -244,5 +245,36 @@ describe('bozuk veritabanından dönüş', () => {
     expect(() => replaceCorruptDatabase(dbPath, join(dir, 'yok.db'), new Date())).toThrow()
     expect(readFileSync(dbPath)).toEqual(damaged)
     expect(readdirSync(dir).filter((f) => f.includes('-bozuk-'))).toEqual([])
+  })
+})
+
+describe('bozuk veritabanından dönüş: yazma sorunu (S9-A4.3)', () => {
+  it('yedekler denetlenemiyorsa "sağlam yedek yok" demez, nedeni söyler', async () => {
+    await setup()
+    const notAFolder = join(dir, 'klasor-degil')
+    writeFileSync(notAFolder, 'x')
+    const opts = { ...options([CHOICE_QUIT]), dbPath: join(notAFolder, 'mht_local.db') }
+
+    expect(await runCorruptionRecovery(opts)).toBe('quit')
+
+    const detail = opts.ask.mock.calls[0]?.[1]
+    expect(detail).toContain('veri klasörüne yazılamıyor')
+    expect(detail).not.toContain('sağlam bir yedek bulunamadı')
+  })
+
+  it('geri yükleme yazılamazsa bozuk dosya yerinde kalır, sonra yeniden sorulur', async () => {
+    await setup()
+    destroyHeader()
+    const damaged = readFileSync(dbPath)
+    // İşaret dosyasının geçici adında klasör: yazma başarısız olur.
+    mkdirSync(join(dir, 'restore-pending.json.tmp'))
+    const opts = options([CHOICE_LATEST, CHOICE_QUIT])
+
+    expect(await runCorruptionRecovery(opts)).toBe('quit')
+
+    expect(opts.showError.mock.calls[0]?.[0]).toContain('bozuk dosya yerinde duruyor')
+    expect(opts.ask).toHaveBeenCalledTimes(2)
+    expect(readFileSync(dbPath)).toEqual(damaged)
+    expect(strays()).toEqual([])
   })
 })

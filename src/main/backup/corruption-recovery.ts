@@ -141,16 +141,23 @@ export async function runCorruptionRecovery(options: RecoveryOptions): Promise<R
   const log = options.log ?? noopLogger
   for (;;) {
     let found: Found | null = null
+    // Yedekler denetlenemediyse (ör. disk dolu) "sağlam yedek yok" denmez; nedeni yazılır.
+    let checkFailure: string | null = null
     try {
       found = await latestGoodBackup(options)
     } catch (err) {
       log.error('Yedekler doğrulanamadı', { error: err })
+      checkFailure =
+        err instanceof AppError
+          ? err.message
+          : 'Bu bilgisayardaki yedekler denetlenemedi. Diskte yer olduğunu kontrol edip tekrar deneyin.'
     }
     const detail = [
       'Uygulama bu haliyle açılmaz. Bozuk dosya silinmez, veri klasöründe saklanır.',
       found
         ? `Son sağlam yedek: ${found.backup.takenAt}. Geri yüklerseniz bu saatten sonraki kayıtlar gelmez.`
-        : 'Bu bilgisayarda sağlam bir yedek bulunamadı. USB’deki ya da Google Drive’dan indirdiğiniz yedek dosyasını seçin.'
+        : (checkFailure ??
+          'Bu bilgisayarda sağlam bir yedek bulunamadı. USB’deki ya da Google Drive’dan indirdiğiniz yedek dosyasını seçin.')
     ].join('\n\n')
     const choice = await options.ask(CORRUPT_TITLE, detail, [
       ...(found ? [CHOICE_LATEST] : []),

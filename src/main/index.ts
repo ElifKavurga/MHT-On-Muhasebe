@@ -14,6 +14,7 @@ import { BackupService } from '@main/services/backup-service'
 import { DOWNLOAD_DIR_NAME } from '@main/services/setup-restore-service'
 import { checkSqlite } from '@main/db/sqlite-check'
 import { closeDb, getDbPath, openDb } from '@main/db'
+import { DISK_FULL_STARTUP_MESSAGE, isDiskFullError } from './errors/disk-full'
 import { DatabaseCorruptError } from '@main/db/integrity'
 import { loadMigrations } from '@main/db/migrations-loader'
 import { describeGoogleConfig, getGoogleConfig } from '@main/google/google-config'
@@ -450,7 +451,9 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       }
       dialog.showErrorBox(
         APP_INFO.name,
-        'Veritabanı açılamadı. Uygulamayı kapatıp yeniden açın; sorun sürerse günlük dosyasına bakın.'
+        isDiskFullError(err)
+          ? DISK_FULL_STARTUP_MESSAGE
+          : 'Veritabanı açılamadı. Uygulamayı kapatıp yeniden açın; sorun sürerse günlük dosyasına bakın.'
       )
       app.quit()
       return

@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -431,5 +431,25 @@ describe('DriveUploadService', () => {
     s.enqueue(await localBackup())
     await s.whenIdle()
     expect(s.summary()).toEqual({ PENDING: 0, UPLOADED: 1, FAILED: 0, DROPPED: 0 })
+  })
+})
+
+describe('DriveUploadService: bozuk yerel yedek (S9-A4.3)', () => {
+  it('sağlama toplamı kayıtla tutmayan dosya Drive’a gönderilmez, sonunda kalıcı hata olur', async () => {
+    const s = uploader()
+    const record = await localBackup()
+    writeFileSync(join(backupDir, record.fileName ?? ''), 'sonradan bozuldu')
+
+    s.enqueue(record)
+    await s.whenIdle()
+    expect(queue().getByBackupLogId(record.id)).toMatchObject({
+      status: 'PENDING',
+      lastErrorCode: 'CHECKSUM_MISMATCH'
+    })
+    for (let i = 1; i < DRIVE_MAX_PERMANENT_ATTEMPTS; i++) await advance(DRIVE_RETRY_MAX_MS, s)
+
+    expect(queue().getByBackupLogId(record.id)?.status).toBe('FAILED')
+    expect(drive.filesIn(folderId())).toHaveLength(0)
+    expect(driveRows().map((r) => r.status)).toEqual(['FAILED'])
   })
 })

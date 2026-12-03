@@ -265,3 +265,32 @@ describe('GoogleAuthService.enableMail (gmail.send, S9-A2.2)', () => {
     expect(open).not.toHaveBeenCalled()
   })
 })
+
+describe('GoogleAuthService.connect: internet yok, kayıt yazılamıyor (S9-A4.3)', () => {
+  it('belirteç isteği Google’a ulaşamazsa bağlanmaz, hiçbir şey saklanmaz', async () => {
+    session.start(1, 'elif')
+    const offline = tokenEndpoint()
+    offline.mockImplementation(() => Promise.reject(new TypeError('fetch failed')))
+    const s = service(ENABLED, browserThatApproves(), offline)
+
+    await expect(s.connect()).rejects.toMatchObject({
+      code: AppErrorCode.GOOGLE_AUTH_FAILED,
+      message: expect.stringContaining('İnternet') as string
+    })
+    expect((await s.getStatus()).state).toBe('disconnected')
+    expect(await store.load()).toBe('none')
+  })
+
+  it('bağlantı diske yazılamazsa ne yapılacağını söyler, bağlı görünmez', async () => {
+    session.start(1, 'elif')
+    vi.spyOn(store, 'save').mockRejectedValueOnce(
+      Object.assign(new Error('dolu'), { code: 'ENOSPC' })
+    )
+    const s = service()
+    await expect(s.connect()).rejects.toMatchObject({
+      message: expect.stringContaining('bu bilgisayara kaydedilemedi') as string
+    })
+    expect((await s.getStatus()).state).toBe('disconnected')
+    expect(audit()).toEqual([])
+  })
+})

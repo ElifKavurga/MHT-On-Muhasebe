@@ -2,6 +2,7 @@ import { createWriteStream } from 'node:fs'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
+import { isLocalWriteError } from '../errors/disk-full'
 import type { FetchLike } from './oauth-flow'
 
 export const DRIVE_API = 'https://www.googleapis.com/drive/v3'
@@ -290,7 +291,8 @@ export class DriveClient {
 
   /**
    * Dosyanın içeriğini `destPath`'e indirir (akış olarak; bellek şişmez). Süre boyuta göre uzar.
-   * Bağlantı koparsa NETWORK hatası; yarım dosyayı silmek çağırana kalır.
+   * Bağlantı koparsa NETWORK hatası; dosya yazılamazsa (disk dolu, izin) dosya sistemi hatası aynen
+   * iletilir. Yarım dosyayı silmek çağırana kalır.
    */
   async downloadFile(id: string, destPath: string, sizeHint = 0): Promise<void> {
     const res = await this.request(
@@ -305,7 +307,8 @@ export class DriveClient {
         Readable.fromWeb(res.body as unknown as NodeReadableStream<Uint8Array>),
         createWriteStream(destPath)
       )
-    } catch {
+    } catch (err) {
+      if (isLocalWriteError(err)) throw err
       throw new DriveError(DriveFailure.NETWORK)
     }
   }

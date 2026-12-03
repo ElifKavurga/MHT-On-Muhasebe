@@ -6,6 +6,7 @@ import { AppErrorCode } from '@shared/constants/error-codes'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import { sha256File } from '../backup/backup-engine'
 import { AppError } from '../errors/app-error'
+import { isDiskFullError, isLocalWriteError } from '../errors/disk-full'
 import { type DriveClient, DriveError, DriveFailure } from '../google/drive-client'
 import { type Logger, noopLogger } from '../logging/file-logger'
 import { UserRepository } from '../repositories/user-repository'
@@ -23,6 +24,10 @@ export const DRIVE_BACKUP_GONE_MESSAGE =
   'Bu yedek Drive’da artık yok. Listeyi yenileyip başka bir yedek seçin.'
 export const DRIVE_DOWNLOAD_CORRUPT_MESSAGE =
   'İndirilen yedek Drive’daki sağlama toplamıyla tutmadı; dosya bozuk. Tekrar indirin veya başka bir yedek seçin.'
+export const DOWNLOAD_DISK_FULL_MESSAGE =
+  'Yedek indirilemedi: diskte yer yok. Yer açıp tekrar deneyin.'
+export const DOWNLOAD_NO_ACCESS_MESSAGE =
+  'Yedek indirilemedi: veri klasörüne yazılamıyor. Klasör izinlerini kontrol edip tekrar deneyin.'
 export const SETUP_GOOGLE_NOT_CONNECTED_MESSAGE =
   'Google hesabı bağlı değil veya bağlantının süresi doldu. "Google ile bağlan" ile yeniden bağlanın.'
 export const GOOGLE_UNAVAILABLE_SETUP_MESSAGE =
@@ -124,14 +129,21 @@ export class SetupRestoreService {
     const candidate = file ? asCandidate(file) : null
     if (!file || !candidate) throw AppError.notFound(DRIVE_BACKUP_GONE_MESSAGE)
 
-    mkdirSync(this.deps.downloadDir, { recursive: true })
     const target = join(this.deps.downloadDir, `drive-${randomBytes(8).toString('hex')}.db.gz`)
     const partial = `${target}.partial`
     try {
+      mkdirSync(this.deps.downloadDir, { recursive: true })
       await drive.client.downloadFile(file.id, partial, Number(file.size) || 0)
       renameSync(partial, target)
     } catch (err) {
       rmSync(partial, { force: true })
+      if (isLocalWriteError(err)) {
+        this.log.warn('İndirilen yedek yazılamadı', { error: err })
+        throw new AppError(
+          AppErrorCode.BACKUP_FAILED,
+          isDiskFullError(err) ? DOWNLOAD_DISK_FULL_MESSAGE : DOWNLOAD_NO_ACCESS_MESSAGE
+        )
+      }
       throw this.toAppError(err)
     }
 

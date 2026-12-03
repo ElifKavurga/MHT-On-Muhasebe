@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3'
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,9 +10,15 @@ import { completePendingRestore } from '../backup/restore-complete'
 import { markerPath, readRestoreMarker } from '../backup/restore-swap'
 import { loadMigrations } from '../db/migrations-loader'
 import { openDatabase } from '../db/open-database'
+import { AppError } from '../errors/app-error'
 import { SettingRepository } from '../repositories/setting-repository'
 import { BackupService } from './backup-service'
-import { type DatabaseHandle, RESTORE_SWAP_FAILED_MESSAGE, RestoreService } from './restore-service'
+import {
+  type DatabaseHandle,
+  RESTORE_BUSY_MESSAGE,
+  RESTORE_SWAP_FAILED_MESSAGE,
+  RestoreService
+} from './restore-service'
 
 /**
  * S5-A3.3: geri yükleme akışı gerçek dosyalarla. Yeniden başlatma sahte (relaunch çağrısı sayılır);
@@ -235,5 +241,55 @@ describe('geri yükleme akışı', () => {
     await first
     expect(await scheduler.run('MANUAL', { force: true })).toEqual({ status: 'busy' })
     expect(await scheduler.shutdown()).toBe('skipped')
+  })
+})
+
+describe('geri yükleme: yazılamayan disk (S9-A4.3)', () => {
+  async function prepare(): Promise<number> {
+    addCustomer('Yedekteki müşteri')
+    const run = await scheduler.run('HOURLY', { force: true })
+    if (run.status !== 'created') throw new Error('yedek alınmadı')
+    addCustomer('Yedekten sonra eklenen')
+    return run.record.id
+  }
+
+  function expectUntouched(): void {
+    expect(closed).toBe(false)
+    expect(relaunch).not.toHaveBeenCalled()
+    expect(readRestoreMarker(dbPath)).toBeNull()
+    expect(customers(db)).toEqual(['Yedekteki müşteri', 'Yedekten sonra eklenen'])
+    expect(readdirSync(dir).filter((f) => f.startsWith('.restore-'))).toEqual([])
+  }
+
+  const restore = (backupId: number) => service().restore({ source: 'backup', backupId })
+
+  it('mevcut veri yedeklenemezse geri yükleme yapılmaz ve neden söylenir', async () => {
+    const id = await prepare()
+    vi.spyOn(backups, 'createLocalBackup').mockRejectedValueOnce(
+      new AppError(AppErrorCode.BACKUP_FAILED, 'Yedek alınamadı: diskte yer yok.')
+    )
+    await expect(restore(id)).rejects.toMatchObject({
+      code: AppErrorCode.BACKUP_FAILED,
+      message:
+        'Geri yükleme yapılmadı, çünkü mevcut veri yedeklenemedi. Yedek alınamadı: diskte yer yok.'
+    })
+    expectUntouched()
+  })
+
+  it('o sırada başka yedek sürüyorsa geri yükleme başlamaz', async () => {
+    const id = await prepare()
+    vi.spyOn(scheduler, 'run').mockResolvedValueOnce({ status: 'busy' })
+    await expect(restore(id)).rejects.toMatchObject({ message: RESTORE_BUSY_MESSAGE })
+    expectUntouched()
+  })
+
+  it('geri yükleme bilgisi yazılamazsa veritabanına dokunulmaz', async () => {
+    const id = await prepare()
+    mkdirSync(join(dir, 'restore-pending.json.tmp'))
+    await expect(restore(id)).rejects.toMatchObject({
+      code: AppErrorCode.BACKUP_FAILED,
+      message: expect.stringContaining('veri klasörüne yazılamıyor') as string
+    })
+    expectUntouched()
   })
 })

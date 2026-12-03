@@ -11,7 +11,7 @@ import { runMigrations } from '../db/migration-runner'
 import { loadMigrations } from '../db/migrations-loader'
 import { AccountPartyService } from '../services/account-party-service'
 import { ProductService } from '../services/product-service'
-import { type ChooseSavePath } from '../export/export-service'
+import { type ChooseSavePath, EXPORT_WRITE_FAILED_MESSAGE } from '../export/export-service'
 import { ImportReadService } from './import-read-service'
 import { ImportValidateService } from './import-validate-service'
 import { parseLiraToKurus, parseWhole } from './row-parsers'
@@ -251,5 +251,16 @@ describe('hata raporu', () => {
     const ok = await open('product', [['Ürün adı'], ['Temiz']])
     validator.validate({ token: ok.token, mapping: ok.suggestedMapping })
     await expect(validator.saveErrorReport({ token: ok.token })).rejects.toThrow(/Hatalı satır yok/)
+  })
+})
+
+describe('hata raporu yazılamazsa (S9-A4.3)', () => {
+  it('ne yapılacağını söyler', async () => {
+    const r = await open('product', [PRODUCT_HEAD, ['S1', '', '', 'adet', 20, '1', '2', 0]])
+    validator.validate({ token: r.token, mapping: r.suggestedMapping })
+    saveTo = join(dir, 'olmayan-klasor', 'rapor.xlsx')
+    await expect(validator.saveErrorReport({ token: r.token })).rejects.toMatchObject({
+      message: EXPORT_WRITE_FAILED_MESSAGE
+    })
   })
 })

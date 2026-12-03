@@ -3,6 +3,7 @@ import { AppErrorCode } from '@shared/constants/error-codes'
 import { type IpcChannel, type IpcResponse, ipcContract } from '@shared/ipc/contract'
 import type { FieldErrors, IpcFailure, IpcResult } from '@shared/types/ipc'
 import { AppError } from '../errors/app-error'
+import { DISK_FULL_MESSAGE, isDiskFullError } from '../errors/disk-full'
 import { type Logger, noopLogger } from '../logging/file-logger'
 
 export type IpcHandlerFn<C extends IpcChannel> = (
@@ -26,7 +27,7 @@ function failure(code: AppErrorCode, message: string, fieldErrors?: FieldErrors)
 /**
  * İstek yükünü kanalın Zod şemasıyla doğrular, geçerliyse işleyiciyi çalıştırır.
  * `AppError` kodu, mesajı ve alan hatalarıyla iletilir; diğer hatalar ayrıntı
- * sızdırılmadan INTERNAL_ERROR'a çevrilir.
+ * sızdırılmadan INTERNAL_ERROR'a çevrilir; disk doluysa mesaj bunu ve ne yapılacağını söyler.
  */
 export function createIpcHandler<C extends IpcChannel>(
   channel: C,
@@ -53,7 +54,10 @@ export function createIpcHandler<C extends IpcChannel>(
         code: AppErrorCode.INTERNAL_ERROR,
         error: err
       })
-      return failure(AppErrorCode.INTERNAL_ERROR, 'İşlem tamamlanamadı. Tekrar deneyin.')
+      return failure(
+        AppErrorCode.INTERNAL_ERROR,
+        isDiskFullError(err) ? DISK_FULL_MESSAGE : 'İşlem tamamlanamadı. Tekrar deneyin.'
+      )
     }
   }
 }

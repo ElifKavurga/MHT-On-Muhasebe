@@ -188,3 +188,26 @@ describe('removeStaleVerifyFiles', () => {
     expect(removeStaleVerifyFiles(join(dir, 'yok'))).toBe(0)
   })
 })
+
+describe('verifyBackupFile: yazılamayan çalışma klasörü (S9-A4.3)', () => {
+  it('yedek "bozuk" sayılmaz; veri klasörü sorunu söylenir', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mht-verify-yaz-'))
+    try {
+      const source = join(dir, 'yedek.db.gz')
+      writeFileSync(source, 'x')
+      await expect(
+        verifyBackupFile({
+          path: source,
+          expectedSha256: null,
+          appSchemaVersion: 1,
+          workDir: source
+        })
+      ).rejects.toMatchObject({
+        code: 'BACKUP_FAILED',
+        message: expect.stringContaining('veri klasörüne yazılamıyor') as string
+      })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
