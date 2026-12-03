@@ -17,8 +17,8 @@ CLAUDE.md kural 7'nin tek istisnasıdır. Depoya, günlüğe ve belgelere yazıl
 
 - Değer derlenen `out/main/index.js` içinde **düz metin** olarak bulunur (02.12.2026'da derleme çıktısında
   `GOCSPX` dizisi görüldü).
-- Paket `app.asar` içindedir; asar **şifreli değildir** ve bütünlük doğrulaması yoktur
-  (`electron-builder.yml`'de Electron fuse ayarı yok). Kurulum dosyasını alan herkes asar'ı açıp değeri okuyabilir.
+- Paket `app.asar` içindedir; asar **şifreli değildir**. S9-A3.1'den beri bütünlüğü Electron sigortasıyla
+  denetlenir ama bu okumayı engellemez: kurulum dosyasını alan herkes asar'ı açıp değeri okuyabilir.
 - Yani bu değer **gizli değildir**. Google da masaüstü istemci sırrını gizli saymaz; güvenlik sırra değil, kullanıcının
   kendi hesabıyla verdiği izne, PKCE'ye ve loopback yönlendirmesine dayanır.
 
@@ -69,7 +69,7 @@ bir kabuldür, çünkü uygulama çevrimdışıdır ve her şey kullanıcının 
 | Lisans dosyasını başka bilgisayara kopyalamak | **Evet** | Kimlik farklı olduğundan "başka bir bilgisayar için verilmiş" hatası verir. |
 | Lisans dosyasını/metnini değiştirmek | **Evet** | Ed25519 imzası bozulur. |
 | Kendi lisansını üretmek | **Evet** | Gizli anahtar paketin içinde yok (`docs/LISANS_ANAHTAR_YEDEKLEME.md`). |
-| Çalıştırılabilir dosyayı değiştirmek (kontrolü kaldırmak ya da gömülü açık anahtarı kendi anahtarıyla değiştirmek) | **Hayır** | Asar şifresiz ve bütünlük doğrulaması yok. Kod imzası değişikliği görünür kılar ama çalışmasını engellemez (`docs/KOD_IMZALAMA.md`). Electron fuse/asar bütünlüğü ileride eklenebilir; bu sürümde yapılmadı. |
+| Çalıştırılabilir dosyayı değiştirmek (kontrolü kaldırmak ya da gömülü açık anahtarı kendi anahtarıyla değiştirmek) | **Hayır** | Asar bütünlük sigortası (S9-A3.1) sıradan değiştirmeyi zorlaştırır; `.exe` dosyasını da değiştirebilen biri sigortayı kapatabilir. Kod imzası değişikliği görünür kılar ama çalışmasını engellemez (`docs/KOD_IMZALAMA.md`). |
 | Bilgisayar kimliğini taklit etmek | **Hayır** | Kimlik Windows `MachineGuid` özetidir. Disk klonu/sanal makine kopyası aynı kimliği taşır; yönetici hakkıyla `MachineGuid` değiştirilebilir. Lisanslı bilgisayarın değeri başka bir bilgisayara yazılırsa lisans orada da geçer. |
 | Deneme süresini yenilemek | **Kısmen** | Deneme kaydı dosya + kayıt defterindedir; biri silinirse diğerinden onarılır, saat geri alınırsa deneme biter. Ancak ikisi birlikte silinirse ya da **başka bir Windows kullanıcı hesabı** açılırsa (kayıtlar kullanıcıya özeldir) yeni 3 gün başlar. Kullanıcıya özel veri klasörü nedeniyle gerçek veri de o hesapta görünmez; pratikte işletme için işe yaramaz. |
 | Verilmiş bir lisansı geri almak | **Hayır** | Çevrimdışı modelde iptal listesi/sunucu yoktur. Lisans süresizdir; sızan dosya yalnızca aynı bilgisayar kimliğinde işe yarar. |
@@ -92,7 +92,22 @@ bir "kilit" yaratmaz.
   kullanıcı kendi programından gönderir. Bilgisayar kimliği ham `MachineGuid` değil, uygulamaya özgü SHA-256
   özetidir; başka bir yerde kullanılamaz.
 
-## 3. Gözden geçirme
+## 3. Kişisel veri taraması (S9-A3.3, 03.12.2026)
+
+| Yer | Kişisel/finansal veri | Denetim |
+| --- | --- | --- |
+| Günlük dosyaları | Yok | Mesajlar sabit metin; mesaja giren her değişken `log-calls.test.ts` listesinde onaylı |
+| Hata raporu | Kullanıcının yazdığı açıklama dışında yok | Yalnızca günlük satırları, sürüm, işletim sistemi, kurulum kimliği |
+| Tarayıcı deposu, yan dosyalar, dosya adları | Yok | `tests/e2e/privacy.spec.ts` |
+| Veritabanı ve yedekler (yerel, klasör, Drive) | **Var** (verinin kendisi), şifresiz | Ham parola ve kurtarma kodu yok; Google belirteci veritabanında tutulmaz |
+| Dışa aktarılan Excel/CSV ve PDF | **Var**, kullanıcının seçtiği yerde | Kullanıcının sorumluluğunda |
+
+Taramada bulunup kapatılanlar: PDF kaydedince belge adı (cari adı içerebilir) günlüğe yazılıyordu ve hata
+raporuna girebilirdi; uygulama zorla kapanırsa yazdırma belgesi (`%TEMP%/mht-print-*`) ve yedek doğrulamasında
+açılan veritabanı kopyası (`.restore-*.db`) diskte kalıyordu. Artık günlüğe yalnızca belge türü yazılır, eski
+satırlar rapora girerken temizlenir, kalan dosyalar açılışta silinir.
+
+## 4. Gözden geçirme
 
 Şu durumlarda bu belge ve kararlar yeniden değerlendirilir: Google istemcisinde beklenmeyen kullanım/uyarı;
 birden fazla müşteriye dağıtım; lisansın aşıldığına dair somut işaret; sertifika alınması (kod imzası, S9-A1.7).

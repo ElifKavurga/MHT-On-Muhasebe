@@ -1,6 +1,13 @@
 import Database from 'better-sqlite3'
 import { randomBytes } from 'node:crypto'
-import { createReadStream, createWriteStream, mkdirSync, rmSync } from 'node:fs'
+import {
+  createReadStream,
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync
+} from 'node:fs'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { createGunzip } from 'node:zlib'
@@ -165,4 +172,21 @@ export async function verifyBackupFile(options: VerifyBackupOptions): Promise<Ve
     discard()
     throw err
   }
+}
+
+const STALE_VERIFY_PATTERN = /^\.restore-[0-9a-f]{12}\.db(?:-wal|-shm|-journal)?$/
+
+/**
+ * Doğrulama sırasında uygulama zorla kapanırsa açılmış (sıkıştırılmamış) veritabanı kopyası kalır;
+ * açılışta silinir. Yalnızca bu modülün ürettiği adlara dokunur.
+ */
+export function removeStaleVerifyFiles(workDir: string): number {
+  if (!existsSync(workDir)) return 0
+  let removed = 0
+  for (const name of readdirSync(workDir)) {
+    if (!STALE_VERIFY_PATTERN.test(name)) continue
+    rmSync(join(workDir, name), { force: true })
+    removed++
+  }
+  return removed
 }

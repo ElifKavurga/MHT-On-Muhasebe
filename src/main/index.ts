@@ -1,10 +1,12 @@
 import type Database from 'better-sqlite3'
 import { app, BrowserWindow, dialog, net, safeStorage, session, shell } from 'electron'
 import { rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
 import { BACKUP_DIR_NAME, removeStaleTempFiles } from '@main/backup/backup-engine'
 import { BackupScheduler } from '@main/backup/backup-scheduler'
+import { removeStaleVerifyFiles } from '@main/backup/backup-verify'
 import { completePendingRestore } from '@main/backup/restore-complete'
 import { registerShutdownBackup } from '@main/backup/shutdown-backup'
 import { BackupService } from '@main/services/backup-service'
@@ -24,6 +26,7 @@ import {
   setAppSource
 } from '@main/security/electron-hardening'
 import { ElectronPrintRenderer } from '@main/print/electron-print-renderer'
+import { removeStalePrintDirs } from '@main/print/print-temp'
 import { createDemoDatabase, DEMO_DIR_NAME } from '@main/license/demo-database'
 import { LicenseActions } from '@main/license/license-actions'
 import { isLicenseRequestMailto } from '@main/license/license-request'
@@ -225,6 +228,19 @@ function createLicenseService(
   })
 }
 
+/**
+ * Zorla kapanmadan kalan ve veri içeren geçici dosyaları siler: yazdırma belgeleri ve yedek
+ * doğrulamasında açılan veritabanı kopyası (veritabanının klasöründe).
+ */
+function removeSensitiveLeftovers(): void {
+  try {
+    removeStalePrintDirs(tmpdir())
+    removeStaleVerifyFiles(app.getPath('userData'))
+  } catch (err) {
+    getLogger('app').warn('Kalan geçici dosyalar silinemedi', { error: err })
+  }
+}
+
 /** Saatlik yerel yedeği başlatır; yedek kurulamazsa uygulama çalışmaya devam eder. */
 function startBackupScheduler(db: Database.Database): void {
   const log = getLogger('backup')
@@ -367,6 +383,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
   void app.whenReady().then(async () => {
     initLogging()
     const source = hardenElectron()
+    removeSensitiveLeftovers()
     getLogger('app').info('Uygulama başlatıldı')
     const googleConfig = getGoogleConfig()
     getLogger('google').info(describeGoogleConfig(googleConfig))

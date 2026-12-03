@@ -71,3 +71,11 @@ describe('formatLogLine', () => {
     expect(line).toBe('2026-12-03T10:00:00.000Z ERROR ipc: [yol] okunamadı [e-posta]')
   })
 })
+
+describe('eski günlük satırları', () => {
+  it('önceki sürümün yazdığı belge adı rapora girmez (S9-A3.3)', () => {
+    expect(formatLogLine(entry('Cari ekstre Ahmet Yılmaz PDF olarak kaydedildi'))).toBe(
+      '2026-12-03T10:00:00.000Z ERROR ipc: PDF kaydedildi'
+    )
+  })
+})

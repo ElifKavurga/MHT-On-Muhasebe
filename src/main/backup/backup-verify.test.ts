@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { loadMigrations } from '../db/migrations-loader'
 import { openDatabase } from '../db/open-database'
 import { createBackupSnapshot } from './backup-engine'
-import { RestoreRejectedError, verifyBackupFile } from './backup-verify'
+import { removeStaleVerifyFiles, RestoreRejectedError, verifyBackupFile } from './backup-verify'
 
 const SCHEMA_VERSION = Math.max(...loadMigrations().map((m) => m.version))
 
@@ -172,5 +172,19 @@ describe('verifyBackupFile', () => {
     expect(err).toBeInstanceOf(RestoreRejectedError)
     expect((err as RestoreRejectedError).reason).toBe('SOURCE_MISSING')
     expect((err as RestoreRejectedError).message).toMatch(/USB bellek/)
+  })
+})
+
+describe('removeStaleVerifyFiles', () => {
+  it('yarım kalan doğrulamanın veritabanı kopyasını siler, başka dosyaya dokunmaz', async () => {
+    // Doğrulama bitmeden zorla kapanma: açılmış kopya `discard` edilmeden kalır.
+    const { path } = await goodBackup()
+    const verified = await verifyBackupFile(opts(path))
+    writeFileSync(`${verified.dbPath}-wal`, 'x')
+    writeFileSync(join(work, '.restore-notlar.txt'), 'x')
+    expect(removeStaleVerifyFiles(work)).toBe(2)
+    expect(leftovers()).toEqual(['.restore-notlar.txt'])
+    expect(readdirSync(work)).toHaveLength(2)
+    expect(removeStaleVerifyFiles(join(dir, 'yok'))).toBe(0)
   })
 })

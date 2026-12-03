@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { AppError } from '../errors/app-error'
 import { type Logger, noopLogger } from '../logging/file-logger'
 import type { PreviewSavePdf, PrintRenderer } from './print-service'
+import { PRINT_TEMP_PREFIX } from './print-temp'
 
 /** Yazdırma pencerelerinin ortak, kalıcı olmayan oturumu (ana pencereden ayrı). */
 const PRINT_PARTITION = 'mht-print'
@@ -228,7 +229,7 @@ export class ElectronPrintRenderer implements PrintRenderer {
 
   /** Belgeyi geçici klasöre yazar; yalnızca bu dosyanın adresi yüklenebilir. */
   private writeTemp(html: string): { url: string; dispose: () => void } {
-    const dir = mkdtempSync(join(tmpdir(), 'mht-print-'))
+    const dir = mkdtempSync(join(tmpdir(), PRINT_TEMP_PREFIX))
     const path = join(dir, 'belge.html')
     writeFileSync(path, html, 'utf8')
     const url = pathToFileURL(path).href

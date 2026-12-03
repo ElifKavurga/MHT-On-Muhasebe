@@ -128,7 +128,8 @@ export class PrintService {
       entityType: 'Document',
       details: { belge: doc.title }
     })
-    this.log.info(`${doc.title} PDF olarak kaydedildi`)
+    // Belge adı cari adı ya da fatura numarası taşıyabilir; günlüğe yalnızca belge türü yazılır.
+    this.log.info(`PDF kaydedildi (${request.document})`)
     return { status: 'saved', fileName: basename(path) }
   }
 

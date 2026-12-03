@@ -10,6 +10,7 @@ import { SessionStore } from '../auth/session-store'
 import { runMigrations } from '../db/migration-runner'
 import { loadMigrations } from '../db/migrations-loader'
 import { createIpcHandler } from '../ipc/handler'
+import { type Logger, noopLogger } from '../logging/file-logger'
 import { AccountPartyService } from '../services/account-party-service'
 import { AccountMovementService } from '../services/account-movement-service'
 import { AgingService } from '../services/aging-service'
@@ -56,8 +57,9 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-function service(): PrintService {
+function service(log?: Logger): PrintService {
   return new PrintService(db, session, {
+    log,
     renderer: { toPdf, openPreview },
     company: { get: () => company },
     invoices: new InvoiceService(db, session),
@@ -109,6 +111,19 @@ describe('PDF kaydetme', () => {
     expect(rows[0]?.entity_type).toBe('Document')
     expect(JSON.parse(rows[0]?.details ?? '{}')).toEqual({ belge: 'Deneme sayfası' })
     expect(rows[0]?.details).not.toContain(dir)
+  })
+
+  it('günlüğe cari adı yazılmaz, yalnızca belge türü yazılır (S9-A3.3)', async () => {
+    db.prepare(
+      "INSERT INTO AccountParty (id, name, type) VALUES (7, 'Kanarya Yılmaz', 'CUSTOMER')"
+    ).run()
+    const info = vi.fn()
+    await service({ ...noopLogger, info }).savePdf({
+      document: 'account-statement',
+      accountPartyId: 7
+    })
+    expect(toPdf.mock.calls[0]?.[0]).toContain('Kanarya Yılmaz')
+    expect(info.mock.calls).toEqual([['PDF kaydedildi (account-statement)']])
   })
 
   it('kayıt penceresinden vazgeçilirse dosya ve denetim kaydı oluşmaz', async () => {

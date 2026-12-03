@@ -16,6 +16,9 @@ function logFiles(dir: string): string[] {
     .map((f) => f.name)
 }
 
+/** S9-A3.3 öncesi sürümler bu satıra belge adını (cari adı içerebilir) yazıyordu. */
+const OLD_PDF_LINE = /^.+ PDF olarak kaydedildi$/
+
 /**
  * Bir günlük satırını rapora girecek metne çevirir. Yalnızca bilinen alanlar alınır ve yeniden
  * temizlenir; beklenmeyen biçimdeki satır atılır (elle eklenmiş ya da bozuk içerik rapora girmez).
@@ -36,7 +39,8 @@ export function formatLogLine(line: string): string | null {
   const codeText = typeof code === 'string' && CODE_PATTERN.test(code) ? ` [${code}]` : ''
   const nameText =
     typeof errorName === 'string' && MODULE_PATTERN.test(errorName) ? ` (${errorName})` : ''
-  return `${ts} ${level} ${module}: ${sanitizeMessage(message)}${codeText}${nameText}`
+  const text = sanitizeMessage(message).replace(OLD_PDF_LINE, 'PDF kaydedildi')
+  return `${ts} ${level} ${module}: ${text}${codeText}${nameText}`
 }
 
 /** Son `limit` günlük satırı, eskiden yeniye. Klasör ya da dosya okunamazsa o kısım atlanır. */
