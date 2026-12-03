@@ -382,7 +382,7 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 - [ ] 4.4 Son kurtarma tatbikatı — hazırlık bitti (03.12.2026): otomatik prova `tests/e2e/recovery-drill.spec.ts` (örnek veri → yedek → veri klasörü silinir → boş kuruluma dosyadan geri dönüş → iki yedek `db-ozet` ile aynı) üç kez geçti; güncel kurulum dosyası derlendi ve paketlenmiş uygulama geçici veri klasörüyle açıldı (eskisi `release/eski/`). Temiz Windows + Google Drive tatbikatını kullanıcı yapacak (`docs/KURTARMA_TATBIKATI.md`); bitince S5-A6.3 ile birlikte işaretlenecek
 
 ### S9-A5 Belgeler
-- [ ] 5.1 Kullanım kılavuzu (ekran görüntülü, kısa)
+- [x] 5.1 Kullanım kılavuzu (ekran görüntülü, kısa). **Yapıldı (S9-A5.1, 03.12.2026):** `docs/KULLANIM_KILAVUZU.md` ve `docs/MHT_Kullanim_Kilavuzu.pdf` (12 sayfa; `npm run kilavuz:pdf`), 16 örnek verili ekran görüntüsü (`tests/e2e/kilavuz-goruntu.spec.ts`, yalnızca `MHT_KILAVUZ=1`). Kılavuz yalnızca çalışanı anlatır. Hazırlarken bulunan açıklar: taslak fatura sonradan onaylanamıyor; virman ekranı yok; üst arama/Ctrl+K, F1 ve Ctrl+N bağlı değil (S1'deki 2.3–2.5 işaretlerine rağmen); hızlı satışta 1280 px'te "Stok" sütunu kesiliyor
 - [ ] 5.2 Kurtarma kılavuzu ("bilgisayar bozulursa ne yapılır")
 - [ ] 5.3 Teknik/bakım belgesi
 - [ ] 5.4 Google Cloud proje sahiplik devri

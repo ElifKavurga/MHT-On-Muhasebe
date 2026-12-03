@@ -24,7 +24,8 @@
     "lisans:anahtar": "node tools/lisans/anahtar.mjs",
     "lisans:uret": "node tools/lisans/lisans-uret.mjs",
     "lisans:pencere": "electron tools/lisans/pencere-main.mjs",
-    "dist:kontrol": "node scripts/kurulum-kontrol.mjs"
+    "dist:kontrol": "node scripts/kurulum-kontrol.mjs",
+    "kilavuz:pdf": "electron scripts/kilavuz-pdf.cjs"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.1",

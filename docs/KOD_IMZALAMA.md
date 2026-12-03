@@ -52,7 +52,9 @@ Aynı komut `--imza-sart` olmadan imzasız dosyada hata vermez, yalnızca "İmza
 İmzalı sürüme geçince bu belgedeki "Durum ve karar" bölümü ve `docs/PILOT_KURULUM.md` içindeki SmartScreen adımı
 güncellenir.
 
-## İmzasız dağıtımda dükkânda yapılacaklar (kullanım kılavuzuna taşınacak metin)
+## İmzasız dağıtımda dükkânda yapılacaklar
+
+Bu adımlar S9-A5.1'de kullanım kılavuzuna taşındı (`docs/KULLANIM_KILAVUZU.md` bölüm 1).
 
 1. Kurulum dosyasının bütünlüğünü kontrol edin. Size ayrıca verilen özet ile aynı olmalı:
 
