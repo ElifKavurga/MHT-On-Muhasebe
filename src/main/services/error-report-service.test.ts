@@ -9,6 +9,7 @@ import { SessionStore } from '../auth/session-store'
 import {
   type ErrorReportDependencies,
   ErrorReportService,
+  REPORT_BUSY_MESSAGE,
   REPORT_NO_PERMISSION_MESSAGE,
   REPORT_OFFLINE_MESSAGE,
   REPORT_SAVE_FAILED_MESSAGE,
@@ -105,6 +106,21 @@ describe('ErrorReportService.send', () => {
     consent: true,
     createdAt: '2026-12-03T12:00:00.000Z'
   }
+  it('gönderim sürerken ikinci gönderim reddedilir', async () => {
+    session.start(1, 'deneme')
+    let release: (value: { mailAllowed: boolean }) => void = () => undefined
+    const mail = mailAccess()
+    mail.getStatus.mockReturnValue(new Promise((resolve) => (release = resolve)))
+    const s = service({ mail })
+    await s.getContext()
+    const first = s.send(REQUEST)
+    await expect(s.send(REQUEST)).rejects.toMatchObject({ message: REPORT_BUSY_MESSAGE })
+    release({ mailAllowed: false })
+    await expect(first).rejects.toMatchObject({ message: REPORT_NO_PERMISSION_MESSAGE })
+    // İlk gönderim bitince kilit açılır.
+    await expect(s.send(REQUEST)).rejects.toMatchObject({ message: REPORT_NO_PERMISSION_MESSAGE })
+  })
+
   const reply = (...statuses: number[]) => {
     const fn = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
     for (const status of statuses) fn.mockResolvedValueOnce(new Response('{}', { status }))

@@ -230,3 +230,39 @@ describe('lisans isteği', () => {
     )
   })
 })
+
+describe('eksik bilgiyle kilitli ekran', () => {
+  const locked = (machineId: () => Promise<string>, hasData: boolean): LicenseActions =>
+    new LicenseActions({
+      license: new LicenseService({
+        enforced: true,
+        demo: false,
+        appVersion: '1.0.0',
+        publicKeyPem,
+        getMachineId: machineId,
+        licenseFile: join(dir, 'x.lisans'),
+        trial: {
+          evaluate: () =>
+            Promise.resolve({ endsAt: 0, msLeft: 0, expired: true, clockTampered: false })
+        },
+        hasData: () => hasData
+      }),
+      backups: new BackupService(db, { backupDir: join(dir, 'backups'), appVersion: '1.0.0' }),
+      chooseLicenseFile: () => Promise.resolve(null),
+      chooseFolder: () => Promise.reject(new Error('pencere açılmamalı')),
+      restart: () => undefined,
+      openMail: () => Promise.reject(new Error('taslak açılmamalı')),
+      appVersion: '1.0.0'
+    })
+
+  it('bilgisayar kimliği okunamazsa lisans isteği hazırlanmaz', async () => {
+    const actions = locked(() => Promise.reject(new Error('okunamadı')), true)
+    await expect(actions.requestLicense('A')).rejects.toThrow(/kimliği okunamadı/)
+  })
+
+  it('veri yoksa yedek kopyalanmaz, klasör sorulmaz', async () => {
+    const actions = locked(() => Promise.resolve(MACHINE), false)
+    await expect(actions.saveBackup()).rejects.toThrow(/yedeklenecek veri yok/)
+    expect(existsSync(join(dir, 'backups'))).toBe(false)
+  })
+})

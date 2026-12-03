@@ -122,6 +122,16 @@ describe('açılış bütünlük kontrolü', () => {
     expect(() => openDatabase(dbPath, MIGRATIONS)).toThrow(DatabaseCorruptError)
   })
 
+  it('okunabilen ama kısıtları çiğneyen kayıt da yakalanır', async () => {
+    await setup()
+    const raw = new Database(dbPath)
+    raw.exec('CREATE TABLE k (n INTEGER CHECK (n > 0))')
+    raw.pragma('ignore_check_constraints = ON')
+    raw.exec('INSERT INTO k VALUES (-1)')
+    raw.close()
+    expect(() => openDatabase(dbPath, MIGRATIONS)).toThrow(DatabaseCorruptError)
+  })
+
   it('migration hatası bozulma sayılmaz', () => {
     const broken = [{ version: 1, name: 'hatali', sql: 'BU SQL DEĞİL' }]
     expect(() => openDatabase(dbPath, broken)).toThrow(/uygulanamadı/)
