@@ -6,11 +6,11 @@ işaretlenerek kullanılır. Gerçek müşteri, vergi no, parola ve kurtarma kod
 ## 1. Evden çıkmadan
 
 - [ ] Kurulum dosyası güncel derlendi: `npm run dist` → `release/MHT-On-Muhasebe-Kurulum-0.1.0.exe`
-      (02.12.2026 derlemesi hızlı satış ve ödeme dahil; sonra kod değiştiyse yeniden derle).
+      (son derleme 03.12.2026; sonra kod değiştiyse yeniden derle).
 - [ ] `.env` dolu iken derlendi (Google istemci kimliği ve `client_secret` pakete gömülür; yoksa Drive
       yedeği çalışmaz, uygulama yine de çalışır).
-- [ ] Dosya USB'ye kopyalandı. Bütünlük için SHA-256 (02.12.2026 derlemesi):
-      `9DB24871E2D7850EBC4D1321DAF10907458FDDD47D91C2632118B8FB31DE66F8`
+- [ ] Dosya USB'ye kopyalandı. Bütünlük için SHA-256 (03.12.2026 derlemesi):
+      `A1372B132A8CDC13154163E42BCFD37712D9B813BC888A55AE877AAF6CABD6AF`
       (güncel özet ve imza durumu için: `npm run dist:kontrol`; yeniden derlenen dosyanın özeti değişir)
       Dükkânda kontrol: `Get-FileHash .\MHT-On-Muhasebe-Kurulum-0.1.0.exe`
 - [ ] Yanında: Excel şablonları için ürün/cari listesi (varsa), dükkânın firma bilgileri (unvan, adres,

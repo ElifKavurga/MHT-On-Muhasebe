@@ -1,4 +1,4 @@
-# Kurtarma tatbikatı (S5-A6.3)
+# Kurtarma tatbikatı (S5-A6.3, S9-A4.4)
 
 Amaç: bilgisayar bozuldu veya sıfırlandı varsayımıyla, **temiz** bir Windows'a uygulamayı kurup
 Google Drive'daki son yedekten tüm veriyi geri getirmek ve kaynakla birebir aynı olduğunu
@@ -8,6 +8,21 @@ tüm veri geri gelir*).
 > Rapora kişisel veya finansal veri (gerçek müşteri adı, vergi no, parola, kurtarma kodu, e-posta)
 > yazılmaz. Tatbikat demo veriyle yapılır; karşılaştırma betiği de yalnızca sayı, kod, bakiye ve
 > parmak izi yazar.
+
+## Otomatik prova (S9-A4.4)
+
+Tatbikatın bilgisayarda tekrarlanabilen kısmı `tests/e2e/recovery-drill.spec.ts` testidir: örnek
+veriyle dolu bir kurulumun yedeği USB yerine geçen klasöre alınır, kaynak veri klasörü tamamen
+silinir, boş kuruluma **Yedekten geri dön → Dosyadan geri dön** ile dönülür, kaynaktaki kullanıcıyla
+girilir ve iki yedek `scripts/db-ozet.mjs` ile karşılaştırılır.
+
+```powershell
+npm run test:e2e -- recovery-drill
+```
+
+03.12.2026: üç kez üst üste geçti, tüm karşılaştırma satırları aynı (geri dönüş ve giriş birkaç
+saniye). Bu prova **temiz Windows'a kurulum dosyasıyla kurmayı ve Google Drive'dan indirmeyi
+kapsamaz**; aşağıdaki elle tatbikat bu yüzden gereklidir.
 
 ## Özet bilgiler
 
@@ -23,7 +38,12 @@ tüm veri geri gelir*).
 
 ## Hazırlık
 
-1. Kurulum dosyası: `release/MHT-On-Muhasebe-Kurulum-0.1.0.exe` (USB'ye kopyala).
+1. Kurulum dosyası: `release/MHT-On-Muhasebe-Kurulum-0.1.0.exe` (USB'ye kopyala). 03.12.2026
+   derlemesinin SHA-256 özeti:
+   `A1372B132A8CDC13154163E42BCFD37712D9B813BC888A55AE877AAF6CABD6AF`
+   Hedefte kontrol: `Get-FileHash .\MHT-On-Muhasebe-Kurulum-0.1.0.exe`. Kod değiştiyse
+   `npm run dist` ile yeniden derle ve `npm run dist:kontrol` çıktısındaki özeti kullan. Yeni
+   kurulumda 3 günlük deneme süresi başlar; tatbikat için lisans gerekmez.
 2. Hedef bilgisayar gerçekten temiz olmalı: `%APPDATA%\MHT Ön Muhasebe` klasörü **yok**.
    Yeni Windows kullanıcı hesabı açmak en kolay yoldur (Ayarlar → Hesaplar → Diğer kullanıcılar).
 3. **Kaynak ortam** gerçek verine dokunmamak için ayrı bir veri klasörüyle açılır (demo veri yalnızca
