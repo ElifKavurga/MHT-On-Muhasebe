@@ -41,3 +41,14 @@ export const errorReportSendRequestSchema = z.strictObject({
 })
 
 export const errorReportSendResponseSchema = z.object({ sent: z.literal(true) })
+
+/** Dosyaya kaydetme: bilgisayardan bir şey çıkmadığı için onay istenmez; içerik yine ana süreçten gelir. */
+export const errorReportSaveRequestSchema = z.strictObject({
+  description: errorReportFormSchema.shape.description,
+  createdAt: z.string().max(40)
+})
+
+export const errorReportSaveResponseSchema = z.object({
+  status: z.enum(['saved', 'cancelled']),
+  fileName: z.string().nullable()
+})

@@ -89,6 +89,20 @@ async function choosePdfPath(defaultName: string): Promise<string | null> {
   return result.canceled || !result.filePath ? null : result.filePath
 }
 
+/** Hata raporu metin dosyasının kaydedileceği yeri seçtirir; vazgeçerse null. */
+async function chooseReportPath(defaultName: string): Promise<string | null> {
+  const options: Electron.SaveDialogOptions = {
+    title: 'Hata raporunu kaydet',
+    buttonLabel: 'Kaydet',
+    defaultPath: join(app.getPath('documents'), defaultName),
+    filters: [{ name: 'Metin dosyası (.txt)', extensions: ['txt'] }]
+  }
+  const result = mainWindow
+    ? await dialog.showSaveDialog(mainWindow, options)
+    : await dialog.showSaveDialog(options)
+  return result.canceled || !result.filePath ? null : result.filePath
+}
+
 /** Geri yüklenecek yedek dosyasını kullanıcıya seçtirir; vazgeçerse null. */
 async function chooseRestoreFile(): Promise<string | null> {
   const options: Electron.OpenDialogOptions = {
@@ -286,6 +300,7 @@ async function startDemoMode(googleConfig: ReturnType<typeof getGoogleConfig>): 
       chooseExportPath,
       chooseImportFile,
       choosePdfPath,
+      chooseReportPath,
       printRenderer: new ElectronPrintRenderer({
         parent: () => mainWindow,
         log: getLogger('print')
@@ -397,6 +412,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
       chooseExportPath,
       chooseImportFile,
       choosePdfPath,
+      chooseReportPath,
       printRenderer: new ElectronPrintRenderer({
         parent: () => mainWindow,
         log: getLogger('print')

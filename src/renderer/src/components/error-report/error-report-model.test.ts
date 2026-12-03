@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AppErrorCode } from '@shared/constants/error-codes'
-import { loadErrorReport, sendErrorReport } from './error-report-model'
+import { loadErrorReport, saveErrorReport, sendErrorReport } from './error-report-model'
 
 const context = {
   createdAt: '2026-12-03T12:00:00.000Z',
@@ -45,6 +45,33 @@ describe('sendErrorReport', () => {
     ).resolves.toEqual({ ok: false, message: 'İzin yok.' })
     await expect(
       sendErrorReport({ send: () => Promise.reject(new Error('x')) }, request)
+    ).resolves.toMatchObject({ ok: false })
+  })
+})
+
+describe('saveErrorReport', () => {
+  const request = { description: 'Yazdırma açılmadı', createdAt: 'x' }
+
+  it('kaydedilince nereye gönderileceğini söyler, vazgeçilince susar', async () => {
+    const saved = await saveErrorReport(
+      {
+        save: () => Promise.resolve({ ok: true, data: { status: 'saved', fileName: 'r.txt' } })
+      },
+      request
+    )
+    expect(saved).toMatchObject({ ok: true })
+    expect(saved.ok && saved.notice).toContain('r.txt kaydedildi')
+    expect(saved.ok && saved.notice).toContain('mht.on.muhasebe@gmail.com')
+    await expect(
+      saveErrorReport(
+        {
+          save: () => Promise.resolve({ ok: true, data: { status: 'cancelled', fileName: null } })
+        },
+        request
+      )
+    ).resolves.toEqual({ ok: true, notice: null })
+    await expect(
+      saveErrorReport({ save: () => Promise.reject(new Error('x')) }, request)
     ).resolves.toMatchObject({ ok: false })
   })
 })

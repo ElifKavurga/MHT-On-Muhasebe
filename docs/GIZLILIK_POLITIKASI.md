@@ -34,7 +34,7 @@ Uygulama, sorunları bulmak için bilgisayarınızda dönüşümlü bir günlük
 
 ## Hata bildirimi
 
-“Hatayı bildir” penceresinde gönderilecek içeriğin tamamını önce görürsünüz: yazdığınız açıklama, tarih, uygulama sürümü, işletim sistemi, kurulum kimliği (bilgisayarınıza özgü, kişisel bilgi içermeyen bir kod) ve son 100 günlük satırı. Onay kutusunu işaretleyip “Gönder”e basarsanız bu içerik, kendi Gmail hesabınızdan geliştiricinin adresine (`mht.on.muhasebe@gmail.com`) e-posta olarak gider ve “Gönderilmiş” klasörünüzde görünür. Açıklamaya kişisel veya finansal bilgi yazmayın. Geliştirici bu iletiyi yalnızca sorunu çözmek için kullanır.
+“Hatayı bildir” penceresinde gönderilecek içeriğin tamamını önce görürsünüz: yazdığınız açıklama, tarih, uygulama sürümü, işletim sistemi, kurulum kimliği (bilgisayarınıza özgü, kişisel bilgi içermeyen bir kod) ve son 100 günlük satırı. Onay kutusunu işaretleyip “Gönder”e basarsanız bu içerik, kendi Gmail hesabınızdan geliştiricinin adresine (`mht.on.muhasebe@gmail.com`) e-posta olarak gider ve “Gönderilmiş” klasörünüzde görünür. Açıklamaya kişisel veya finansal bilgi yazmayın. Gönderemiyorsanız aynı içeriği “Dosyaya kaydet” ile bilgisayarınıza yazıp elle iletebilirsiniz. Geliştirici bu raporu yalnızca sorunu çözmek için kullanır.
 
 ## Verilerinizin silinmesi
 

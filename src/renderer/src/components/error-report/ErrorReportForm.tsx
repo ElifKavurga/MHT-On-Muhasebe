@@ -11,7 +11,7 @@ import {
   errorReportFormSchema
 } from '@shared/schemas/error-report'
 import './error-report.css'
-import { sendErrorReport } from './error-report-model'
+import { saveErrorReport, sendErrorReport } from './error-report-model'
 import { MailPermission } from './MailPermission'
 
 interface ErrorReportFormProps {
@@ -21,14 +21,18 @@ interface ErrorReportFormProps {
 
 /**
  * Açıklama, gönderilecek içeriğin birebir önizlemesi, onay ve gönderme (S9-A2.1, 2.3). Yalnızca
- * onay kutusu işaretliyken “Gönder”e basılınca gider. Dosyaya kaydetme (2.4) henüz yok.
+ * onay kutusu işaretliyken “Gönder”e basılınca gider. Gönderilemiyorsa “Dosyaya kaydet” (2.4).
  */
 export function ErrorReportForm({ context, onClose }: ErrorReportFormProps): React.JSX.Element {
   const [sent, setSent] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveResult, setSaveResult] = useState<{ ok: boolean; text: string } | null>(null)
   const {
     control,
     handleSubmit,
+    getValues,
+    trigger,
     formState: { errors, isSubmitting }
   } = useForm<ErrorReportValues>({
     resolver: zodResolver(errorReportFormSchema),
@@ -45,6 +49,19 @@ export function ErrorReportForm({ context, onClose }: ErrorReportFormProps): Rea
     if (result.ok) setSent(true)
     else setSendError(result.message)
   })
+  const save = async (): Promise<void> => {
+    setSaveResult(null)
+    // Kaydetmek için onay gerekmez; yalnızca açıklama denetlenir.
+    if (!(await trigger('description', { shouldFocus: true }))) return
+    setSaving(true)
+    const result = await saveErrorReport(window.api.errorReport, {
+      description: getValues('description'),
+      createdAt: context.createdAt
+    })
+    setSaving(false)
+    if (!result.ok) setSaveResult({ ok: false, text: result.message })
+    else if (result.notice) setSaveResult({ ok: true, text: result.notice })
+  }
   // Gönderilirken ve gönderildikten sonra yeniden gönderilemez.
   const locked = isSubmitting || sent
   const trySubmit = (): void => {
@@ -121,11 +138,24 @@ export function ErrorReportForm({ context, onClose }: ErrorReportFormProps): Rea
       ) : null}
       {sendError ? (
         <Form.Item>
-          <Alert type="error" showIcon title="Rapor gönderilemedi" description={sendError} />
+          <Alert
+            type="error"
+            showIcon
+            title="Rapor gönderilemedi"
+            description={`${sendError} İsterseniz “Dosyaya kaydet” ile kaydedip elle gönderin.`}
+          />
+        </Form.Item>
+      ) : null}
+      {saveResult ? (
+        <Form.Item>
+          <Alert type={saveResult.ok ? 'success' : 'error'} showIcon title={saveResult.text} />
         </Form.Item>
       ) : null}
       <Flex justify="flex-end" gap={8}>
         <Button onClick={onClose}>Kapat</Button>
+        <Button loading={saving} disabled={isSubmitting} onClick={() => void save()}>
+          Dosyaya kaydet
+        </Button>
         <Button
           type="primary"
           htmlType="submit"

@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 import { DEVELOPER_EMAIL } from '@shared/constants/app'
 import { AppErrorCode } from '@shared/constants/error-codes'
 import { composeErrorReport } from '@shared/error-report-text'
@@ -5,6 +7,7 @@ import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import {
   ERROR_REPORT_LOG_LINES,
   type ErrorReportContext,
+  errorReportSaveRequestSchema,
   errorReportSendRequestSchema
 } from '@shared/schemas/error-report'
 import type { SessionStore } from '../auth/session-store'
@@ -21,6 +24,18 @@ export const REPORT_NO_PERMISSION_MESSAGE =
   'Gmail gönderme izni yok. Google hesabını Yedekleme sayfasından bağlayıp bu pencereden Gmail izni verin.'
 export const REPORT_OFFLINE_MESSAGE = 'İnternet bağlantısı yok. Bağlantı gelince yeniden gönderin.'
 export const REPORT_BUSY_MESSAGE = 'Rapor gönderiliyor. Bitmesini bekleyin.'
+
+export const REPORT_SAVE_FAILED_MESSAGE =
+  'Rapor dosyası kaydedilemedi. Başka bir klasör seçip yeniden deneyin.'
+
+/** Windows Not Defteri için satır sonu CRLF; başta UTF-8 işareti (Türkçe karakterler). */
+const BOM = String.fromCharCode(0xfeff)
+const toFileContent = (text: string): string => `${BOM}${text.replace(/\r?\n/g, '\r\n')}\r\n`
+
+/** Ör. "mht-hata-raporu-2026-12-03-1200.txt" (UTC). */
+export function reportFileName(createdAt: string): string {
+  return `mht-hata-raporu-${createdAt.slice(0, 10)}-${createdAt.slice(11, 16).replace(':', '')}.txt`
+}
 
 const SEND_FAILURES = {
   unauthorized: 'Google oturumu kabul edilmedi. Yedekleme sayfasından yeniden bağlanın.',
@@ -39,6 +54,8 @@ export interface ReportMailAccess {
 }
 
 export interface ErrorReportDependencies {
+  /** Kayıt penceresi (main süreç); vazgeçilirse null. */
+  chooseSavePath: (defaultName: string) => Promise<string | null>
   mail: ReportMailAccess
   fetchImpl?: FetchLike
   isOnline?: () => boolean
@@ -89,10 +106,7 @@ export class ErrorReportService {
     this.session.require()
     const { description, createdAt } = errorReportSendRequestSchema.parse(request)
     if (this.sending) throw AppError.businessRule(REPORT_BUSY_MESSAGE)
-    const context = this.shown
-    if (!context || context.createdAt !== createdAt) {
-      throw AppError.businessRule(REPORT_STALE_MESSAGE)
-    }
+    const context = this.requireShown(createdAt)
     this.sending = true
     try {
       if (!(await this.deps.mail.getStatus()).mailAllowed) {
@@ -107,6 +121,33 @@ export class ErrorReportService {
     } finally {
       this.sending = false
     }
+  }
+
+  /**
+   * Gönderilemeyen raporun yedek yolu (FR-68): internet ve Google gerekmez. Dosyayı kullanıcı kendisi
+   * gönderir. Yazılan, önizlemede gösterilenin aynısıdır; dosya yolu günlüğe yazılmaz.
+   */
+  async save(request: IpcRequest<'error-report:save'>): Promise<IpcResponse<'error-report:save'>> {
+    this.session.require()
+    const { description, createdAt } = errorReportSaveRequestSchema.parse(request)
+    const context = this.requireShown(createdAt)
+    const path = await this.deps.chooseSavePath(reportFileName(createdAt))
+    if (!path) return { status: 'cancelled', fileName: null }
+    try {
+      await writeFile(path, toFileContent(composeErrorReport(description, context)), 'utf8')
+    } catch (err) {
+      this.deps.log?.warn('Hata raporu dosyaya kaydedilemedi', { error: err })
+      throw AppError.businessRule(REPORT_SAVE_FAILED_MESSAGE)
+    }
+    return { status: 'saved', fileName: basename(path) }
+  }
+
+  /** İsteğin, önizlemede gösterilen içeriğe ait olduğunu doğrular. */
+  private requireShown(createdAt: string): ErrorReportContext {
+    if (!this.shown || this.shown.createdAt !== createdAt) {
+      throw AppError.businessRule(REPORT_STALE_MESSAGE)
+    }
+    return this.shown
   }
 
   /** Reddedilen erişim belirteci bir kez yenilenip yeniden denenir. */

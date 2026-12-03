@@ -85,6 +85,8 @@ export interface IpcDependencies {
   chooseImportFile: ChooseImportFile
   /** PDF'in kaydedileceği dosyayı kullanıcıya seçtirir (kayıt penceresi). */
   choosePdfPath: ChoosePdfPath
+  /** Hata raporu metin dosyasının kaydedileceği yeri seçtirir; vazgeçilirse null. */
+  chooseReportPath: (defaultName: string) => Promise<string | null>
   /** Belge HTML'ini Electron'da PDF'e çeviren ve önizleme penceresini açan katman. */
   printRenderer: PrintRenderer
   /** Kurulumda Drive'dan indirilen yedeklerin geçici klasörü (açılışta temizlenir). */
@@ -147,6 +149,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
     os: `${type()} ${release()} (${arch()})`,
     logDir: getLogDir(),
     getInstallationId: getMachineId,
+    chooseSavePath: deps.chooseReportPath,
     mail: googleAuth,
     isOnline: deps.isOnline,
     log: getLogger('error-report')
@@ -383,6 +386,7 @@ export function registerIpcHandlers(db: Database.Database, deps: IpcDependencies
   handleIpc('dashboard:get-critical-stock', () => dashboard.getCriticalStock())
   handleIpc('error-report:get-context', () => errorReports.getContext())
   handleIpc('error-report:send', (request) => errorReports.send(request))
+  handleIpc('error-report:save', (request) => errorReports.save(request))
   handleIpc('google:get-status', () => googleAuth.getStatus())
   handleIpc('google:connect', () => googleAuth.connect())
   handleIpc('google:enable-mail', () => googleAuth.enableMail())

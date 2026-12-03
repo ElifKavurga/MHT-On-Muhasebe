@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import {
   errorReportContextSchema,
+  errorReportSaveRequestSchema,
+  errorReportSaveResponseSchema,
   errorReportSendRequestSchema,
   errorReportSendResponseSchema
 } from '../schemas/error-report'
@@ -527,6 +529,11 @@ export const ipcContract = {
   'error-report:send': {
     request: errorReportSendRequestSchema,
     response: errorReportSendResponseSchema
+  },
+  /** Önizlemedeki raporu kullanıcının seçtiği metin dosyasına kaydeder (elle göndermek için). */
+  'error-report:save': {
+    request: errorReportSaveRequestSchema,
+    response: errorReportSaveResponseSchema
   },
   /** Google hesabını bağlar: sistem tarayıcısında giriş (loopback + PKCE). */
   'google:connect': { request: z.undefined(), response: googleConnectResponseSchema },

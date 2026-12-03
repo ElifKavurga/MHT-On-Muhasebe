@@ -147,6 +147,7 @@ export interface Api {
   readonly errorReport: {
     readonly getContext: Call<'error-report:get-context'>
     readonly send: Call<'error-report:send'>
+    readonly save: Call<'error-report:save'>
   }
   readonly google: {
     readonly getStatus: Call<'google:get-status'>

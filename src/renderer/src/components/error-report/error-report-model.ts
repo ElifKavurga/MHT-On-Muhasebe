@@ -1,3 +1,4 @@
+import { DEVELOPER_EMAIL } from '@shared/constants/app'
 import type { ErrorReportContext } from '@shared/schemas/error-report'
 import type { Api } from '@shared/types/api'
 
@@ -29,6 +30,28 @@ export async function sendErrorReport(
   try {
     const result = await api.send(request)
     return result.ok ? { ok: true } : { ok: false, message: result.message }
+  } catch {
+    return { ok: false, message: 'Uygulamayla iletişim kurulamadı. Tekrar deneyin.' }
+  }
+}
+
+export type ErrorReportSaved = { ok: true; notice: string | null } | { ok: false; message: string }
+
+/** Dosyaya kaydeder; vazgeçilirse bildirim yoktur. */
+export async function saveErrorReport(
+  api: Pick<Api['errorReport'], 'save'>,
+  request: Parameters<Api['errorReport']['save']>[0]
+): Promise<ErrorReportSaved> {
+  try {
+    const result = await api.save(request)
+    if (!result.ok) return { ok: false, message: result.message }
+    return {
+      ok: true,
+      notice:
+        result.data.status === 'saved'
+          ? `${result.data.fileName ?? 'Rapor'} kaydedildi. Dosyayı ${DEVELOPER_EMAIL} adresine e-postayla gönderin.`
+          : null
+    }
   } catch {
     return { ok: false, message: 'Uygulamayla iletişim kurulamadı. Tekrar deneyin.' }
   }

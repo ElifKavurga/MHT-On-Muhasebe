@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,6 +11,7 @@ import {
   ErrorReportService,
   REPORT_NO_PERMISSION_MESSAGE,
   REPORT_OFFLINE_MESSAGE,
+  REPORT_SAVE_FAILED_MESSAGE,
   REPORT_STALE_MESSAGE
 } from './error-report-service'
 
@@ -42,6 +43,7 @@ function service(overrides: Partial<ErrorReportDependencies> = {}) {
     getInstallationId: () => Promise.resolve('MHT-AAAAA-BBBBB-CCCCC-DDDDD'),
     now: () => new Date('2026-12-03T12:00:00.000Z'),
     mail: mailAccess(),
+    chooseSavePath: () => Promise.resolve(null),
     ...overrides
   })
 }
@@ -185,5 +187,58 @@ describe('ErrorReportService.send', () => {
       'GMAIL_NETWORK'
     ])
     expect(JSON.stringify(warn.mock.calls)).not.toContain('Yazdırma')
+  })
+})
+
+describe('ErrorReportService.save (FR-68)', () => {
+  const REQUEST = {
+    description: 'Yazdırma penceresi açılmadı',
+    createdAt: '2026-12-03T12:00:00.000Z'
+  }
+
+  beforeEach(() => {
+    session.start(1, 'deneme')
+  })
+
+  it('internet ve Gmail izni olmadan önizlemedeki içeriği seçilen dosyaya yazar', async () => {
+    const path = join(dir, 'rapor.txt')
+    const chooseSavePath = vi.fn(() => Promise.resolve(path))
+    const mail = mailAccess(false)
+    const s = service({ chooseSavePath, mail, isOnline: () => false })
+    const context = await s.getContext()
+    expect(await s.save(REQUEST)).toEqual({ status: 'saved', fileName: 'rapor.txt' })
+    expect(chooseSavePath).toHaveBeenCalledWith('mht-hata-raporu-2026-12-03-1200.txt')
+    const content = readFileSync(path, 'utf8')
+    expect(content.charCodeAt(0)).toBe(0xfeff)
+    expect(content.slice(1).replace(/\r\n/g, '\n')).toBe(
+      `${composeErrorReport(REQUEST.description, context)}\n`
+    )
+    expect(content).toContain('\r\n')
+    expect(mail.getAccessToken).not.toHaveBeenCalled()
+    // Kaydettikten sonra aynı rapor yeniden kaydedilebilir.
+    expect((await s.save(REQUEST)).status).toBe('saved')
+  })
+
+  it('vazgeçilirse dosya yazmaz', async () => {
+    const s = service()
+    await s.getContext()
+    expect(await s.save(REQUEST)).toEqual({ status: 'cancelled', fileName: null })
+  })
+
+  it('yazılamazsa ne yapılacağını söyler', async () => {
+    const path = join(dir, 'yok', 'rapor.txt')
+    const s = service({ chooseSavePath: () => Promise.resolve(path) })
+    await s.getContext()
+    await expect(s.save(REQUEST)).rejects.toMatchObject({ message: REPORT_SAVE_FAILED_MESSAGE })
+    expect(existsSync(path)).toBe(false)
+  })
+
+  it('oturumsuz ya da gösterilmemiş içerikte kayıt penceresi açılmaz', async () => {
+    const chooseSavePath = vi.fn(() => Promise.resolve(null))
+    const s = service({ chooseSavePath })
+    await expect(s.save(REQUEST)).rejects.toMatchObject({ message: REPORT_STALE_MESSAGE })
+    session.end()
+    await expect(s.save(REQUEST)).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+    expect(chooseSavePath).not.toHaveBeenCalled()
   })
 })

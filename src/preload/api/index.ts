@@ -212,7 +212,8 @@ export const api: Api = Object.freeze({
   }),
   errorReport: Object.freeze({
     getContext: () => invoke('error-report:get-context'),
-    send: (request: IpcRequest<'error-report:send'>) => invoke('error-report:send', request)
+    send: (request: IpcRequest<'error-report:send'>) => invoke('error-report:send', request),
+    save: (request: IpcRequest<'error-report:save'>) => invoke('error-report:save', request)
   }),
   google: Object.freeze({
     getStatus: () => invoke('google:get-status'),

@@ -6,7 +6,7 @@ import {
   type Locator,
   type Page
 } from '@playwright/test'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -98,6 +98,18 @@ test('hata bildirme penceresi önizleme gösterir, onay ister, izinsiz gönderme
   await expect(dialog.getByText('Gmail gönderme izni yok')).toBeVisible()
   await expect(dialog.locator('form').getByRole('button', { name: 'Kapat' })).toBeInViewport()
   await page.screenshot({ path: process.env.MHT_E2E_SHOT ?? join(userDataDir, 'rapor.png') })
+
+  // Yedek yol: kayıt penceresi ana süreçte sahtelenir; dosya önizlemedeki içeriği taşır.
+  const reportPath = join(userDataDir, 'rapor.txt')
+  await app.evaluate(({ dialog: electronDialog }, filePath) => {
+    electronDialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath })
+  }, reportPath)
+  const shown = await preview.innerText()
+  await dialog.getByRole('button', { name: 'Dosyaya kaydet' }).click()
+  await expect(dialog.getByText('rapor.txt kaydedildi')).toBeVisible()
+  const saved = readFileSync(reportPath, 'utf8').slice(1).replace(/\r\n/g, '\n').trim()
+  expect(saved).toBe(shown.replace(/\r\n/g, '\n').trim())
+  await expect(dialog.locator('form').getByRole('button', { name: 'Kapat' })).toBeInViewport()
 
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
