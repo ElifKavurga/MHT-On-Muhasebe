@@ -49,6 +49,8 @@ Hata mesajları ayrı ayrı gösterilir ve her biri ne yapılacağını söyler:
 
 ## Bilinen sınırlar
 
+Ayrıntılı tablo ve gerekçeler: `docs/GUVENLIK_SINIRLARI.md`. Özet:
+
 - Değiştirilmiş exe denetimi atlayabilir. Kod imzalama bunu yalnızca görünür kılar (1.7).
 - Deneme süresi, kayıt defteri ve `userData` birlikte silinirse yeniden başlar; kabul edildi.
 - Gizli anahtar kaybolursa yeni lisans üretilemez. Bu durumda yeni açık anahtarla yeni exe ve yeni lisanslar gerekir (1.3).

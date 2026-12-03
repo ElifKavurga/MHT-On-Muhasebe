@@ -160,6 +160,8 @@ Seçenekler:
 
 **Karar (30.11.2026): B.** İstemci sırrı `MAIN_VITE_GOOGLE_CLIENT_SECRET` olarak `.env`'de durur, derleme sırasında pakete gömülür; depoya ve günlüğe yazılmaz. PKCE kullanılmaya devam eder. CLAUDE.md kural 7'ye bu tek istisna eklendi. Aynı gün sırla yeniden denendi: giriş tamamlandı, Google erişim ve yenileme belirteci verdi. Her kullanıcı yine kendi Google hesabıyla girer ve yedekler kendi Drive'ına gider; istemci sırrı kullanıcıyı değil uygulamayı tanıtır.
 
+Gömülü sırrın riski, ne yapılabileceği ve sızıntıda yapılacaklar (sırrı sıfırlama): `docs/GUVENLIK_SINIRLARI.md`.
+
 ## İstemci kimliği uygulamaya nasıl verilir
 
 Değer **derleme zamanında** bir ortam değişkeninden okunur ve paketlenen uygulamaya gömülür. Depoya girmez.
