@@ -25,7 +25,8 @@
     "lisans:uret": "node tools/lisans/lisans-uret.mjs",
     "lisans:pencere": "electron tools/lisans/pencere-main.mjs",
     "dist:kontrol": "node scripts/kurulum-kontrol.mjs",
-    "kilavuz:pdf": "electron scripts/kilavuz-pdf.cjs"
+    "kilavuz:pdf": "electron scripts/kilavuz-pdf.cjs",
+    "demo:paketi": "node scripts/demo-paketi.mjs"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.1",

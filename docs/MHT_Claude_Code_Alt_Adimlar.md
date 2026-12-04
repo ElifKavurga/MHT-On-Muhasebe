@@ -388,8 +388,8 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 - [ ] 5.4 Google Cloud proje sahiplik devri. **Rehber hazır (04.12.2026):** `docs/GOOGLE_DEVIR.md`; konsoldaki devir ve uygulama denemeleri kullanıcıda, yapılınca işaretlenir
 
 ### S9-A6 Final paketleme
-- [ ] 6.1 Sürüm 1.0 etiketi, son kurulum dosyası. **Sürüm ve kurulum hazır (04.12.2026):** sürüm 1.0.0; `release/MHT-On-Muhasebe-Kurulum-1.0.0.exe` (imzasız, SHA-256 `841EE53F505D9FA4232AC8B03664D57F429F30443D7EEBC4AC20CF3565678A36`); eski 0.1.0 `release/eski/` altında; lint, tip kontrolü, 2618 birim testi (1 atlandı) ve 20 uçtan uca test (1 atlandı) geçti; paketli .exe açılıp denenmedi. Electron 45.2.2'de bırakıldı (geliştirici kararı). `v1.0.0` git etiketi commit sonrası kullanıcıda; atılınca işaretlenir
-- [ ] 6.2 Örnek veri ve demo paketi
+- [x] 6.1 Sürüm 1.0 etiketi, son kurulum dosyası. **Sürüm ve kurulum hazır (04.12.2026):** sürüm 1.0.0; `release/MHT-On-Muhasebe-Kurulum-1.0.0.exe` (imzasız, SHA-256 `841EE53F505D9FA4232AC8B03664D57F429F30443D7EEBC4AC20CF3565678A36`); eski 0.1.0 `release/eski/` altında; lint, tip kontrolü, 2618 birim testi (1 atlandı) ve 20 uçtan uca test (1 atlandı) geçti; paketli .exe açılıp denenmedi. Electron 45.2.2'de bırakıldı (geliştirici kararı). `v1.0.0` git etiketi atıldı (`da80ea2`)
+- [x] 6.2 Örnek veri ve demo paketi. **Yapıldı (S9-A6.2, 04.12.2026):** `npm run demo:paketi` → `release/demo-paketi/` (kurulum dosyası, `ornek-veri.db.gz`, kılavuzlar, `FINAL_DEMO.md`, `OZET.txt`); örnek veriye geçmiş aylar, giderler, kritik stok, geciken fatura ve yaklaşan çek eklenir. Üretim, yedeği boş kuruluma geri yükleyip uyarıları ve canlı satış/tahsilat rakamlarını denetler (`tests/e2e/demo-paketi.spec.ts`). Uygulama kodu ve 1.0.0 kurulumu değişmedi. Elle prova 6.3'te
 - [ ] 6.3 Final hikâyesinin temiz bilgisayarda provası
 
 ### S9-A7 Pilot (en son)

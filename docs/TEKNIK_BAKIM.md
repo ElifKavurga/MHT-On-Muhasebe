@@ -233,6 +233,7 @@ Ayrıntı ve gerekçeler `GUVENLIK_SINIRLARI.md`. Bilinmesi gerekenler:
 |---|---|
 | `KULLANIM_KILAVUZU.md`, `KURTARMA_KILAVUZU.md` | Kullanıcı kılavuzları (PDF'leri yanlarında) |
 | `PILOT_KURULUM.md` | Dükkân kurulum listesi |
+| `FINAL_DEMO.md` | Demo paketi (`npm run demo:paketi`) ve sunum betiği |
 | `KURTARMA_TATBIKATI.md` | Tatbikat adımları ve rapor |
 | `LISANS_TASARIMI.md`, `LISANS_ANAHTAR_YEDEKLEME.md` | Lisans |
 | `GOOGLE_CLOUD_KURULUM.md`, `GOOGLE_DEVIR.md`, `GIZLILIK_POLITIKASI.md` | Google projesi, sahiplik devri, gizlilik |
