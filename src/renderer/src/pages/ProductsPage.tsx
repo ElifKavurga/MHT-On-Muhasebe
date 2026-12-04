@@ -30,6 +30,7 @@ import {
   STATUS_FILTER_OPTIONS,
   UNIT_FILTER_OPTIONS,
   loadProducts,
+  lowStockHint,
   orDash,
   stockLevel,
   toListRequest,
@@ -144,12 +145,12 @@ export function ProductsPage(): React.JSX.Element {
     {
       title: 'Stok',
       key: 'stock',
-      width: 150,
+      width: 170,
       render: (_: unknown, record) => (
         <Space size={6}>
           <span className="mht-money">{String(record.stockQuantity)}</span>
           {stockLevel(record) === 'low' ? (
-            <Tooltip title={`Kritik seviye: ${String(record.criticalStockLevel)}`}>
+            <Tooltip title={lowStockHint(record.criticalStockLevel)}>
               <Tag color="warning" icon={<WarningOutlined />}>
                 {LOW_STOCK_TEXT}
               </Tag>

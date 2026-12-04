@@ -97,7 +97,12 @@ export function stockLevel(
   return record.stockQuantity < record.criticalStockLevel || record.stockQuantity < 0 ? 'low' : 'ok'
 }
 
-export const LOW_STOCK_TEXT = 'Kritik seviyenin altında'
+/** Sütuna sığacak kadar kısa; açıklaması ipucundadır. */
+export const LOW_STOCK_TEXT = 'Kritik stok'
+
+export function lowStockHint(criticalStockLevel: number): string {
+  return `Kritik seviyenin altında (kritik seviye: ${String(criticalStockLevel)})`
+}
 
 export function vatText(rate: number): string {
   return `%${String(rate)}`
