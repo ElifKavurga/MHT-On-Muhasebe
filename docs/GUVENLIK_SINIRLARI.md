@@ -1,6 +1,6 @@
 # Güvenlik sınırları: gömülü Google sırrı ve lisans modeli
 
-S9-A1.8, 02.12.2026. Teknik/bakım belgesine (S9-A5.3) bölüm olarak taşınacaktır. Bu belge iki şeyi açıkça
+S9-A1.8, 02.12.2026. Özeti teknik/bakım belgesindedir (`docs/TEKNIK_BAKIM.md` bölüm 10). Bu belge iki şeyi açıkça
 söyler: uygulamaya gömülen Google `client_secret` neden gizli kalamaz ve ne anlama gelir; lisans modeli neyi
 engeller, neyi engellemez. Amaç korkutmak değil, kararların gerekçesini ve sınırlarını kayda geçirmektir.
 
@@ -32,7 +32,7 @@ CLAUDE.md kural 7'nin tek istisnasıdır. Depoya, günlüğe ve belgelere yazıl
 
 Önemli ek bilgi: **Drive'daki yedek dosyaları şifrelenmez** (gzip + SHA-256; yalnızca Google belirteçleri DPAPI ile
 şifreli saklanır). Yedekler Drive hesabının korumasına güvenir. Bu yüzden Drive hesabında iki adımlı doğrulama
-açık olmalıdır (kılavuza yazılacak, S9-A5.1).
+açık olmalıdır (kullanım kılavuzu bölüm 10).
 
 ### Değerlendirme ve karar
 

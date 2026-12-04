@@ -1,5 +1,5 @@
 import { BankOutlined, FileTextOutlined, InboxOutlined, TeamOutlined } from '@ant-design/icons'
-import { Alert, Button, Space, Typography } from 'antd'
+import { Alert, Button, Space, Typography, message } from 'antd'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { PanelSurface } from '@renderer/components/PanelSurface'
 import type { PageProps } from './registry'
@@ -9,6 +9,7 @@ import {
   RecentActivitiesCard,
   UpcomingDuesCard
 } from './dashboard/DashboardLists'
+import { DashboardQuickForms } from './dashboard/DashboardQuickForms'
 import { DashboardRecordModals } from './dashboard/DashboardRecordModals'
 import { KpiCards } from './dashboard/KpiCards'
 import './dashboard/dashboard.css'
@@ -68,6 +69,8 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
   const stock = useKeyedLoad(fetchStock, reloadKey)
   const [opened, setOpened] = useState<OpenedRecord | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
+  const [quickAction, setQuickAction] = useState<QuickActionKey | null>(null)
+  const [messageApi, messageHolder] = message.useMessage()
 
   const reload = useCallback(() => {
     setReloadKey((n) => n + 1)
@@ -83,6 +86,18 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
 
   return (
     <PanelSurface>
+      {messageHolder}
+      <DashboardQuickForms
+        action={quickAction}
+        onClose={() => {
+          setQuickAction(null)
+        }}
+        onSaved={(notice) => {
+          setQuickAction(null)
+          void messageApi.success(notice)
+          reload()
+        }}
+      />
       <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
         <div className="mht-dash-heading">
           <Typography.Title level={4} style={{ margin: 0 }}>
@@ -97,7 +112,7 @@ export function DashboardPage({ onNavigate }: PageProps): React.JSX.Element {
               type={action.primary ? 'primary' : 'default'}
               icon={ACTION_ICONS[action.key]}
               onClick={() => {
-                onNavigate(action.target)
+                setQuickAction(action.key)
               }}
             >
               {action.label}

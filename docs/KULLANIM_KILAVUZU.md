@@ -59,6 +59,8 @@ bir klasöre veya USB'ye kopyalayabilir, örnek verili demoyu açabilirsiniz.
 
 ![Özet](kilavuz/img/03-ozet.png)
 
+- **Özet:** üstteki **Yeni fatura**, **Yeni cari** ve **Yeni ürün/stok** düğmeleri formu sayfadan
+  ayrılmadan açar. **Tahsilat/ödeme ekle** önce işlem türünü ve cariyi sorar.
 - **Sol menü:** sayfalar. **Ctrl+B** menüyü daraltır. En alttaki **Yeni fatura** her sayfadan Faturalar sayfasına geçip
   boş fatura formunu açar.
 - **Üst çubuk:** arama, son yedeğin durumu, bildirimler (zil), hatayı bildir (böcek simgesi), çıkış.
@@ -184,7 +186,7 @@ Yazdırılabilen ekranlarda **Ctrl+P** önizleme açar, **Ctrl+Shift+P** PDF kay
 - **Yeni yedeği klasöre / USB'ye kaydet:** haftada en az bir kez USB'ye de alın.
 - Eski otomatik yedekler zamanla seyreltilir (son 7 günün hepsi, 8 haftaya kadar haftada bir). Elle
   aldıklarınız silinmez.
-- Yedek dosyaları şifreli değildir. USB'yi ve Google hesabınızı koruyun.
+- Yedek dosyaları şifreli değildir. USB'yi koruyun; Google hesabınızda iki adımlı doğrulamayı açın.
 
 **Geri yükleme:** listede **⋯ → Geri yükle** veya **Dosyadan geri yükle**. Yedekten sonra girilen
 kayıtlar gelmez; mevcut veriniz önce otomatik yedeklenir. Uygulama yeniden başlar.

@@ -8,7 +8,7 @@ Bu proje Yazılım Mühendisliğinde Gelişmeler III dersi kapsamında geliştir
 
 ## Durum
 
-Final dönemi, Sprint 5 (yedekleme ve kurtarma) sürüyor. Çalışan: kurulum ve giriş, cari, ürün/stok, satış ve alış faturası, tahsilat/ödeme, kasa/banka ve virman, cari ekstresi, temel raporlar, yerel yedekleme (saatlik, kapanışta, elle, USB/klasöre) ve yedekten geri yükleme. Google Drive yedeği geliştirme aşamasında. İlerleme `docs/MHT_Claude_Code_Alt_Adimlar.md` dosyasında işaretlenir.
+Final dönemi, Sprint 9. Kullanıcı özellikleri tamamlandı; kalanlar belgeler, kurtarma tatbikatı, final paketleme ve pilot. İlerleme `docs/MHT_Claude_Code_Alt_Adimlar.md` dosyasında işaretlenir. Geliştirme ve bakım: [docs/TEKNIK_BAKIM.md](docs/TEKNIK_BAKIM.md).
 
 ## Mimari özeti
 
