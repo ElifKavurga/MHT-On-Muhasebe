@@ -388,7 +388,7 @@ Yalnızca arayüz (`src/renderer/`): servis, migration ve iş kuralı değişmez
 - [ ] 5.4 Google Cloud proje sahiplik devri. **Rehber hazır (04.12.2026):** `docs/GOOGLE_DEVIR.md`; konsoldaki devir ve uygulama denemeleri kullanıcıda, yapılınca işaretlenir
 
 ### S9-A6 Final paketleme
-- [ ] 6.1 Sürüm 1.0 etiketi, son kurulum dosyası
+- [ ] 6.1 Sürüm 1.0 etiketi, son kurulum dosyası. **Sürüm ve kurulum hazır (04.12.2026):** sürüm 1.0.0; `release/MHT-On-Muhasebe-Kurulum-1.0.0.exe` (imzasız, SHA-256 `841EE53F505D9FA4232AC8B03664D57F429F30443D7EEBC4AC20CF3565678A36`); eski 0.1.0 `release/eski/` altında; lint, tip kontrolü, 2618 birim testi (1 atlandı) ve 20 uçtan uca test (1 atlandı) geçti; paketli .exe açılıp denenmedi. Electron 45.2.2'de bırakıldı (geliştirici kararı). `v1.0.0` git etiketi commit sonrası kullanıcıda; atılınca işaretlenir
 - [ ] 6.2 Örnek veri ve demo paketi
 - [ ] 6.3 Final hikâyesinin temiz bilgisayarda provası
 

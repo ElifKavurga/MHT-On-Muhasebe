@@ -197,8 +197,8 @@ Bozuk veritabanı ve geri dönüş akışı: `KURTARMA_KILAVUZU.md`, `KURTARMA_T
 
 ## 9. Bağımlılık bakımı
 
-- **Final paketlemeden önce:** Electron 45.2.2 → 45.6.0 (güvenlik düzeltmeleri). Sonrasında tüm testler ve
-  paketlenmiş uygulamayla deneme.
+- **Sonraki sürümde:** Electron 45.2.2 → güncel 45.x (güvenlik düzeltmeleri; 1.0.0'da bilinçli olarak
+  yükseltilmedi, 04.12.2026). Sonrasında tüm testler ve paketlenmiş uygulamayla deneme.
 - TypeScript 6.0 ve ESLint 9'da sabit; yükseltmeden önce eklenti desteğine bakın (`README.md`).
 - better-sqlite3 hazır ikili dosyalarla gelir (`npmRebuild: false`).
 - `node_modules` boşalırsa: Visual Studio Build Tools kurulu olmalı, `package.json` içindeki `allowScripts`

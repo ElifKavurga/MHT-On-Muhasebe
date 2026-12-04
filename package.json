@@ -1,7 +1,7 @@
 {
   "name": "mht-on-muhasebe",
   "productName": "MHT Ön Muhasebe",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Küçük işletmeler için offline masaüstü ön muhasebe uygulaması",
   "private": true,
   "license": "UNLICENSED",

@@ -38,8 +38,9 @@ S9-A3.1, 03.12.2026. NFR-01 ve Electron'un resmî güvenlik önerileri temel al�
 
 ## Bağımlılıklar (03.12.2026)
 
-- Electron 45.2.2; `npm audit` bu sürüm için uyarı vermedi. Yayındaki son sürüm 45.6.0; final
-  paketlemeden (S9-A6) önce yükseltilip testler yeniden çalıştırılmalı.
+- Electron 45.2.2; `npm audit` bu sürüm için uyarı vermedi. 1.0.0 paketlemesinde (S9-A6.1, 04.12.2026)
+  yükseltilmedi (geliştirici kararı); o gün yayındaki son 45.x sürümü 45.6.1'di (Chromium güvenlik düzeltmeleri).
+  Sonraki sürümde yükseltilip testler yeniden çalıştırılmalı.
 - `npm audit --omit=dev`: `exceljs` üzerinden `uuid` (orta). Açık yalnızca `v3/v5/v6` işlevlerine dışarıdan
   arabellek verildiğinde oluşur; `exceljs` yalnızca `v4` kullanır. Önerilen "düzeltme" `exceljs`'i eski ana
   sürüme indirdiği için uygulanmadı.

@@ -30,7 +30,7 @@ kapsamaz**; aşağıdaki elle tatbikat bu yüzden gereklidir.
 |---|---|
 | Tarih | |
 | Tatbikatı yapan | |
-| Uygulama sürümü | 0.1.0 (`MHT-On-Muhasebe-Kurulum-0.1.0.exe`) |
+| Uygulama sürümü | 1.0.0 (`MHT-On-Muhasebe-Kurulum-1.0.0.exe`) |
 | Kaynak bilgisayar | (ör. geliştirme bilgisayarı, Windows 11) |
 | Hedef bilgisayar | (temiz Windows: başka bilgisayar **veya** aynı bilgisayarda yeni Windows kullanıcı hesabı) |
 | Google hesabı | (yalnızca "geliştirici hesabı" / "test hesabı" gibi; adres yazılmaz) |
@@ -38,10 +38,10 @@ kapsamaz**; aşağıdaki elle tatbikat bu yüzden gereklidir.
 
 ## Hazırlık
 
-1. Kurulum dosyası: `release/MHT-On-Muhasebe-Kurulum-0.1.0.exe` (USB'ye kopyala). 03.12.2026
+1. Kurulum dosyası: `release/MHT-On-Muhasebe-Kurulum-1.0.0.exe` (USB'ye kopyala). 04.12.2026
    derlemesinin SHA-256 özeti:
-   `A1372B132A8CDC13154163E42BCFD37712D9B813BC888A55AE877AAF6CABD6AF`
-   Hedefte kontrol: `Get-FileHash .\MHT-On-Muhasebe-Kurulum-0.1.0.exe`. Kod değiştiyse
+   `841EE53F505D9FA4232AC8B03664D57F429F30443D7EEBC4AC20CF3565678A36`
+   Hedefte kontrol: `Get-FileHash .\MHT-On-Muhasebe-Kurulum-1.0.0.exe`. Kod değiştiyse
    `npm run dist` ile yeniden derle ve `npm run dist:kontrol` çıktısındaki özeti kullan. Yeni
    kurulumda 3 günlük deneme süresi başlar; tatbikat için lisans gerekmez.
 2. Hedef bilgisayar gerçekten temiz olmalı: `%APPDATA%\MHT Ön Muhasebe` klasörü **yok**.

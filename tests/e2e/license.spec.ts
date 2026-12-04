@@ -68,7 +68,7 @@ function killLeftovers(): void {
 /** Lisans metni: test özel anahtarıyla imzalı, tek satır. */
 function licenseText(machineId: string): string {
   const payload = [
-    'MHT-LICENSE\n' + JSON.stringify([1, 'E2E-1', machineId, 'E2E Deneme', 0, '2026-12-02'])
+    'MHT-LICENSE\n' + JSON.stringify([1, 'E2E-1', machineId, 'E2E Deneme', 1, '2026-12-02'])
   ]
   const imza = sign(null, Buffer.from(payload[0] as string, 'utf8'), keys.privateKey).toString(
     'base64url'
@@ -78,7 +78,7 @@ function licenseText(machineId: string): string {
     lisansNo: 'E2E-1',
     bilgisayarKimligi: machineId,
     musteri: 'E2E Deneme',
-    anaSurum: 0,
+    anaSurum: 1,
     verilis: '2026-12-02',
     imza
   }
