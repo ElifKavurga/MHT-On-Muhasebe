@@ -26,6 +26,27 @@ export function sortMigrations(migrations: Migration[]): Migration[] {
   return sorted
 }
 
+export interface SchemaState {
+  /** `SchemaMigration`'daki uygulanmış sürümler. */
+  applied: Set<number>
+  /** Veritabanında henüz hiçbir tablo ve uygulanmış migration yok (yeni dosya). */
+  empty: boolean
+}
+
+/** Şemanın durumunu yalnızca okuyarak çıkarır; `SchemaMigration` tablosu yoksa oluşturmaz. */
+export function readSchemaState(db: Database.Database): SchemaState {
+  const tables = db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+    .pluck()
+    .all() as string[]
+  const applied = new Set(
+    tables.includes('SchemaMigration')
+      ? (db.prepare('SELECT version FROM SchemaMigration').pluck().all() as number[])
+      : []
+  )
+  return { applied, empty: applied.size === 0 && tables.every((t) => t === 'SchemaMigration') }
+}
+
 /**
  * Uygulanmamış migration'ları numara sırasıyla çalıştırır.
  * Her migration kendi transaction'ında yürür; hata olursa o migration geri alınır.
@@ -39,11 +60,7 @@ export function runMigrations(db: Database.Database, migrations: Migration[]): n
      )`
   )
 
-  const applied = new Set(
-    (db.prepare('SELECT version FROM SchemaMigration').all() as { version: number }[]).map(
-      (row) => row.version
-    )
-  )
+  const { applied } = readSchemaState(db)
   const record = db.prepare('INSERT INTO SchemaMigration (version, applied_at) VALUES (?, ?)')
   const appliedNow: number[] = []
 

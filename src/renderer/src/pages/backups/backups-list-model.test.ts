@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BackupListItem } from '@shared/constants/backup'
 import {
+  kindLabel,
   INITIAL_FILTERS,
   LIST_LOAD_ERROR,
   STATUS_LOAD_ERROR,
@@ -64,6 +65,16 @@ describe('satır durumu ve eylemler', () => {
   it('sağlama toplamı kısaltılır', () => {
     expect(shortSha(rec().sha256)).toBe('abcdef012345')
     expect(shortSha(null)).toBe('—')
+  })
+})
+
+describe('kindLabel', () => {
+  it('güncellemeden önceki yedeği dosya adından tanır', () => {
+    expect(
+      kindLabel({ kind: 'MANUAL', fileName: 'mht-20261204-1230-1.0.0-guncelleme-oncesi.db.gz' })
+    ).toBe('Güncelleme öncesi')
+    expect(kindLabel({ kind: 'MANUAL', fileName: 'mht-20261204-1230-1.0.0.db.gz' })).toBe('Elle')
+    expect(kindLabel({ kind: 'HOURLY', fileName: null })).toBe('Saatlik')
   })
 })
 

@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import { app, BrowserWindow, dialog, net, safeStorage, session, shell } from 'electron'
-import { rmSync } from 'node:fs'
+import { rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { APP_INFO } from '@shared/constants/app'
@@ -17,6 +17,8 @@ import { closeDb, getDbPath, openDb } from '@main/db'
 import { DISK_FULL_STARTUP_MESSAGE, isDiskFullError } from './errors/disk-full'
 import { DatabaseCorruptError } from '@main/db/integrity'
 import { loadMigrations } from '@main/db/migrations-loader'
+import { PreMigrationBackupError } from '@main/db/pre-migration-backup'
+import { DatabaseTooNewError, DB_TOO_NEW_MESSAGE } from '@main/db/schema-version'
 import { describeGoogleConfig, getGoogleConfig } from '@main/google/google-config'
 import { GoogleTokenStore, TOKEN_FILE_NAME } from '@main/google/token-store'
 import { registerIpcHandlers } from '@main/ipc'
@@ -289,6 +291,24 @@ async function recoverCorruptDatabase(): Promise<void> {
   }
 }
 
+/** Veritabanı açılamadığında (bozukluk dışında) gösterilecek neden ve yapılacak. */
+function startupErrorMessage(err: unknown): string {
+  if (err instanceof DatabaseTooNewError) return DB_TOO_NEW_MESSAGE
+  if (err instanceof PreMigrationBackupError) return err.userMessage
+  if (isDiskFullError(err)) return DISK_FULL_STARTUP_MESSAGE
+  return 'Veritabanı açılamadı. Uygulamayı kapatıp yeniden açın; sorun sürerse günlük dosyasına bakın.'
+}
+
+/**
+ * Açılış hatası penceresi. Paketsiz sürümde uçtan uca test pencere beklemez: mesaj
+ * `MHT_TEST_STARTUP_ERROR_FILE` ile verilen dosyaya yazılır.
+ */
+function showStartupError(message: string): void {
+  const testFile = app.isPackaged ? undefined : process.env['MHT_TEST_STARTUP_ERROR_FILE']
+  if (testFile) writeFileSync(testFile, message, 'utf8')
+  else dialog.showErrorBox(APP_INFO.name, message)
+}
+
 /** Saatlik yerel yedeği başlatır; yedek kurulamazsa uygulama çalışmaya devam eder. */
 function startBackupScheduler(db: Database.Database): void {
   const log = getLogger('backup')
@@ -449,12 +469,7 @@ if (ensureSingleInstance(app, () => mainWindow)) {
         await recoverCorruptDatabase()
         return
       }
-      dialog.showErrorBox(
-        APP_INFO.name,
-        isDiskFullError(err)
-          ? DISK_FULL_STARTUP_MESSAGE
-          : 'Veritabanı açılamadı. Uygulamayı kapatıp yeniden açın; sorun sürerse günlük dosyasına bakın.'
-      )
+      showStartupError(startupErrorMessage(err))
       app.quit()
       return
     }

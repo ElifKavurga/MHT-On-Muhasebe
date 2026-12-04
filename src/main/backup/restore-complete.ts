@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import { AUDIT_ACTIONS } from '@shared/constants/audit-actions'
+import { PRE_UPDATE_BACKUP_LABEL } from '@shared/constants/backup'
 import { type Logger, noopLogger } from '../logging/file-logger'
 import { BackupLogRepository } from '../repositories/backup-log-repository'
 import { DriveUploadQueueRepository } from '../repositories/drive-upload-queue-repository'
@@ -38,10 +39,17 @@ export function completePendingRestore(
     db.prepare('SELECT 1 FROM User WHERE id = ?').get(marker.userId) !== undefined
   db.transaction(() => {
     if (!marker.keepExistingRecords) {
+      // Bu açılışta migration'lardan önce alınan yedeğin dosyası durur; kaydı da korunur.
+      const preUpdate = repo
+        .listAll()
+        .filter(
+          (r) => r.createdAt >= marker.restoredAt && r.fileName?.includes(PRE_UPDATE_BACKUP_LABEL)
+        )
       driveQueue.deleteAll()
       repo.deleteAll()
       for (const record of marker.backupLog) repo.insertWithId(record)
       for (const item of marker.driveQueue ?? []) driveQueue.insertWithId(item)
+      for (const record of preUpdate) repo.insert(record)
     }
     audit.recordAction({
       action: AUDIT_ACTIONS.BACKUP_RESTORE,

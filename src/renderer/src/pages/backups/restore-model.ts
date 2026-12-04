@@ -2,7 +2,7 @@ import type { BackupLogRecord } from '@shared/constants/backup'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import type { IpcResult } from '@shared/types/ipc'
 import { formatBytes } from './backup-actions-model'
-import { KIND_LABELS, shortSha } from './backups-list-model'
+import { kindLabel, shortSha } from './backups-list-model'
 
 export const RESTORE_EXPLANATION =
   'Geri yüklemeden önce mevcut veri otomatik olarak yedeklenir. Seçilen yedek bütünlük kontrolünden geçerse mevcut verinin yerine konur ve uygulama yeniden başlar. Yedekten sonra girilen kayıtlar geri yüklenen veride olmaz.'
@@ -43,7 +43,7 @@ export function candidateFromRecord(
     title: record.fileName ?? 'Yedek',
     rows: [
       ['Yedek tarihi', formatDateTime(record.createdAt)],
-      ['Tür', KIND_LABELS[record.kind]],
+      ['Tür', kindLabel(record)],
       ['Boyut', record.sizeBytes === null ? '—' : formatBytes(record.sizeBytes)],
       ['Sağlama toplamı', shortSha(record.sha256)]
     ],

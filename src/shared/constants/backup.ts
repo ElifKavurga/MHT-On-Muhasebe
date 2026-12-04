@@ -7,6 +7,12 @@ export const BackupKind = {
 } as const
 export type BackupKind = (typeof BackupKind)[keyof typeof BackupKind]
 
+/**
+ * Migration'lardan önce alınan yedeğin dosya adındaki etiketi. Kayıtta türü MANUAL'dır (saklama
+ * kuralı silmez); listede bu etiketle "Güncelleme öncesi" olarak gösterilir.
+ */
+export const PRE_UPDATE_BACKUP_LABEL = 'guncelleme-oncesi'
+
 /** Yedeğin yazıldığı yer. */
 export const BackupTarget = {
   LOCAL: 'LOCAL',

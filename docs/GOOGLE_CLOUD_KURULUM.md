@@ -20,7 +20,7 @@ Google bağlantısı **isteğe bağlıdır**. İstemci kimliği tanımlanmamış
 | Ayar | Değer |
 |---|---|
 | Proje | `MHT On Muhasebe` (proje kimliği `mht-on-muhasebe`) |
-| Proje sahibi | Geliştiricinin Google hesabı; teslimde işletme sahibine devredilecek (S9-A5.4) |
+| Proje sahibi | Geliştiricinin Google hesabı; teslimde işletme sahibine devredilecek (S9-A5.4, `GOOGLE_DEVIR.md`) |
 | Drive API | Etkin |
 | İzin ekranı | External, uygulama adı "MHT Ön Muhasebe", yayın durumu **In production** (30.11.2026) |
 | Kapsam | `drive.file` (hassas olmayan) ve 03.12.2026'dan beri `gmail.send` (hassas; yalnızca hata bildiriminden istenir, 4b) |
@@ -37,6 +37,7 @@ SRS: proje **işletme sahibinin hesabıyla açılır** ya da sahiplik sonradan d
 
 - Tercih edilen: projeyi işletme sahibinin hesabıyla aç, geliştiriciyi "Editor" rolüyle ekle.
 - Alternatif: geliştirici hesabıyla aç, teslimde (S9-A5.4) işletme sahibini "Owner" yap ve geliştiriciyi çıkar.
+- Devir adımları, karar ve kontrol listesi: `GOOGLE_DEVIR.md`.
 - Projeye bir faturalandırma hesabı bağlamak gerekmez; Drive API ücretsiz kota içinde kalır.
 
 ## Adımlar

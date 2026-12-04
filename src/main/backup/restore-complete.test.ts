@@ -45,6 +45,29 @@ function row(id: number, over: Partial<BackupLogRecord> = {}): BackupLogRecord {
 }
 
 describe('completePendingRestore', () => {
+  it('bu açılışta alınan güncelleme öncesi yedeğin kaydını korur', () => {
+    const repo = new BackupLogRepository(db)
+    repo.insertWithId(
+      row(3, {
+        kind: 'MANUAL',
+        fileName: 'mht-20261130-1001-1.0.0-guncelleme-oncesi.db.gz',
+        createdAt: '2026-11-30T10:01:00.000Z'
+      })
+    )
+    writeRestoreMarker(dbPath, {
+      version: 1,
+      restoredAt: '2026-11-30T10:00:00.000Z',
+      userId: null,
+      source: { sha256: 'b'.repeat(64), kind: null, checksumKnown: false },
+      backupLog: [row(3)]
+    })
+    expect(completePendingRestore(db, dbPath)).toBe('completed')
+    expect(repo.listAll().map((r) => r.fileName)).toEqual([
+      row(3).fileName,
+      'mht-20261130-1001-1.0.0-guncelleme-oncesi.db.gz'
+    ])
+  })
+
   it('Drive kuyruğunu da aktarır; geri yüklenen yedekteki eski kuyruk silinir', () => {
     const repo = new BackupLogRepository(db)
     const queue = new DriveUploadQueueRepository(db)

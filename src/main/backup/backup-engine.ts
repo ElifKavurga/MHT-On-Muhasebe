@@ -6,13 +6,15 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
-  statSync
+  statSync,
+  writeFileSync
 } from 'node:fs'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
-import { createGzip } from 'node:zlib'
+import { createGzip, gzipSync } from 'node:zlib'
 import { BackupFailureReason } from '@shared/constants/backup'
 import { AppErrorCode } from '@shared/constants/error-codes'
 import { AppError } from '../errors/app-error'
@@ -28,6 +30,11 @@ export interface BackupSnapshotOptions {
   appVersion: string
   now?: () => Date
   log?: Logger
+}
+
+export interface SyncSnapshotOptions extends BackupSnapshotOptions {
+  /** Dosya adının sonuna eklenen kısa etiket (ör. `guncelleme-oncesi`). */
+  label: string
 }
 
 export interface BackupSnapshot {
@@ -147,6 +154,47 @@ export async function createBackupSnapshot(
       createWriteStream(partialPath)
     )
     const sha256 = await sha256File(partialPath)
+    const sizeBytes = statSync(partialPath).size
+    renameSync(partialPath, filePath)
+    partialPath = undefined
+
+    log.info(`Yedek alındı: ${fileName} (${sizeBytes} bayt)`)
+    return { fileName, filePath, sizeBytes, sha256, createdAt }
+  } catch (err) {
+    const error = toBackupError(err)
+    log.error('Yedek alınamadı', { code: AppErrorCode.BACKUP_FAILED, error: err })
+    throw error
+  } finally {
+    rmSync(rawPath, { force: true })
+    if (partialPath) rmSync(partialPath, { force: true })
+  }
+}
+
+/**
+ * `createBackupSnapshot` ile aynı çıktıyı senkron üretir: açılışta migration'lardan önceki yedek,
+ * veritabanı açılışının (senkron) bir adımıdır. Dosyayı belleğe alır.
+ */
+export function createBackupSnapshotSync(
+  db: Database.Database,
+  options: SyncSnapshotOptions
+): BackupSnapshot {
+  const log = options.log ?? noopLogger
+  const createdAt = (options.now ?? (() => new Date()))()
+  const token = randomBytes(6).toString('hex')
+  const rawPath = join(options.backupDir, `.snapshot-${token}.db`)
+  let partialPath: string | undefined
+
+  try {
+    mkdirSync(options.backupDir, { recursive: true })
+    db.prepare('VACUUM INTO ?').run(rawPath)
+
+    const baseName = `${backupBaseName(createdAt, options.appVersion)}-${options.label}`
+    const fileName = uniqueFileName(options.backupDir, baseName)
+    const filePath = join(options.backupDir, fileName)
+    partialPath = `${filePath}.partial`
+    const compressed = gzipSync(readFileSync(rawPath), { level: 9 })
+    writeFileSync(partialPath, compressed, { flush: true })
+    const sha256 = createHash('sha256').update(readFileSync(partialPath)).digest('hex')
     const sizeBytes = statSync(partialPath).size
     renameSync(partialPath, filePath)
     partialPath = undefined

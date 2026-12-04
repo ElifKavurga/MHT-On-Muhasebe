@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3'
 import { app } from 'electron'
 import { join } from 'node:path'
+import { BACKUP_DIR_NAME } from '../backup/backup-engine'
 import { getLogger } from '../logging'
 import { countForeignKeyViolations } from './integrity'
 import { loadMigrations } from './migrations-loader'
@@ -18,7 +19,11 @@ export function getDbPath(): string {
 export function openDb(): Database.Database {
   if (instance) return instance
   try {
-    instance = openDatabase(getDbPath(), loadMigrations())
+    instance = openDatabase(getDbPath(), loadMigrations(), {
+      backupDir: join(app.getPath('userData'), BACKUP_DIR_NAME),
+      appVersion: app.getVersion(),
+      log: getLogger('backup')
+    })
   } catch (err) {
     getLogger('db').error('Veritabanı açılamadı', { error: err })
     throw err

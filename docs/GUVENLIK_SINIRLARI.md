@@ -55,7 +55,7 @@ kapsam dardır. Alternatifler uygulanmadı:
   Credentials → ilgili masaüstü istemcisinde **sırrı sıfırla** (reset/rotate). Sonuç: eski kurulumlarda Drive
   girişi çalışmaz; yeni sırla **yeni kurulum dosyası** çıkarılır ve kullanıcılar Drive'a yeniden bağlanır. Yerel
   yedekler ve uygulamanın geri kalanı etkilenmez (Drive isteğe bağlıdır).
-- Proje sahipliği ve devri: `docs/GOOGLE_CLOUD_KURULUM.md` "Hesap sahipliği" (S9-A5.4).
+- Proje sahipliği ve devri: `docs/GOOGLE_DEVIR.md` (S9-A5.4).
 
 ## 2. Lisans modelinin sınırları
 

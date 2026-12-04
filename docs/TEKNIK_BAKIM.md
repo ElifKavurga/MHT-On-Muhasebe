@@ -96,9 +96,13 @@ npm run test:e2e
   dosya **düzenlenmez**.
 - Migration açılışta, her biri kendi transaction'ında çalışır; uygulananlar `SchemaMigration` tablosundadır.
 - Yeni migration için `src/main/db/migration-NNN.test.ts` ile dolu veritabanında deneyin.
-- Migration öncesi **otomatik yedek yoktur**: gerçek veride denemeden önce elle yedek alın ya da bir kopyada çalışın.
-- Uygulama açılışta, kendisinden daha yeni bir sürümün şemasını reddetmez. Kurulu sürümün **eskisine dönmeyin**; yalnızca geri
-  yükleme sırasında daha yeni sürümün yedeği reddedilir.
+- Bekleyen migration varsa ve veritabanı boş değilse, açılışta önce yedek alınır (`VACUUM INTO`, SHA-256):
+  `Yedekler/mht-<tarih>-<saat>-<yeni sürüm>-guncelleme-oncesi.db.gz`. Yedekleme listesinde **Güncelleme öncesi**
+  görünür, saklama kuralı silmez. Yedek alınamazsa migration çalışmaz, uygulama nedeni yazıp kapanır
+  (`db/pre-migration-backup.ts`). Geliştirirken yine de gerçek veride değil bir kopyada deneyin.
+- Veritabanında uygulamanın bilmediği daha büyük bir şema sürümü varsa uygulama dosyaya yazmadan açılışı durdurur
+  ve güncellemeyi söyler (`db/schema-version.ts`). Denetim yalnızca migration numarasına bakar; migration eklemeyen
+  sürümler arasında geri dönüş engellenmez.
 
 ### Değişmeyecek kurallar (özet)
 
@@ -135,11 +139,14 @@ npm run build; $env:MHT_KILAVUZ = '1'; npx playwright test kilavuz-goruntu; $env
 
 ### Dükkânda güncelleme
 
-1. Uygulamada **Yedekleme → Şimdi yedekle** ve bir kopyayı USB'ye kaydedin.
+1. Uygulamada **Yedekleme → Şimdi yedekle** ve bir kopyayı USB'ye kaydedin. (Şema değişiyorsa uygulama ayrıca
+   güncelleme öncesi yedek alır; bu, bilgisayar dışındaki kopyanın yerini tutmaz.)
 2. Uygulamayı kapatın, yeni kurulum dosyasını aynı klasöre kurun. Veri klasörüne dokunulmaz.
 3. Açın; giriş yapıp birkaç cari bakiyesini ve son faturayı kontrol edin.
-4. Sorun varsa yeni veritabanını eski sürümle açmayın. Eski sürümü kurmanız gerekiyorsa güncellemeden önce
-   aldığınız yedeği geri yükleyin (sonraki kayıtlar gelmez).
+4. Eski sürüm, şeması yükseltilmiş veritabanını açmaz; geri yükleme ekranına da ulaşılamaz. Eski sürüme dönmek
+   zorunluysa: uygulama kapalıyken veri klasöründeki `mht_local.db`, `-wal` ve `-shm` dosyalarını silmeden başka
+   bir klasöre taşıyın, eski sürümü kurup açın, ilk ekranda **Yedekten geri dön → Dosyadan geri dön** ile
+   `Yedekler/` içindeki güncelleme öncesi yedeği seçin (sonraki kayıtlar gelmez).
 
 ## 5. Lisans işlemleri
 
@@ -157,7 +164,7 @@ Komut satırından: `npm run lisans:uret -- <bilgisayar-kimliği> "<müşteri ad
 
 ## 6. Google bağlantısı
 
-Proje ve istemci ayarları `GOOGLE_CLOUD_KURULUM.md`. Kapsamlar: `drive.file` ve yalnızca "Hatayı bildir"
+Proje ve istemci ayarları `GOOGLE_CLOUD_KURULUM.md`, sahiplik devri `GOOGLE_DEVIR.md`. Kapsamlar: `drive.file` ve yalnızca "Hatayı bildir"
 penceresinden istenen `gmail.send`. `gmail.send` hassas kapsamdır ve doğrulamaya başvurulmadı (uyarı ekranı,
 100 kullanıcı sınırı). İstemci sırrı sıfırlanırsa yeni `.env` değeriyle yeni kurulum dosyası gerekir.
 
@@ -215,8 +222,6 @@ Ayrıntı ve gerekçeler `GUVENLIK_SINIRLARI.md`. Bilinmesi gerekenler:
 04.12.2026 itibarıyla; güncel liste `CLAUDE.md` "Güncel durum" ve `MHT_Claude_Code_Alt_Adimlar.md` içindedir.
 
 - FR-05 oturum kilidi yok.
-- Migration öncesi otomatik yedek yok.
-- Eski sürüm, daha yeni şemalı veritabanını açılışta reddetmiyor.
 - Uyarı eşikleri için ayar ekranı yok.
 - Ürün ve stok hareketleri depo, kategori ve birim kartlarına bağlı değil.
 - Alt adım S2-A1.4 ve S2-A2.1 açık.
@@ -230,6 +235,6 @@ Ayrıntı ve gerekçeler `GUVENLIK_SINIRLARI.md`. Bilinmesi gerekenler:
 | `PILOT_KURULUM.md` | Dükkân kurulum listesi |
 | `KURTARMA_TATBIKATI.md` | Tatbikat adımları ve rapor |
 | `LISANS_TASARIMI.md`, `LISANS_ANAHTAR_YEDEKLEME.md` | Lisans |
-| `GOOGLE_CLOUD_KURULUM.md`, `GIZLILIK_POLITIKASI.md` | Google projesi ve gizlilik |
+| `GOOGLE_CLOUD_KURULUM.md`, `GOOGLE_DEVIR.md`, `GIZLILIK_POLITIKASI.md` | Google projesi, sahiplik devri, gizlilik |
 | `GUVENLIK_SINIRLARI.md`, `ELECTRON_GUVENLIK_LISTESI.md`, `KOD_IMZALAMA.md` | Güvenlik ve imzalama |
 | `MHT_Claude_Code_Alt_Adimlar.md`, `arsiv/` | İlerleme ve geçmiş |

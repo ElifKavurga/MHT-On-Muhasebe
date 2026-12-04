@@ -32,7 +32,7 @@ import {
   type DriveTone,
   INITIAL_FILTERS,
   PENDING_REFRESH_MS,
-  KIND_LABELS,
+  kindLabel,
   type ListState,
   PAGE_SIZE_OPTIONS,
   ROW_STATUS_TEXT,
@@ -236,9 +236,9 @@ export function BackupsPage(): React.JSX.Element {
     },
     {
       title: 'Tür',
-      dataIndex: 'kind',
+      key: 'kind',
       width: 90,
-      render: (k: BackupLogRecord['kind']) => KIND_LABELS[k]
+      render: (_: unknown, record) => kindLabel(record)
     },
     {
       title: 'Hedef',

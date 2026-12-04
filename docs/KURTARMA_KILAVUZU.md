@@ -1,6 +1,6 @@
 # MHT Ön Muhasebe: bilgisayar bozulursa ne yapılır
 
-Sürüm 0.1.0, 3 Aralık 2026. Bu sayfaların bir çıktısını dükkânda, bilgisayarın dışında saklayın.
+Sürüm 0.1.0, 4 Aralık 2026. Bu sayfaların bir çıktısını dükkânda, bilgisayarın dışında saklayın.
 
 ## 1. Bugünden hazır olun
 
@@ -26,6 +26,7 @@ nedenini o gün araştırın.
 | Açılışta "Veritabanı bozuk görünüyor" çıkıyor | 4 |
 | Uygulama çalışıyor ama yanlış veya eksik veri var | 5 |
 | Uygulama açılmıyor, mesaj da yok | 6 |
+| Güncellemeden sonra "Güncelleme yapılmadı" veya "daha yeni bir sürümüyle kullanılmış" çıkıyor | 6 |
 | Parola unutuldu | 6 |
 
 ## 3. Yeni veya sıfırlanmış bilgisayar
@@ -86,6 +87,9 @@ Geri yüklemek gerekiyorsa:
 
 ![Yedekleme](kilavuz/img/15-yedekleme.png)
 
+Yeni sürüm veri yapısını değiştiriyorsa ilk açılışta kendiliğinden yedek alır; listede **Güncelleme öncesi**
+olarak görünür.
+
 Uygulama geri yüklemeden önce mevcut veriyi de yedekler. Yanlış yedeği seçtiyseniz listedeki geri
 yükleme öncesi yedeğe dönebilirsiniz.
 
@@ -94,6 +98,8 @@ yükleme öncesi yedeğe dönebilirsiniz.
 | Belirti | Yapılacak |
 |---|---|
 | Uygulama açılmıyor | Bilgisayarı yeniden başlatın. Olmazsa kurulum dosyasını yeniden çalıştırın; kaldırıp kurmak veriyi silmez |
+| "Güncelleme yapılmadı: güncellemeden önceki yedek alınamadı" | Veriler değişmedi. Pencerede yazan nedeni giderin (diskte yer açın ya da klasör iznini düzeltin), uygulamayı yeniden açın |
+| "Bu veriler uygulamanın daha yeni bir sürümüyle kullanılmış" | Eski sürüm kurulmuş. Veriler değişmedi; en son kurulum dosyasını çalıştırıp uygulamayı yeniden açın |
 | Parola unutuldu | Giriş ekranında **Parolamı unuttum, kurtarma kodu ile sıfırla**. Geri yüklemeden sonra, yedeğin alındığı tarihte geçerli olan kod kullanılır |
 | "Yedek reddedildi … daha yeni bir sürümle alınmış" | Yedeği alan sürümü veya daha yenisini kurun |
 | "Yedek reddedildi" (başka nedenle) | Dosya bozuk veya yanlış. Bir önceki yedeği deneyin |

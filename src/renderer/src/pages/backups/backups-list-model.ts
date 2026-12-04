@@ -6,6 +6,7 @@ import type {
   BackupTarget,
   DriveUploadStatus
 } from '@shared/constants/backup'
+import { PRE_UPDATE_BACKUP_LABEL } from '@shared/constants/backup'
 import type { IpcRequest, IpcResponse } from '@shared/ipc/contract'
 import { BACKUP_PAGE_SIZE_OPTIONS } from '@shared/schemas/backup'
 import type { IpcResult } from '@shared/types/ipc'
@@ -28,6 +29,13 @@ export const KIND_LABELS: Record<BackupKind, string> = {
   SHUTDOWN: 'Kapanış',
   MANUAL: 'Elle',
   PRE_RESTORE: 'Geri yükleme öncesi'
+}
+
+/** "Tür" sütunu; güncellemeden önce alınan yedek dosya adındaki etiketten tanınır. */
+export function kindLabel(record: Pick<BackupLogRecord, 'kind' | 'fileName'>): string {
+  return record.fileName?.includes(`-${PRE_UPDATE_BACKUP_LABEL}`)
+    ? 'Güncelleme öncesi'
+    : KIND_LABELS[record.kind]
 }
 
 export const TARGET_LABELS: Record<BackupTarget, string> = {
