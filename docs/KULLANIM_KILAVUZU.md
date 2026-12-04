@@ -1,6 +1,6 @@
 # MHT Ön Muhasebe: kullanım kılavuzu
 
-*Hesabını bil, işini yönet.* Sürüm 1.0.0, 4 Aralık 2026. Ekran görüntülerindeki kayıtlar örnektir.
+*Hesabını bil, işini yönet.* Sürüm 1.0.1, 4 Aralık 2026. Ekran görüntülerindeki kayıtlar örnektir.
 
 Uygulama tek bilgisayarda, tek kullanıcıyla ve internet olmadan çalışır. İnternet yalnızca Google
 Drive yedeği ve hata bildirimi için gerekir. Uygulama resmî muhasebe, e-fatura veya e-defter
@@ -12,7 +12,7 @@ programı değildir.
    ayrıca verilen özetle aynı olmalıdır. Farklıysa dosyayı çalıştırmayın.
 
 ```
-Get-FileHash .\MHT-On-Muhasebe-Kurulum-1.0.0.exe
+Get-FileHash .\MHT-On-Muhasebe-Kurulum-1.0.1.exe
 ```
 
 2. Kurulum dosyasını çift tıklayın. **Windows bilgisayarınızı korudu** ekranı çıkarsa **Ek bilgi**,

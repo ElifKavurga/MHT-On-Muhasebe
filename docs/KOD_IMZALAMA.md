@@ -59,7 +59,7 @@ Bu adımlar S9-A5.1'de kullanım kılavuzuna taşındı (`docs/KULLANIM_KILAVUZU
 1. Kurulum dosyasının bütünlüğünü kontrol edin. Size ayrıca verilen özet ile aynı olmalı:
 
    ```powershell
-   Get-FileHash .\MHT-On-Muhasebe-Kurulum-1.0.0.exe
+   Get-FileHash .\MHT-On-Muhasebe-Kurulum-1.0.1.exe
    ```
 
    Özet farklıysa dosyayı çalıştırmayın; geliştiriciden yeniden isteyin.

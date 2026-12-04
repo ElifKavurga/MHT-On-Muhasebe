@@ -1,6 +1,6 @@
 # MHT Ön Muhasebe: bilgisayar bozulursa ne yapılır
 
-Sürüm 1.0.0, 4 Aralık 2026. Bu sayfaların bir çıktısını dükkânda, bilgisayarın dışında saklayın.
+Sürüm 1.0.1, 4 Aralık 2026. Bu sayfaların bir çıktısını dükkânda, bilgisayarın dışında saklayın.
 
 ## 1. Bugünden hazır olun
 

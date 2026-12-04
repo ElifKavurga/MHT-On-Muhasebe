@@ -5,14 +5,14 @@ işaretlenerek kullanılır. Gerçek müşteri, vergi no, parola ve kurtarma kod
 
 ## 1. Evden çıkmadan
 
-- [ ] Kurulum dosyası güncel derlendi: `npm run dist` → `release/MHT-On-Muhasebe-Kurulum-1.0.0.exe`
+- [ ] Kurulum dosyası güncel derlendi: `npm run dist` → `release/MHT-On-Muhasebe-Kurulum-1.0.1.exe`
       (son derleme 04.12.2026; sonra kod değiştiyse yeniden derle).
 - [ ] `.env` dolu iken derlendi (Google istemci kimliği ve `client_secret` pakete gömülür; yoksa Drive
       yedeği çalışmaz, uygulama yine de çalışır).
 - [ ] Dosya USB'ye kopyalandı. Bütünlük için SHA-256 (04.12.2026 derlemesi):
-      `841EE53F505D9FA4232AC8B03664D57F429F30443D7EEBC4AC20CF3565678A36`
+      `527546A2AAFC9B6090F18FB367D3C1F51CBE5D2F4EA08988C75D61BC1535914E`
       (güncel özet ve imza durumu için: `npm run dist:kontrol`; yeniden derlenen dosyanın özeti değişir)
-      Dükkânda kontrol: `Get-FileHash .\MHT-On-Muhasebe-Kurulum-1.0.0.exe`
+      Dükkânda kontrol: `Get-FileHash .\MHT-On-Muhasebe-Kurulum-1.0.1.exe`
 - [ ] Yanında: Excel şablonları için ürün/cari listesi (varsa), dükkânın firma bilgileri (unvan, adres,
       telefon, vergi dairesi/no, logo PNG/JPEG), açılış bakiyeleri (kasa, banka, cari borç/alacak).
 - [ ] Bu belge ve `docs/KURTARMA_TATBIKATI.md` çıktı veya telefonda.

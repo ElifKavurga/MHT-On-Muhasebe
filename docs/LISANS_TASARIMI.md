@@ -71,6 +71,6 @@ Ayrıntılı tablo ve gerekçeler: `docs/GUVENLIK_SINIRLARI.md`. Özet:
   - Gizli anahtarı yalnızca `tools/lisans/anahtar/` altındaki şifreli dosyadan okur, parolayı sorar ve saklamaz. Yalnızca uygulamaya gömülü açık anahtarın eşi olan anahtarla lisans verir (eşleşmezse reddeder; çalışmayacak lisans üretilmez). Kendi imzasını sınar.
   - Her üretim `tools/lisans/lisans-kayit.json`a eklenir (lisans no, kimlik, müşteri, ana sürüm, tarih, imza izi; imzanın kendisi ve gizli bilgi yazılmaz). Kayıt yazılamazsa ya da dosya bozuksa lisans verilmez ve dosyanın üstüne yazılmaz. Numaralar `L-0001`, `L-0002` … Aynı kimliğe ikinci üretim engellenmez, kayıtta `oncekiLisans` ile işaretlenir.
   - Çıktı `tools/lisans/uretilenler/L-000N.lisans` (`.gitignore`'da) ve e-postaya yapıştırılabilir tek satır metin.
-  - Ana sürüm varsayılanı 1; paket sürümü 1.0.0 olduğu için (S9-A6.1) varsayılan doğrudur. `--ana-surum 0` yalnızca eski 0.1.0 kurulumu içindir.
+  - Ana sürüm varsayılanı 1; paket sürümü 1.x olduğu için (S9-A6.1) varsayılan doğrudur. `--ana-surum 0` yalnızca eski 0.1.0 kurulumu içindir.
   - Biçim `license-format.ts` ile aynıdır; testler (`lisans-uret.test.ts`) aracın çıktısını uygulamanın doğrulamasıyla sınar. Pencere E2E: `tests/e2e/lisans-uretici.spec.ts`.
-- **Gerçek anahtar** 03.12.2026'da üretildi (parmak izi `BCC2-5039-B814-458D`). Bu anahtarın gömülü olduğu 1.0.0 kurulum dosyası 04.12.2026'da üretildi. **Henüz yok**: ilk gerçek lisans.
+- **Gerçek anahtar** 03.12.2026'da üretildi (parmak izi `BCC2-5039-B814-458D`). Bu anahtarın gömülü olduğu kurulum dosyası (güncel sürüm 1.0.1; ilki 1.0.0) 04.12.2026'da üretildi. İlk gerçek lisans (L-0001) 04.12.2026'da üretildi ve başka bir bilgisayardaki 1.0.1 kurulumunda etkinleşti.

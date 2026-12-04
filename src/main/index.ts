@@ -367,6 +367,10 @@ function createWindow(source: RendererSource): void {
     }
   })
 
+  // Electron'un hazır İngilizce menüsü (File, Edit, View, Window) kurulu uygulamada gösterilmez;
+  // yazdırma önizlemesi kendi menüsünü kurar.
+  if (app.isPackaged) win.removeMenu()
+
   mainWindow = win
   win.on('closed', () => {
     mainWindow = null
